@@ -31,7 +31,7 @@
 - 자율주행버스: 파주로(야당역 ↔ 운정중앙역)와 동네 한바퀴 노선을 타고 창가·앞자리·뒤·하늘에서 구경, 자막과 음성 안내. 노선은 게임 지도의 큰길로 만든 것이라 실제 노선·정류장과 다를 수 있음
 - 기기가 느리면 화질을 자동으로 낮추고, 여유가 생기면 다시 올립니다.
 - 사람, 차, 버스는 건물과 같은 실제 크기 비율. 아파트와 상가 겉모습은 신도시 느낌으로 그린 것이며 색, 동 번호, 상호는 실제와 다름
-- 동네의 오르막과 내리막은 공개 고도 자료로 만들었습니다. 자료가 거칠어 40m 간격으로 다듬었고, 잘 느껴지도록 높낮이를 1.5배로 키웠습니다(`LAND_K`). 호수와 역 주변은 평평하게 손봤으므로 측량 자료로 쓸 수 없습니다.
+- 동네의 오르막과 내리막은 2011~2014년에 측정한 공개 고도 자료를 과장 없이 넣은 것입니다. 30m 간격 자료를 40m 간격으로 다듬어 계단, 지하차도, 축대 같은 작은 높낮이는 나오지 않고, 그 뒤 공사한 곳은 다를 수 있습니다. 물과 역 주변은 평평하게 손봤으므로 측량 자료로 쓸 수 없습니다.
 - 공원 잔디의 작은 둔덕과 큰길의 보도 턱은 실제 자료가 아니라 분위기를 위한 것. 역 출입구는 공개 사진을 참고해 새로 그린 모형
 - 로드뷰 관찰을 바탕으로 호수 난간·벤치·퍼걸러, 야당역 청록 유리 지붕, 버스 쉘터, 중앙분리대 가드레일, 신호등 등 거리 풍경을 보강했습니다(사진 복사가 아닌 로우폴리 재현).
 - 야당역과 운정역 건물은 선로 위에 기둥으로 떠 있고, 전철과 사람이 밑으로 지나갑니다(높이와 기둥 위치는 어림).
@@ -45,8 +45,11 @@
 지도 데이터는 © OpenStreetMap contributors, Open Database License (ODbL) 1.0으로 제공됩니다.
 https://www.openstreetmap.org/copyright
 
-땅 높이는 [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/)(Mapzen/Tilezen)를 가공했습니다. 원자료: NASA SRTM(미국 지질조사국 USGS 제공), GMTED2010, ETOPO1(NOAA).
-https://github.com/tilezen/joerd/blob/master/docs/attribution.md
+땅 높이는 [Copernicus DEM GLO-30](https://registry.opendata.aws/copernicus-dem/)을 가공했습니다.
+
+> produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.
+>
+> The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30.
 
 건물 높이는 층수 정보를 바탕으로 추정한 값이라 실제와 다를 수 있습니다.
 
