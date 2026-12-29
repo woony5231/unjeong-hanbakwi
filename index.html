@@ -219,6 +219,7 @@
   #rideBox p,#dexBox p{margin:0 0 12px;font-size:13px;line-height:1.55;color:#55698a;word-break:keep-all}
   #dexBox h3{font-size:16px;margin:12px 0 8px}#dexBox h3 span{color:#17806c}
   .dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px}
+  .wlist{display:grid;gap:8px}.wlist .dcell{padding:11px 13px;min-height:48px}
   .dcell{border:2px solid #e4dcc6;border-radius:14px;background:#f4f0e4;color:#55698a;padding:6px;text-align:left;font-family:inherit;cursor:pointer;display:flex;flex-direction:column;gap:3px}
   .dcell.on{background:#fff;border-color:#8fcdbd;color:#23406b}
   .dcell b{font-size:14px;word-break:keep-all}.dcell small{font-size:12px;line-height:1.4;word-break:keep-all}
@@ -537,6 +538,8 @@ var rng2=seededRand(5231); /* 장식 전용: 기존 배치 순서를 바꾸지 �
   function sub(k,a,b){if(C[k].indexOf(a)<0)console.warn('셰이더 보호 적용 안 됨:',k);C[k]=C[k].split(a).join(b);}
   sub('normal_vertex','normalize( transformedNormal )','normalize( transformedNormal + vec3( 0.0, 1e-5, 1e-5 ) )');
   sub('normal_fragment_begin','normalize( vNormal )','normalize( vNormal + vec3( 0.0, 1e-5, 1e-5 ) )');
+  /* 그림자가 그려지는 네모의 끝을 서서히 옅게: 뚝 잘린 경계가 보이지 않게 함 */
+  sub('shadowmap_pars_fragment','return mix( 1.0, shadow, shadowIntensity );','vec2 shE=abs(shadowCoord.xy-0.5);shadow=mix(shadow,1.0,smoothstep(0.4,0.495,max(shE.x,shE.y)));return mix( 1.0, shadow, shadowIntensity );');
   C.opaque_fragment+='\ngl_FragColor.rgb=vec3(gl_FragColor.r>=0.0&&gl_FragColor.r<200.0?gl_FragColor.r:0.0,'+
     'gl_FragColor.g>=0.0&&gl_FragColor.g<200.0?gl_FragColor.g:0.0,gl_FragColor.b>=0.0&&gl_FragColor.b<200.0?gl_FragColor.b:0.0);\n';
 })();
@@ -5371,6 +5374,11 @@ function drawMinimap(elapsed){
     for(var ri=0;ri<ride.r.path.length;ri+=2)mm.lineTo(X(ride.r.path[ri]),Y(ride.r.path[ri+1]));
     mm.stroke();
   }
+  if(walk&&!ride){
+    mm.strokeStyle='#17a58d';mm.lineWidth=4;mm.beginPath();
+    for(var wi=walk.i;wi<walk.p.length;wi+=3)mm.lineTo(X(walk.p[wi][0]),Y(walk.p[wi][1]));
+    mm.stroke();
+  }
   var ns=nearestStamp();
   STAMPS.forEach(function(s){
     var isTarget=ns&&ns.s===s;
@@ -7201,6 +7209,10 @@ function openDex(){
     var b=document.createElement('button');b.className='dcell'+(on?' on':'');b.type='button';
     var p=document.createElement('div');p.className='dpic';if(img)p.style.backgroundImage='url("'+img+'")';else p.textContent=on?'사진 없음':'?';
     var n=document.createElement('b'),s=document.createElement('small');n.textContent=t;s.textContent=sub;b.appendChild(p);b.appendChild(n);b.appendChild(s);b.onclick=go;g.appendChild(b);}
+  var wc=dex.c||{},wg=head('산책 코스',WALKS.filter(function(w){return wc[w.id];}).length,WALKS.length);wg.className='wlist';
+  WALKS.forEach(function(w){var on=walk&&walk.w===w,b=document.createElement('button'),n=document.createElement('b'),t=document.createElement('small');b.type='button';b.className='dcell'+(wc[w.id]?' on':'');
+    n.textContent=w.name;t.textContent=on?'걷는 중이에요. 누르면 그만해요':w.sub+(wc[w.id]?' · 완주 '+wc[w.id]:' · 누르면 출발점에서 시작');b.appendChild(n);b.appendChild(t);
+    b.onclick=function(){if(on){stopWalk();closeRidePanel();toast('산책을 그만뒀어요');}else startWalk(w);};wg.appendChild(b);});
   var g=head('사진 미션',Object.keys(dex.m).length,MISSIONS.length);
   MISSIONS.forEach(function(m){var on=!!dex.m[m.id];cell(g,m.t,on?'완료 '+dex.m[m.id]:m.h,dex.p['#'+m.id],on,function(){toast(m.t+': '+m.h+' 사진 버튼을 누르세요',3000);});});
   g=head('동네 도감',PLACES.filter(function(p){return dex.v[p.name];}).length,PLACES.length);
@@ -7215,8 +7227,91 @@ $('dexClose').addEventListener('click',closeRidePanel);
 $('dexPanel').addEventListener('click',function(e){if(e.target===this)closeRidePanel();});
 $('dexReset').addEventListener('click',function(){
   if(!this.dataset.sure){this.dataset.sure='1';this.textContent='한 번 더 누르면 모두 지워져요';return;}
-  dex={v:{},m:{},p:{}};saveDex();closeRidePanel();toast('도감 기록을 지웠어요');
+  dex={v:{},m:{},p:{},c:{}};saveDex();closeRidePanel();toast('도감 기록을 지웠어요');
 });
+
+/* ============ 산책 코스: 길을 따라 이어지는 발자국 점을 따라감 ============ */
+var WALKS=[
+  {id:'stream',name:'소리천 물길 산책',sub:'개천을 따라 야당역까지',s:[[1055,34,'소리천 자전거길'],[1024,470,'나무다리'],[1024,560,'징검다리'],[1068,632,'야당역']],
+    say:['','다리 위에서 물길을 내려다보세요. 양쪽으로 갈대가 자라요.','징검다리예요. 돌을 밟고 건너가 보세요.','야당역에 도착했어요. 상가 거리와 전철이 바로 앞이에요.']},
+  {id:'lake',name:'호수공원 한 바퀴',sub:'분수, 바람개비, 놀이구름',s:[[970,-70,'하늘분수'],[506,-39,'바람개비언덕'],[891,-451,'파주놀이구름'],[970,-70,'하늘분수']],
+    say:['','바람개비언덕이에요. 잔디 언덕 너머로 호수가 보여요.','구름 모양 지붕의 파주놀이구름이에요.','다시 분수 앞이에요. 호수를 한 바퀴 돌았어요.']},
+  {id:'cafe',name:'한빛마을 커피 산책',sub:'언덕에서 상가 거리까지',s:[[506,-39,'바람개비언덕'],[460,284,'한빛마을 상가'],[1055,34,'소리천 자전거길']],
+    say:['','한빛마을 상가 거리예요. 잠깐 쉬어 가기 좋은 곳이에요.','소리천에 도착했어요. 물길 산책으로 이어 가도 좋아요.']}
+];
+var WALK_G=null,walk=null,walkDots=null;
+/* 길 자료를 약 10m 간격의 점으로 나눠 이음. 산책로일수록 싸게 쳐서 먼저 고르게 함 */
+function walkGraph(){
+  if(WALK_G)return WALK_G;
+  var P=[],E=[],cell={},cost=[3,3,2,1.4,1.1,1,1];
+  function key(x,z){return Math.floor(x/6)+','+Math.floor(z/6);}
+  function near(x,z,r){var o=[],a=Math.floor(x/6),b=Math.floor(z/6),k=Math.ceil(r/6);for(var i=a-k;i<=a+k;i++)for(var j=b-k;j<=b+k;j++)(cell[i+','+j]||[]).forEach(function(n){if(Math.hypot(P[n][0]-x,P[n][1]-z)<=r)o.push(n);});return o;}
+  function link(a,b,c){var d=Math.hypot(P[a][0]-P[b][0],P[a][1]-P[b][1])*c;E[a].push([b,d]);E[b].push([a,d]);}
+  MAPDATA.r.concat(PATH_LINKS).forEach(function(r){
+    var last=-1,c=cost[r[0]]||1.5;
+    for(var i=2;i+3<r.length;i+=2){
+      var x=r[i],z=r[i+1],dx=r[i+2]-x,dz=r[i+3]-z,L=Math.hypot(dx,dz),n=Math.max(1,Math.ceil(L/10));
+      if(Math.min(x,x+dx)>1500||Math.max(x,x+dx)<-100||Math.min(z,z+dz)>950||Math.max(z,z+dz)<-950){last=-1;continue;}
+      for(var q=last<0?0:1;q<=n;q++){var px=x+dx*q/n,pz=z+dz*q/n,id=P.length;P.push([px,pz]);E.push([]);
+        near(px,pz,6).forEach(function(o){if(o!==last&&o!==id)link(o,id,1.5);});
+        (cell[key(px,pz)]=cell[key(px,pz)]||[]).push(id);if(last>=0)link(last,id,c);last=id;}
+    }});
+  return WALK_G={P:P,E:E,near:near};
+}
+function walkPath(ax,az,bx,bz){
+  var G=walkGraph(),n=G.P.length,D=new Float64Array(n).fill(1e18),B=new Int32Array(n).fill(-1),H=[],r,s=[],t=[];
+  for(r=12;!s.length&&r<200;r+=12)s=G.near(ax,az,r);for(r=12;!t.length&&r<200;r+=12)t=G.near(bx,bz,r);
+  function push(d,i){H.push([d,i]);var c=H.length-1;while(c&&H[(c-1)>>1][0]>H[c][0]){var p=(c-1)>>1,q=H[p];H[p]=H[c];H[c]=q;c=p;}}
+  function pop(){var o=H[0],l=H.pop();if(H.length){H[0]=l;var c=0;for(;;){var a=2*c+1,m=c;if(a<H.length&&H[a][0]<H[m][0])m=a;if(a+1<H.length&&H[a+1][0]<H[m][0])m=a+1;if(m===c)break;var q=H[m];H[m]=H[c];H[c]=q;c=m;}}return o;}
+  s.forEach(function(i){D[i]=2*Math.hypot(G.P[i][0]-ax,G.P[i][1]-az);push(D[i],i);});
+  var goal={},end=-1;t.forEach(function(i){goal[i]=1;});
+  while(H.length){var u=pop();if(u[0]>D[u[1]])continue;if(goal[u[1]]){end=u[1];break;}
+    G.E[u[1]].forEach(function(e){var d=u[0]+e[1];if(d<D[e[0]]){D[e[0]]=d;B[e[0]]=u[1];push(d,e[0]);}});}
+  if(end<0)return null;
+  for(var o=[];end>=0;end=B[end])o.push(G.P[end]);return o.reverse();
+}
+/* 코스 전체를 4m 간격 점으로 */
+function walkPoints(W){
+  if(W.p)return W.p;
+  var raw=[],marks=[0],p=[],i,seg;
+  for(i=0;i+1<W.s.length;i++){seg=walkPath(W.s[i][0],W.s[i][1],W.s[i+1][0],W.s[i+1][1]);if(!seg)return null;
+    if(raw.length){var l=raw[raw.length-1];while(seg.length>1&&Math.hypot(seg[0][0]-l[0],seg[0][1]-l[1])<0.5)seg.shift();}
+    raw=raw.concat(seg);marks.push(raw.length-1);}
+  var out=[raw[0]],m=[0],left=4,k=1;
+  for(i=1;i<raw.length;i++){var a=raw[i-1],b=raw[i],L=Math.hypot(b[0]-a[0],b[1]-a[1]),d=left;
+    while(d<=L){out.push([a[0]+(b[0]-a[0])*d/L,a[1]+(b[1]-a[1])*d/L]);d+=4;}left=d-L;
+    if(i===marks[k]){m.push(out.length-1);k++;}}
+  W.m=m;W.len=out.length*4;return W.p=out;
+}
+function startWalk(W){
+  closeRidePanel();var p=walkPoints(W);
+  if(!p){toast('길을 찾지 못했어요');return;}
+  stopWalk();teleportTo(p[0][0],p[0][1],W.name);
+  var k=Math.min(4,p.length-1);state.heading=state.camYaw=Math.atan2(p[k][0]-state.x,p[k][1]-state.z);
+  walk={w:W,p:p,i:0,n:1};
+  var g=new THREE.CircleGeometry(0.42,14);g.rotateX(-Math.PI/2);
+  walkDots=new THREE.InstancedMesh(g,new THREE.MeshBasicMaterial({color:0x2ee6c8,transparent:true,opacity:0.85,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-6}),45);
+  walkDots.frustumCulled=false;walkDots.renderOrder=6;scene.add(walkDots);placeDots();
+  toast(W.name+' 시작! 바닥의 초록 점을 따라가세요 · '+fmtDist(W.len),3600);
+}
+function stopWalk(){walk=null;if(walkDots){scene.remove(walkDots);walkDots.geometry.dispose();walkDots.material.dispose();walkDots=null;}}
+var _wm=new THREE.Matrix4();
+function placeDots(){for(var i=0;i<45;i++){var q=walk.p[walk.i+1+i];if(q)_wm.makeTranslation(q[0],groundY(q[0],q[1])+0.24,q[1]);else _wm.makeScale(0,0,0);walkDots.setMatrixAt(i,_wm);}walkDots.instanceMatrix.needsUpdate=true;}
+function walkStep(){ /* 0.12초마다. 앞으로 60m 안에서 가장 가까운 점까지 진행 */
+  if(!walk||ride)return;
+  var p=walk.p,b=walk.i,bd=14,W=walk.w,i,lim=Math.min(p.length-1,walk.i+15,W.m[walk.n]);
+  for(i=walk.i;i<=lim;i++){var d=Math.hypot(p[i][0]-state.x,p[i][1]-state.z);if(d<=bd){bd=d;b=i;}}
+  if(b!==walk.i){walk.i=b;placeDots();}
+  if(walk.i>=W.m[walk.n]-2){
+    toast(W.say[walk.n],4200);walk.n++;
+    if(walk.n>=W.s.length){dex.c=dex.c||{};var first=!dex.c[W.id];if(first)dex.c[W.id]=dayStr();saveDex();stopWalk();sfxStamp();if(first)setTimeout(function(){toast('산책 코스 완주! 도감에 적었어요',2600);},4300);}
+  }
+}
+function walkHud(){
+  var W=walk.w,q=walk.p[Math.min(walk.p.length-1,walk.i+3)],bearing=Math.atan2(q[0]-state.x,q[1]-state.z);
+  $('objText').innerHTML='산책 <b>'+W.s[walk.n][2]+'</b> · '+fmtDist(Math.max(0,W.m[walk.n]-walk.i)*4);
+  $('objArrow').style.transform='rotate('+(-Math.atan2(Math.sin(bearing-state.heading),Math.cos(bearing-state.heading))*180/Math.PI)+'deg)';
+}
 
 /* ============ 메인 루프 ============ */
 var lastFrame=performance.now(),camT=1,camFov=55,_sr=new THREE.Vector3(),_su=new THREE.Vector3(),_sd=new THREE.Vector3(),_sp=new THREE.Vector3();
@@ -7456,8 +7551,10 @@ function animate(frameT){
       hudTimer=0;
       $('speedVal').textContent=Math.round(state.speed*2.4);
       updatePlace();if(ride)rideHud();
+      walkStep();
       var ns3=nearestStamp();
-      if(!ns3){
+      if(walk)walkHud();
+      else if(!ns3){
         $('objText').innerHTML='스탬프 완주! 자유롭게 구경하세요';
         $('objArrow').style.transform='rotate(0deg)';
       }else{
