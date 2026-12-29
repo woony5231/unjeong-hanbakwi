@@ -185,6 +185,44 @@
     #objective{display:none}
     .overlay h1{font-size:46px}.howto{display:none}
   }
+  /* 자율주행버스 */
+  #rideHud{left:50%;transform:translateX(-50%);bottom:calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));width:min(560px,calc(100vw - 20px));background:rgba(22,38,66,.88);border:1.5px solid rgba(255,255,255,.3);border-radius:20px;padding:11px 14px 12px;color:#fff;backdrop-filter:blur(6px);display:none}
+  #rideTop{display:flex;align-items:center;gap:9px;font-size:14px;font-weight:700}
+  #rideBadge{color:#0d3b33;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:800;white-space:nowrap}
+  #rideNext{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #rideKmh{font-size:13px;opacity:.85;white-space:nowrap}
+  #rideLine{position:relative;height:4px;border-radius:9px;background:rgba(255,255,255,.25);margin:12px 7px 13px}
+  #rideLine i{position:absolute;top:50%;width:9px;height:9px;margin:-4.5px;border-radius:50%;background:#fff;opacity:.75}
+  #rideLine b{position:absolute;top:50%;width:18px;height:18px;margin:-9px;border-radius:50%;background:#2ee6c8;border:3px solid #fff}
+  #rideBtns{display:flex;gap:7px;flex-wrap:wrap}
+  #rideBtns button{flex:1 1 auto;min-height:42px;border-radius:12px;border:1.5px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;font-family:inherit;font-weight:700;font-size:13px;padding:0 9px;cursor:pointer;white-space:nowrap}
+  #rideBtns button.on{background:rgba(255,255,255,.94);color:#173a5e}
+  #rideBtns #rideOff{background:linear-gradient(145deg,#ffb35c,#ff7a2e);border-color:transparent}
+  #rideBtns #rideOff.on{background:#ff4d4d;color:#fff}
+  #rideCap{left:50%;transform:translateX(-50%);bottom:calc(168px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));width:max-content;max-width:min(600px,calc(100vw - 28px));background:rgba(8,16,32,.8);color:#fff;border-radius:12px;padding:10px 16px;font-size:16px;line-height:1.5;font-weight:600;text-align:center;opacity:0;transition:opacity .25s;pointer-events:none;word-break:keep-all}
+  #rideCap.show{opacity:1}
+  #rideFrame{position:fixed;inset:0;z-index:5;pointer-events:none;display:none;border:solid #1b2a33;border-width:20px 26px 34px;border-radius:0;box-shadow:inset 0 0 0 3px #3a4c57}
+  #rideFrame:before{content:"";position:absolute;inset:0;border-radius:34px;box-shadow:0 0 0 60px #1b2a33,inset 0 0 26px rgba(0,0,0,.45);clip-path:inset(-3px)}
+  #rideFrame:after{content:"";position:absolute;inset:0;background:linear-gradient(118deg,rgba(255,255,255,0) 38%,rgba(255,255,255,.07) 40%,rgba(255,255,255,.07) 47%,rgba(255,255,255,0) 49%)}
+  body.riding #rideHud{display:block}
+  body.riding.winview #rideFrame{display:block}
+  body.riding #joy,body.riding #vehicles,body.riding #speed,body.riding #objective,body.riding #jumpBtn{display:none}
+  body.riding #toast{bottom:calc(250px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  #ridePanel{position:fixed;inset:0;z-index:55;display:none;align-items:center;justify-content:center;background:rgba(10,18,38,.6);padding:14px}
+  #ridePanel.show{display:flex}
+  #rideBox{width:min(520px,100%);max-height:calc(100vh - 28px);max-height:calc(100dvh - 28px);overflow:auto;background:#fffdf6;color:#23406b;border-radius:22px;padding:18px 18px 16px;box-shadow:0 24px 60px rgba(5,15,40,.5)}
+  #rideBox h2{font-size:21px;margin:0 0 4px;display:flex;justify-content:space-between;align-items:center}
+  #rideBox h2 button{border:0;background:#eee8d8;color:#23406b;width:40px;height:40px;border-radius:50%;font-size:16px;cursor:pointer}
+  #rideBox p{margin:0 0 12px;font-size:13px;line-height:1.55;color:#55698a;word-break:keep-all}
+  .rcard{border:2px solid #e4dcc6;border-radius:16px;padding:12px 13px;margin-bottom:10px;background:#fff}
+  .rcard h3{margin:0 0 3px;font-size:16px;display:flex;gap:8px;align-items:center}
+  .rcard h3 i{width:13px;height:13px;border-radius:50%;flex:none}
+  .rcard .go{width:100%;min-height:46px;border:0;border-radius:12px;color:#fff;background:#17806c;font-family:inherit;font-weight:800;font-size:15px;cursor:pointer;margin-bottom:8px}
+  .rcard .st{display:flex;flex-wrap:wrap;gap:6px}
+  .rcard .st button{border:1.5px solid #cfd8e4;background:#f5f8fc;color:#23406b;border-radius:999px;min-height:36px;padding:0 12px;font-family:inherit;font-weight:700;font-size:13px;cursor:pointer}
+  @media (max-width:640px){#rideFrame{border-width:10px 10px 16px}#rideCap{font-size:15px;bottom:calc(214px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}#rideBtns button{flex:1 1 22%}body.riding #toast{bottom:calc(300px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}}
+  @media (max-width:640px) and (orientation:portrait){#vehicles{gap:7px}.vbtn{width:60px;height:60px}}
+  @media (max-height:480px){#rideHud{padding:7px 12px 8px}#rideLine{margin:7px 7px 8px}#rideBtns{flex-wrap:nowrap}#rideBtns button{min-height:36px}#rideCap{bottom:116px;font-size:14px;padding:6px 12px}body.riding #toast{bottom:170px}}
 </style>
 </head>
 <body class="pre-start">
@@ -235,8 +273,27 @@
   <button class="vbtn" data-mode="bus" aria-label="버스">
     <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="4" y="4" width="16" height="13" rx="2.5"/><path d="M4 11h16"/><circle cx="8" cy="19.5" r="1.6"/><circle cx="16" cy="19.5" r="1.6"/><path d="M8 14.5h.01M16 14.5h.01"/></svg><span>버스</span>
   </button>
+  <button class="vbtn" id="rideOpen" aria-label="자율주행버스 타기">
+    <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7" width="17" height="10.5" rx="2.5"/><path d="M3.5 12.5h17M9 7V4.5h6V7"/><circle cx="8" cy="19.5" r="1.5"/><circle cx="16" cy="19.5" r="1.5"/><path d="M5.5 2.8a9 9 0 0 1 2-1.3M18.5 2.8a9 9 0 0 0-2-1.3"/></svg><span>자율주행</span>
+  </button>
 </div>
 
+<div id="rideFrame"></div>
+<div class="hud" id="rideCap" aria-live="polite"></div>
+<div class="hud" id="rideHud">
+  <div id="rideTop"><span id="rideBadge"></span><span id="rideNext"></span><span id="rideKmh"></span></div>
+  <div id="rideLine"></div>
+  <div id="rideBtns">
+    <button data-view="win">창가</button><button data-view="front">앞자리</button><button data-view="back">뒤에서</button><button data-view="sky">하늘</button>
+    <button id="rideFast" aria-pressed="false">2배속</button><button id="rideVoice" aria-pressed="true">음성 켬</button><button id="rideOff">내리기</button>
+  </div>
+</div>
+<div id="ridePanel" role="dialog" aria-modal="true" aria-label="자율주행버스 노선 고르기"><div id="rideBox">
+  <h2>자율주행버스 타기 <button id="ridePanelClose" aria-label="닫기">✕</button></h2>
+  <p>노선을 고르면 버스가 알아서 달려요. 정류장을 누르면 거기서 바로 타요.</p>
+  <div id="rideCards"></div>
+  <p style="margin:0">실제 '파주로'는 2026년 12월 30일부터 야당역~운정중앙역~파주출판단지를 다녀요. 게임 속 경로와 정류장은 실제 노선과 다를 수 있어요.</p>
+</div></div>
 <div class="hud" id="toast"></div>
 <div class="bubble" id="bubble0"><b></b><span></span></div>
 <div class="bubble" id="bubble1"><b></b><span></span></div>
@@ -405,6 +462,7 @@ function textSign(w,h,bg,fg,title,sub){
     g.fillStyle=bg;g.fillRect(0,0,W,H);
     g.fillStyle=fg;g.textAlign='center';
     g.font='900 '+(sub?H*0.4:H*0.52)+'px "Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+    var tw=g.measureText(title).width;if(tw>W*0.92)g.font=g.font.replace(/[\d.]+px/,(sub?H*0.4:H*0.52)*W*0.92/tw+'px');
     g.fillText(title,W/2,sub?H*0.52:H*0.68);
     if(sub){g.font='700 '+(H*0.23)+'px "Apple SD Gothic Neo","Malgun Gothic",sans-serif';g.globalAlpha=0.88;g.fillText(sub,W/2,H*0.86);}
   });
@@ -636,6 +694,10 @@ function addRibbon(builder,flat,width,y,colorHex,uvScale,round){
 }
 
 /* 산책로 이음길: 지도 데이터가 단순화되며 끊긴 산책로 끝을 가까운 길과 이어줌 */
+/* 고가·지하차도 자리에서 끊긴 큰길을 같은 방향끼리 이음 [종류, 폭, x, z, x, z] */
+[[1,15,-96,705,-113,700],[1,23,-228,481,-228,499],[1,15,-1064,-235,-1062,-258],[1,15,-876,370,-892,352],[1,15,-636,-682,-610,-686],[1,15,-2154,-1260,-2151,-1230],[1,15,-338,95,-303,107],[1,15,-1674,180,-1676,286],[1,15,-1974,317,-1971,200],[1,9.5,-1770,254,-1888,261],[1,9.5,-1888,269,-1772,245],[0,15.5,-343,1278,-177,1281],[0,15.5,-176,1269,-343,1266],[0,15.5,-1555,-719,-1654,-897],[0,15.5,-1666,-895,-1565,-714],[0,15.5,-1896,-1316,-1978,-1505],[0,15.5,-1986,-1502,-1904,-1312],[0,15.5,-1524,53,-1533,276],[0,15.5,-1519,277,-1510,49],[0,14.5,915,1362,915,1295.3],[0,14.5,1037.4,-1264.1,1004,-1449],[0,18,997,1358.9,997,1231],[1,15,-1547.9,736.7,-1502,740],[1,15,-1550,494,-1540.1,495.8],[0,14.5,924.6,1360,923,1348],[0,18,900.1,1581,930,1581],[0,14.5,867,871,862.4,932.2],[0,14.5,869.3,932.5,875,872],[0,14.5,909.7,1291.4,905,1362],[0,14.5,997,-1448,1035.4,-1264.3],[1,15,-1532,-8,-1522.2,-10.9],[1,15,-2551,85,-2537.9,85],[0,14.5,1053,-492,1068.5,-636.4],[0,14.5,1055.2,-638.3,1044,-494]].forEach(function(r){MAPDATA.r.push(r);});
+/* 양방향이 따로 그려진 도로 번호: 점 순서가 곧 진행 방향(한 방향으로만 달림) */
+var ONEWAY={};[0,2,3,4,12,28,31,34,36,45,46,47,378,379,381,387,388,389,390,391,399,400,401,402,406,427,433,436,455,456,470,471,770,773,831,832,833,925,936,941,942,944,945,987,988,989,990,1007,1087,1091,1180,1181,1197,1198,1205,1211,1277,1278,1279,1280,1281,1282,1286,1288,1333,1334,1337,1338,1346,1663,1664,1710,1712,1757,1972,2016,2018,2115,2116,2119,2127,2131,2161,2163,2164,2177,2181,2182,2185,2186,2188,2191,2209,2251,2264,2265,2266,2267,2268,2269,2272,2278,2282,2284,2297,2298,2302,2303,2304,2306,2313,2314,2315,2318,2319].forEach(function(i){ONEWAY[i]=1;});
 var PATH_LINKS=[];
 (function(){
   function crosses(ax,az,bx,bz,flat){
@@ -2030,8 +2092,8 @@ var traffic=[];
   });
   var paint=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.3,metalness:0.25,side:THREE.DoubleSide});
   var glassM=new THREE.MeshStandardMaterial({color:0x0e151b,roughness:0.05,metalness:0.6,side:THREE.DoubleSide});
-  MAPDATA.r.filter(function(r){return r[0]===0;})
-    .map(function(r){return pathWalker(r.slice(2));})
+  MAPDATA.r.map(function(r,i){return {r:r,one:!!ONEWAY[i]};}).filter(function(q){return q.r[0]===0;})
+    .map(function(q){var w=pathWalker(q.r.slice(2));w.one=q.one;return w;})
     .filter(function(w){return w.total>420;})
     .sort(function(a,b){return b.total-a.total;})
     .slice(0,14).forEach(function(w,i){
@@ -2039,7 +2101,7 @@ var traffic=[];
         var g=new THREE.Group();scene.add(g);g.scale.setScalar(1.25);
         var B=bodies[(i+k*2+(i>>1))%6],m=new THREE.Mesh(B.paint,paint);m.castShadow=true;g.add(m);
         g.add(new THREE.Mesh(B.glass,glassM));g.add(new THREE.Mesh(B.lights,headlightMat));
-        traffic.push({g:g,path:w,d:rng2()*w.total,dir:(i+k)%2?1:-1,speed:11+rng2()*6,v:11,lane:3.1,ang:null});
+        traffic.push({g:g,path:w,d:rng2()*w.total,dir:w.one||(i+k)%2?1:-1,speed:11+rng2()*6,v:11,lane:w.one?0:3.1,ang:null});
       }
     });
 })();
@@ -2050,6 +2112,11 @@ function updateTraffic(dt){
     var target=c.speed,fx=Math.sin(ang),fz=Math.cos(ang);
     var dx=state.x-c.g.position.x,dz=state.z-c.g.position.z,fw=dx*fx+dz*fz,side=Math.abs(dx*fz-dz*fx);
     if(state.started&&fw>0&&fw<22&&side<4.5)target=fw<11?0:c.speed*0.35;
+    autoBuses.forEach(function(b){ /* 자율주행버스에도 양보 */
+      if(!b.g.visible)return;
+      var bx=b.x-c.g.position.x,bz=b.z-c.g.position.z,bf=bx*fx+bz*fz;
+      if(bf>0&&bf<24&&Math.abs(bx*fz-bz*fx)<4.5)target=Math.min(target,bf<14?0:c.speed*0.35);
+    });
     traffic.forEach(function(o){
       if(o===c||o.path!==c.path||o.dir!==c.dir)return;
       var gap=(o.d-c.d)*c.dir;if(gap>0&&gap<16)target=Math.min(target,o.v*0.8);
@@ -2983,7 +3050,7 @@ var busGroup=new THREE.Group(),busWheels=[],busSpot;
   var side=textSign(6.5,1.1,'#a9dcc9','#1f5f4e','운정 한바퀴');
   side.position.set(-2.36,2.45,0);side.rotation.y=-Math.PI/2;busGroup.add(side);
   var side2=side.clone();side2.position.x=2.36;side2.rotation.y=Math.PI/2;busGroup.add(side2);
-  box(0.15,3.1,1.7,0x8fc9b4,2.32,2.5,3.9,busGroup);
+  box(0.15,3.1,1.7,0x8fc9b4,-2.32,2.5,3.9,busGroup); /* 문은 보도가 있는 오른쪽(-x) */
   [[-2.05,3.6],[2.05,3.6],[-2.05,-3.6],[2.05,-3.6]].forEach(function(p){
     var wh=cyl(0.98,0.98,0.55,0x22262d,p[0],0.98,p[1],busGroup,20);
     wh.rotation.z=Math.PI/2;busWheels.push(wh);
@@ -3364,6 +3431,7 @@ function snapToRoad(x,z){
 
 /* 이동수단 전환 */
 function switchMode(mode){
+  if(ride){toast('내리기를 누르면 다음 정류장에서 내려요');return;}
   if(mode===state.mode||state.cardOpen)return;
   initAudio();
   if(mode==='bus'){
@@ -3395,7 +3463,7 @@ function switchMode(mode){
   sfxClick();
   if(!state.seenTip[mode]){state.seenTip[mode]=true;toast(MODES[mode].tip,3600);}
 }
-document.querySelectorAll('.vbtn').forEach(function(b){
+document.querySelectorAll('.vbtn[data-mode]').forEach(function(b){
   b.addEventListener('click',function(){switchMode(b.dataset.mode);});
 });
 /* 버스 정류장 점프: 목표 스탬프에 가장 가까운 정류장으로 */
@@ -3521,7 +3589,10 @@ joyEl.addEventListener('pointercancel',joyEnd);
 
 window.addEventListener('keydown',function(e){
   var kk=e.key.toLowerCase();
+  if(kk==='escape'&&state.rideMenu){closeRidePanel();return;}
+  if(state.rideMenu)return;
   if(kk==='m'){toggleMap();return;}
+  if(kk==='4'){openRidePanel();return;}
   if(state.mapOpen){if(kk==='escape')closeMap();return;}
   keys[kk]=true;
   if(['arrowup','arrowdown','arrowleft','arrowright',' '].indexOf(e.key.toLowerCase())>=0)e.preventDefault();
@@ -3536,13 +3607,14 @@ window.addEventListener('keydown',function(e){
 });
 window.addEventListener('keyup',function(e){keys[e.key.toLowerCase()]=false;});
 
-var dragId=null,dragX=0;
+var dragId=null,dragX=0,dragY=0;
 renderer.domElement.addEventListener('pointerdown',function(e){
-  dragId=e.pointerId;dragX=e.clientX;initAudio();
+  dragId=e.pointerId;dragX=e.clientX;dragY=e.clientY;initAudio();
 });
 window.addEventListener('pointermove',function(e){
   if(e.pointerId!==dragId)return;
-  state.dragOffset-=(e.clientX-dragX)*0.005;
+  if(ride){ride.yaw+=(e.clientX-dragX)*0.004*(ride.view==='win'||ride.view==='front'?1:-1);ride.pitch+=(e.clientY-dragY)*0.003;ride.pitch=Math.max(-1,Math.min(1,ride.pitch));dragY=e.clientY;}
+  else state.dragOffset-=(e.clientX-dragX)*0.005;
   dragX=e.clientX;
 });
 window.addEventListener('pointerup',function(e){if(e.pointerId===dragId)dragId=null;});
@@ -3690,6 +3762,11 @@ function drawMinimap(elapsed){
   mm.clearRect(0,0,W,H);
   if(mmReady)mm.drawImage(mmCanvas,0,0,W,H);
   else{mm.fillStyle='#cfe0bd';mm.fillRect(0,0,W,H);}
+  if(ride){
+    mm.strokeStyle=ride.r.col;mm.lineWidth=4;mm.beginPath();
+    for(var ri=0;ri<ride.r.path.length;ri+=2)mm.lineTo(X(ride.r.path[ri]),Y(ride.r.path[ri+1]));
+    mm.stroke();
+  }
   var ns=nearestStamp();
   STAMPS.forEach(function(s){
     var isTarget=ns&&ns.s===s;
@@ -3800,8 +3877,21 @@ function drawFullMap(){
     var dy=s.h/2+(-1750-mapView.cz)*mapView.k;
     g.drawImage(bigMapCanvas,dx,dy,5400*mapView.k,3500*mapView.k);
   }
-  /* 지역 이름 */
+  /* 자율주행버스 노선과 정류장 */
   var zoomed=mapView.k>mapView.fitK*1.35;
+  ROUTES.forEach(function(R){
+    g.lineJoin='round';
+    [[7,'rgba(23,58,94,.55)'],[4,R.col]].forEach(function(q){
+      g.lineWidth=q[0];g.strokeStyle=q[1];g.beginPath();
+      for(var i=0;i<R.path.length;i+=2){var p=worldToMap(R.path[i],R.path[i+1],s);g.lineTo(p[0],p[1]);}
+      g.stroke();});
+    R.stops.forEach(function(q){
+      var pt=R.at(q.d),p=worldToMap(pt.x,pt.z,s);
+      g.beginPath();g.arc(p[0],p[1],4.5,0,Math.PI*2);g.fillStyle='#fff';g.fill();g.lineWidth=2;g.strokeStyle='#173a5e';g.stroke();});
+  });
+  autoBuses.forEach(function(b){
+    var p=worldToMap(b.x,b.z,s);g.font='18px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#000';g.fillText('🚌',p[0],p[1]);});
+  /* 지역 이름 */
   g.textAlign='center';g.textBaseline='middle';
   MAP_LABELS.forEach(function(L){
     if(!L.major&&!zoomed)return;
@@ -4220,7 +4310,7 @@ function renderReflection(){
   waterMesh.visible=false;player.visible=false;hdSky.position.copy(mirrorCam.position);
   renderer.setRenderTarget(mirrorRT);renderer.clear();renderer.render(scene,mirrorCam);renderer.setRenderTarget(null);
   hdSky.position.copy(camera.position);
-  waterMesh.visible=true;player.visible=true;
+  waterMesh.visible=true;player.visible=!ride;
   renderer.shadowMap.autoUpdate=au;renderer.shadowMap.needsUpdate=nu;
 }
 function sizeHd(){
@@ -4297,6 +4387,317 @@ $('hdBtn').addEventListener('click',function(){
 });
 try{if(localStorage.getItem('unjeong-hd')==='0')hd.want=false;}catch(e){}
 
+/* ============ 자율주행버스: 노선을 따라 스스로 달리는 버스 타고 동네 구경 ============ */
+/* 노선은 게임 지도의 큰길을 이어 만든 것으로 실제 노선·정류장과 다를 수 있음.
+   path: 차로 중심을 따라 닫힌 길 [x,z,...], stops: [이름, 표지판 x, z] (진행 방향 오른쪽 정류장만) */
+var ROUTES=[
+  {id:'A',name:'파주로',desc:'야당역 ↔ 운정중앙역',col:'#2ee6c8',hex:0x2ee6c8,path:[1100.2,747.4,1098.8,751.2,1097.5,757,1096.5,767,1089.3,860.7,1088.8,872.7,1088.9,878.7,1089.2,884.7,1090.5,900.6,1091.3,916.6,1091.3,922.6,1091,924.6,1090.4,926.5,1089.3,928.1,1087.6,929.1,1083.7,929.9,1081.7,930,1049.7,929.4,1029.7,929.4,907.7,931.1,893.7,931.1,885.7,930.8,869.7,929.5,853.8,928.6,787.9,924.1,775.9,923.5,767.9,923.5,759.9,923.9,724.1,927.4,716.2,928.5,708.3,929.9,678.9,936,665.3,939.3,655.7,942,521.6,982.1,508.1,985.9,492.6,989.9,484.8,991.5,476.8,992.7,439,996.5,423.1,997.9,417.1,998.2,411.1,998.2,399.1,997.5,371.3,994.8,359.4,993.1,349.6,991.1,334,987.5,316.5,983.1,310.8,981.3,303.3,978.5,259.5,959,248.7,953.8,241.7,949.8,236.7,946.5,218.9,933.5,209.6,926,199.3,916.5,83.8,805.8,72,795,64.1,788.8,57.6,784.2,21.2,759.5,11.2,752.9,1,746.5,-23.1,732.3,-33.6,726.4,-39,723.7,-48.1,719.7,-85.6,705.6,-95,702.3,-104.5,699.3,-123.8,693.9,-185.7,677.6,-195.5,675.5,-205.3,674,-221.3,672.4,-225.2,671.8,-227.1,671.2,-228.7,670,-229.6,668.3,-230,666.3,-230.1,662.3,-225.4,516.4,-224.8,486.4,-224.2,474.4,-213.5,324.8,-212.3,312.9,-210.5,299,-199.5,221.7,-198.7,213.8,-198.6,207.8,-199.1,201.8,-200.3,195.9,-201.3,192.1,-204,182.4,-207.5,171,-210.5,163.5,-214.5,156.6,-218.1,151.8,-223.3,145.7,-238,129.4,-243.9,123.9,-247.1,121.6,-252.4,118.7,-258,116.6,-263.7,114.8,-300.3,104.4,-334.4,93.1,-355.6,87.1,-485.2,52.8,-496.8,49.9,-512.5,46.9,-607.2,31,-615.1,29.8,-629,28.2,-688.8,23.5,-700.8,23,-870.8,23,-882.8,23.6,-888.8,24.1,-1036,39.4,-1045.9,40.6,-1061.7,43.2,-1147.9,60.6,-1157.7,62.8,-1175.1,67.5,-1280.6,98.7,-1316.8,110.2,-1488.1,165.4,-1507.2,171.4,-1524.5,176.4,-1593.9,195.6,-1603.5,198.4,-1620.3,204.7,-1626.1,206.5,-1647.6,211,-1661.2,214.4,-1749.9,238.9,-1763.4,242.3,-1785.1,246,-1824.3,254,-1832.2,255.3,-1844.1,256.6,-1870.1,258.2,-1876,258.9,-1880,259.7,-1881.9,260.3,-1883.8,260.9,-1891.2,263.9,-1893.1,264.3,-1895.1,264.3,-1896.9,263.4,-1897.8,261.6,-1897.2,259.8,-1895.6,258.6,-1893.6,258.3,-1891.6,258.5,-1883.9,260.6,-1878,261.6,-1868,261.6,-1792.1,257.1,-1780.2,256.1,-1772.3,254.9,-1754.7,251.2,-1725.2,245.8,-1709.5,242.4,-1701.8,240.3,-1688.4,236.2,-1661.7,227.7,-1652.3,224.3,-1645,221.2,-1639.6,218.5,-1627.3,211.8,-1623.7,210.1,-1619.9,208.7,-1614.2,207,-1606.4,205.3,-1592.8,201.8,-1521.5,182,-1502.3,176.4,-1304.3,112.7,-1266.1,100.8,-1175.9,74.2,-1164.4,70.9,-1156.7,68.9,-1139.1,65.1,-1062.6,49.7,-1052.8,47.9,-1044.9,46.7,-1032.9,45.3,-919.6,33.5,-883.7,29.9,-873.8,29.3,-865.8,29.1,-707.8,29.1,-697.8,29.3,-681.8,30.2,-633.9,34,-620,35.4,-602.2,38.1,-509.5,53.7,-495.8,56.5,-480.3,60.5,-346.9,95.9,-331.6,100.5,-310.8,107.6,-299.3,111.2,-255.1,123.7,-249.5,125.9,-246,127.8,-242.8,130.2,-238.4,134.3,-231.6,141.7,-221.1,153.7,-216.4,160.2,-213.5,165.5,-210.6,172.9,-207.1,184.4,-205.6,190.2,-204.4,196.1,-203.8,204.1,-204,208.1,-205.2,218,-217.6,305.1,-219.4,321,-230.3,472.6,-231,486.6,-231.5,512.6,-236,654.5,-235.9,662.5,-235.4,666.5,-235,668.4,-234.3,670.3,-233.3,672.1,-232.1,673.6,-230.6,674.9,-228.9,676,-225.1,677.4,-221.2,678.3,-217.3,678.9,-207.3,680,-199.4,681.1,-187.7,683.5,-123.8,700.3,-108.4,704.6,-97,708.2,-87.5,711.5,-50.1,725.6,-42.8,728.8,-35.6,732.4,-21.7,740.3,-1.1,752.5,10.8,760,52.2,788,62,795,66.7,798.7,78.6,809.4,199.9,925.6,208.9,933.5,213.6,937.3,231.3,950.3,239.7,955.8,244.9,958.8,252,962.4,257.5,964.9,301.4,984.4,308.8,987.2,318.4,990,345.6,996.6,359.4,999.4,371.2,1001,403.1,1004,411.1,1004.4,417.1,1004.4,425.1,1004,472.9,999.4,484.8,997.8,494.6,995.8,510,991.8,529.3,986.3,651.9,949.6,665.4,945.7,680.9,941.9,708.3,936.2,714.2,935.1,726.1,933.4,757.9,930.3,767.9,929.7,775.9,929.7,787.9,930.3,845.8,934.3,867.7,935.4,875.7,935.4,887.7,934.9,901.7,934.6,1029.7,932.9,1049.7,932.9,1075.7,933.4,1081.7,933.1,1085.6,932.3,1087.5,931.6,1089.2,930.6,1090.7,929.3,1092,927.8,1092.9,926,1093.5,924.1,1094.4,918.2,1094.5,910.2,1094.1,902.2,1092.6,882.2,1092.3,874.2,1092.4,868.2,1093.1,856.3,1099.2,778.5,1100.4,760.5,1100.4,756.5,1100.1,752.6,1099.4,748.6,1097.8,742.8,1097.5,740.9,1097.5,738.9,1098,737,1099.4,735.6,1101.3,735.4,1102.9,736.6,1103.5,738.4,1103.3,740.4,1102.7,742.3,1100.2,747.4],
+   stops:[["야당역",1094,763],["한빛마을4.8단지",633,934],["한울도서관",-550,25],["운정라피아노",-750,3],["운정중앙역",-1847,238],["운정라피아노",-746,36],["한울도서관",-459,78],["한빛마을1단지",-243,407],["한빛마을3.6단지",139,882]]},
+  {id:'B',name:'동네 한바퀴',desc:'호수공원 → 놀이구름 → 해솔마을 → 한빛마을',col:'#ffb35c',hex:0xffb35c,path:[699.4,-635.9,660.1,-628.6,634.6,-623.5,570.5,-607.8,560.9,-605.2,543.7,-599.8,443.3,-565.8,401.5,-551.9,294.6,-518.6,284.9,-516,277.1,-514.4,267.2,-512.9,241.4,-509.5,225.5,-507.7,209.6,-506.8,189.6,-506.4,179.6,-506.4,165.6,-507.3,135.8,-511,124,-512.8,92.4,-518.1,80.5,-519.8,76.5,-520,72.6,-519.6,70.6,-519.2,67,-517.5,63.9,-515,62.5,-513.5,60.1,-510.3,57,-505.2,-0.3,-399.8,-14.7,-371.2,-90.3,-216.7,-97,-202.2,-101.3,-191,-119.9,-136,-136.7,-88.9,-141,-75.6,-153.5,-29.3,-177.3,63.7,-179.6,73.5,-180.6,81.4,-180.5,85.4,-179.7,91.3,-178.1,97.1,-172,114.1,-168.3,123.3,-165.5,128.7,-163.4,132,-159.7,136.8,-157,139.7,-138.1,157.6,-129.3,165.7,-124.7,169.6,-121.4,171.9,-118,173.9,-112.5,176.3,-104.8,178.6,-89.2,182.2,-54.1,190.1,-40.4,192.9,12.8,202.2,26.7,204.3,34.6,205.1,46.6,205.8,136.5,209.4,146.5,209.7,160.5,209.6,168.5,209.2,192.5,207.5,202.4,206.6,214.3,205.2,277.8,197,289.6,195,299.4,193,410.8,168.5,428.4,165,446.2,162.3,571.1,145.6,585,143.9,593,143.2,607,142.5,718.9,138.7,730.9,138.4,742.9,138.4,792.9,140.5,886.8,144.8,900.7,146.1,954.1,154.1,960.1,154.6,964.1,154.4,966,154,967.9,153.2,969.5,152.1,970.9,150.7,973,147.3,974.9,141.6,976.7,133.8,977.8,127.9,981.4,104.2,1002.6,-40.3,1006.4,-68,1012.8,-117.6,1065.8,-610.8,1067,-622.7,1067.2,-626.7,1067,-630.7,1066.6,-632.7,1066,-634.5,1065,-636.3,1063.6,-637.7,1062,-638.9,1060.2,-639.8,1054.4,-641.4,1050.5,-642.1,1038.6,-643.6,966.9,-650.5,949,-652.1,939,-652.6,909,-652.2,849,-652.9,833,-652.9,823,-652.4,807.1,-650.6,715.9,-638.3,699.4,-635.9],
+   stops:[["운정호수공원",1004,-70],["파주놀이구름",857,-600],["가람마을11단지",481,-599],["운정행복센터",201,-522],["해솔마을6.7단지",-17,-401],["한빛마을1.2단지",70,219],["한빛마을5단지",576,162]]}
+];
+/* 안내 방송: r 안을 지나면 자막과 음성으로 소개 */
+var TOUR=[
+  {n:'하늘분수',x:821,z:-62,r:230,t:'운정호수공원 하늘분수가 보여요. 물줄기가 50미터 높이까지 올라가요.'},
+  {n:'운정호수공원',x:760,z:-20,r:210,t:'운정호수공원을 지나고 있어요. 산책로와 자전거길이 호수를 한 바퀴 둘러싸고 있어요.'},
+  {n:'파주놀이구름',x:857,z:-458,r:240,t:'구름 모양 지붕의 어린이 체험관, 파주놀이구름이에요.'},
+  {n:'바람개비언덕',x:480,z:-40,r:300,t:'호수 서쪽 잔디 언덕에 큰 바람개비가 돌고 있어요. 바람개비언덕이에요.'},
+  {n:'가람마을',x:520,z:-880,r:330,t:'가람마을이에요. 호수공원 북쪽에 있는 동네예요.'},
+  {n:'운정행복센터',x:197,z:-622,r:190,t:'도서관과 체육시설이 모여 있는 운정행복센터예요.'},
+  {n:'해솔마을',x:-80,z:-720,r:460,t:'해솔마을 옆을 지나고 있어요.'},
+  {n:'한빛마을',x:350,z:520,r:420,t:'한빛마을이에요. 호수공원 남쪽에 있는 동네예요.'},
+  {n:'한울마을',x:-720,z:280,r:300,t:'한울마을이에요. 운정중앙역과 호수공원 사이에 있어요.'},
+  {n:'산내마을',x:-1180,z:-780,r:900,t:'저 멀리 산내마을 아파트가 보여요.'},
+  {n:'운정중앙역',x:-1824,z:261,r:260,t:'곧 GTX-A 운정중앙역이에요. 서울역까지 빠르게 이어져요.'},
+  {n:'야당역',x:1102,z:614,r:330,t:'경의중앙선 야당역 근처예요. 상가와 맛집이 모인 거리예요.'}
+];
+var RIDE_LEN=5.2; /* RIDE_LEN: 앞뒤 바퀴 축까지 거리 */
+ROUTES.forEach(function(R){
+  var w=R.w=pathWalker(R.path),T=w.total;
+  R.at=function(d){return w.at(((d%T)+T)%T);};
+  /* 앞뒤 바퀴 위치로 차체 방향을 구해 부드럽게 돎 */
+  R.pose=function(d){var a=R.at(d-RIDE_LEN),b=R.at(d+RIDE_LEN);
+    return {x:(a.x+b.x)/2,z:(a.z+b.z)/2,ang:Math.atan2(b.x-a.x,b.z-a.z)};};
+  var from=0;
+  R.stops=R.stops.map(function(q,i){
+    /* 순서대로, 표지판이 오른쪽에 오는 가장 가까운 지점 */
+    var best=0,bd=1e9;
+    for(var d=from;d<T;d+=2){
+      var p=w.at(d),dx=q[1]-p.x,dz=q[2]-p.z,l=Math.hypot(dx,dz);
+      if(i&&-dx*Math.cos(p.ang)+dz*Math.sin(p.ang)<0)continue;
+      if(l<bd-0.01){bd=l;best=d;}
+      if(bd<24&&l>bd+60)break;
+    }
+    from=best+40;
+    return {name:q[0],d:best,x:q[1],z:q[2]};
+  });
+  /* 안내할 곳: 노선이 r 안에 들어온 구간마다 가장 가까운 지점 */
+  R.tour=[];
+  TOUR.forEach(function(q){
+    var cur=null;
+    function push(){if(cur)R.tour.push(cur);cur=null;}
+    for(var d=0;d<T;d+=8){
+      var p=w.at(d),dx=q.x-p.x,dz=q.z-p.z,l=Math.hypot(dx,dz);
+      if(l>=q.r){push();continue;}
+      if(!cur||l<cur.l){var rt=-dx*Math.cos(p.ang)+dz*Math.sin(p.ang),fw=dx*Math.sin(p.ang)+dz*Math.cos(p.ang);
+        cur={q:q,l:l,d:d,side:Math.abs(rt)<Math.max(25,Math.abs(fw)*0.5)?0:(rt>0?1:-1)};}
+    }
+    push();
+  });
+  /* 출발점 앞뒤로 나뉜 같은 장소는 한 번만 */
+  R.tour=R.tour.filter(function(t){return !(t.d<200&&R.tour.some(function(o){return o!==t&&o.q===t.q&&o.d>T-300;}));});
+  R.tour.sort(function(a,b){return a.d-b.d;});
+});
+/* 버스 모델: 기존 버스에 자율주행 센서와 노선 표시를 더함 */
+function buildAutoBus(R){
+  var g=new THREE.Group(),shell=mat(0xf4f7f8,0.3);shell.metalness=0.15;
+  busGroup.children.forEach(function(c,i){
+    if(!c.isMesh||(c.material.map&&c.material.emissiveMap))return;
+    var m=c.clone();if(i===0)m.material=shell;g.add(m);
+  });
+  function sign(w,h,t,x,y,z,ry,bg,fg){var m=textSign(w,h,bg,fg,t);m.position.set(x,y,z);m.rotation.y=ry;g.add(m);}
+  sign(3.7,0.85,'자율주행 '+R.name,0,5.35,5.56,0,'#22262d',R.col);
+  sign(6.5,1.1,'자율주행버스 '+R.name,-2.37,2.45,-0.4,-Math.PI/2,'#f4f7f8','#17806c');
+  sign(6.5,1.1,'자율주행버스 '+R.name,2.37,2.45,-0.4,Math.PI/2,'#f4f7f8','#17806c');
+  var dome=mat(0x1b2329,0.3,0.4),glow=new THREE.MeshStandardMaterial({color:R.hex,emissive:R.hex,emissiveIntensity:0.9});
+  [[0,4.2],[0,-4.2]].forEach(function(p){cyl(0.36,0.42,0.42,dome,p[0],5.72,p[1],g,18);cyl(0.38,0.38,0.12,glow,p[0],5.8,p[1],g,18);});
+  [[-2.25,5],[2.25,5],[-2.25,-5],[2.25,-5]].forEach(function(p){box(0.34,0.34,0.4,dome,p[0],5.3,p[1],g);});
+  g.scale.setScalar(1.35);scene.add(g);
+  return g;
+}
+var autoBuses=[];
+ROUTES.forEach(function(R){
+  var b={r:R,g:buildAutoBus(R),d:R.w.total*0.45,v:0,wait:0,jam:0,next:0,x:0,z:0,ang:0};
+  b.next=nextStop(R,b.d);autoBuses.push(b);placeBus(b);
+});
+/* 노선 표지판 */
+(function(){
+  var seen={};
+  ROUTES.forEach(function(R){R.stops.forEach(function(q){
+    var p=R.at(q.d),rx=-Math.cos(p.ang),rz=Math.sin(p.ang),x=p.x+rx*12,z=p.z+rz*12,k=Math.round(x/12)+','+Math.round(z/12);
+    if(seen[k])return;seen[k]=1;
+    var g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=p.ang;scene.add(g);
+    cyl(0.13,0.13,6.2,0x4a5560,0,3.1,0,g,8);
+    [0.17,-0.17].forEach(function(o){var s=textSign(4.2,1.9,'#17806c','#ffffff',q.name,'자율주행버스');s.material.side=THREE.FrontSide;
+      s.position.set(0,5.6,o);if(o<0)s.rotation.y=Math.PI;g.add(s);});
+  });});
+})();
+function nextStop(R,d){
+  var best=0,bd=1e9;
+  R.stops.forEach(function(q,i){var g=gapTo(R,d+0.5,q.d);if(g<bd){bd=g;best=i;}});
+  return best;
+}
+function gapTo(R,from,to){var T=R.w.total;return (((to-from)%T)+T)%T;}
+function placeBus(b){
+  var p=b.r.pose(b.d);b.x=p.x;b.z=p.z;b.ang=p.ang;
+  b.g.position.set(p.x,0.1,p.z);b.g.rotation.y=p.ang;
+}
+/* 버스 한 대를 dt만큼 진행. 정류장에 서면 'arrive', 떠나면 'depart'를 돌려줌 */
+function stepBus(b,dt,mine){
+  var R=b.r,ev=null;
+  if(b.wait>0){
+    b.v=0;b.wait-=dt;
+    if(b.wait<=0){b.next=(b.next+1)%R.stops.length;ev='depart';}
+    return ev;
+  }
+  var left=gapTo(R,b.d,R.stops[b.next].d);
+  var p0=R.pose(b.d+4),p1=R.pose(b.d+20),bend=Math.abs(Math.atan2(Math.sin(p1.ang-p0.ang),Math.cos(p1.ang-p0.ang)));
+  var want=Math.max(3.2,15-bend*12);
+  want=Math.min(want,Math.sqrt(2*2.6*Math.max(0,left))+0.25);
+  /* 앞의 차·버스·사람 감지 */
+  var fx=Math.sin(b.ang),fz=Math.cos(b.ang),clear=1e9;
+  function see(x,z,extra){var dx=x-b.x,dz=z-b.z,f=dx*fx+dz*fz;if(f>0&&f<34&&Math.abs(dx*fz-dz*fx)<3.9)clear=Math.min(clear,f-extra);}
+  traffic.forEach(function(c){if(c.g.visible&&Math.abs(c.g.position.x-b.x)<40)see(c.g.position.x,c.g.position.z,12);});
+  autoBuses.forEach(function(o){if(o!==b&&o.g.visible)see(o.x,o.z,17);});
+  if(!mine&&!ride&&state.started)see(state.x,state.z,10);
+  if(clear<24)want=Math.min(want,Math.max(0,clear*0.7));
+  b.jam=want<0.5&&left>3?b.jam+dt:0;
+  if(b.jam>4)want=4; /* 서로 양보하다 멈추면 천천히 먼저 지나감 */
+  if(b.jam>7)b.jam=0;
+  b.v+=Math.max(-7*dt,Math.min(2.2*dt,want-b.v));
+  var go=Math.min(b.v*dt,left);
+  b.d=(b.d+go)%R.w.total;
+  if(left-go<0.35){b.wait=5;b.v=0;ev='arrive';}
+  placeBus(b);
+  return ev;
+}
+
+/* ---------- 탑승 ---------- */
+var ride=null,rideVoice=true,rideCapT=0,rideQueue=[];
+try{rideVoice=localStorage.getItem('unjeong-voice')!=='0';}catch(e){}
+function speak(t){
+  if(!rideVoice||!window.speechSynthesis)return;
+  try{
+    var u=new SpeechSynthesisUtterance(t),v=speechSynthesis.getVoices().filter(function(q){return /^ko/i.test(q.lang);});
+    v.sort(function(a,b){return (b.localService?1:0)-(a.localService?1:0);}); /* 기기 안의 음성을 먼저 사용 */
+    if(v[0])u.voice=v[0];
+    u.lang='ko-KR';u.rate=1.02;speechSynthesis.speak(u);
+  }catch(e){}
+}
+function hush(){try{if(window.speechSynthesis)speechSynthesis.cancel();}catch(e){}}
+function announce(t,urgent){
+  if(urgent){rideQueue.length=0;rideCapT=0;hush();}
+  if(rideQueue.length<2)rideQueue.push(t);
+}
+function updateCaption(dt){
+  if(rideCapT>0){rideCapT-=dt;if(rideCapT<=0)$('rideCap').classList.remove('show');return;}
+  if(rideQueue.length){
+    var t=rideQueue.shift();$('rideCap').textContent=t;$('rideCap').classList.add('show');
+    rideCapT=2.2+t.length*0.12;speak(t);
+  }
+}
+/* 받침에 맞는 말끝: 도서관이에요 / 단지예요 */
+function ye(w){var c=w.charCodeAt(w.length-1)-0xac00;return w+(c>=0&&c<11172&&c%28?'이에요':'예요');}
+function chime(){tone(784,0.35,0,'sine',0.1);tone(659,0.5,0.22,'sine',0.1);}
+function setVehicle(mode){
+  state.mode=mode;state.speed=0;
+  kickGroup.visible=mode==='kick';bikeGroup.visible=mode==='bike';busGroup.visible=mode==='bus';
+  $('modeLab').textContent=MODES[mode].label;$('jumpBtn').classList.remove('show');
+  document.querySelectorAll('.vbtn').forEach(function(b){b.classList.toggle('on',b.dataset.mode===mode);});
+}
+function openRidePanel(){
+  if(!state.started||state.cardOpen||ride)return;
+  initAudio();sfxClick();
+  if(state.mapOpen)closeMap();
+  var box=$('rideCards');box.innerHTML='';
+  ROUTES.forEach(function(R){
+    var best=0,bd=1e9;
+    R.stops.forEach(function(q,i){var l=Math.hypot(q.x-state.x,q.z-state.z);if(l<bd){bd=l;best=i;}});
+    var c=document.createElement('div');c.className='rcard';
+    var h=document.createElement('h3'),dot=document.createElement('i');dot.style.background=R.col;h.appendChild(dot);h.appendChild(document.createTextNode(R.name));c.appendChild(h);
+    var p=document.createElement('p');p.textContent=R.desc+' · 한 바퀴 '+(R.w.total/1000).toFixed(1)+'km · 약 '+Math.round((R.w.total/14+R.stops.length*8)/60)+'분';c.appendChild(p);
+    var go=document.createElement('button');go.className='go';go.textContent='가까운 정류장에서 타기 · '+R.stops[best].name+' '+fmtDist(bd);
+    go.onclick=function(){startRide(R,best);};c.appendChild(go);
+    var st=document.createElement('div');st.className='st';
+    var count={};R.stops.forEach(function(q){count[q.name]=(count[q.name]||0)+1;});
+    R.stops.forEach(function(q,i){
+      var b=document.createElement('button');
+      /* 양방향에 있는 정류장은 다음 정류장을 함께 적어 구분 */
+      b.textContent=q.name+(count[q.name]>1?' ('+R.stops[(i+1)%R.stops.length].name+' 방향)':'');
+      b.onclick=function(){startRide(R,i);};st.appendChild(b);});
+    c.appendChild(st);box.appendChild(c);
+  });
+  $('ridePanel').classList.add('show');state.rideMenu=true;
+}
+function closeRidePanel(){$('ridePanel').classList.remove('show');state.rideMenu=false;}
+function startRide(R,i){
+  closeRidePanel();
+  var b=autoBuses.filter(function(q){return q.r===R;})[0];
+  b.d=R.stops[i].d;b.next=i;b.wait=6;b.v=0;b.jam=0;placeBus(b);
+  setVehicle('bus');
+  ride={b:b,r:R,view:'win',side:-1,yaw:0,pitch:0,off:false,fast:false,said:{},cam:null};
+  player.visible=false;state.tunnel=null;state.sink=0;
+  syncRider();burst(state.x,8,state.z);
+  document.body.classList.add('riding');
+  $('rideBadge').textContent=R.name;$('rideBadge').style.background=R.col;
+  var line=$('rideLine');line.innerHTML='';
+  R.stops.forEach(function(q){var e=document.createElement('i');e.style.left=q.d/R.w.total*100+'%';line.appendChild(e);});
+  line.appendChild(document.createElement('b'));
+  setRideView('win');syncRideBtns();chime();
+  announce(R.id==='A'?'자율주행버스 파주로에 타셨어요. 다음 정류장은 '+ye(R.stops[(i+1)%R.stops.length].name)+'. 화면을 끌면 둘러볼 수 있어요.'
+    :'동네 한바퀴 버스에 타셨어요. 다음 정류장은 '+ye(R.stops[(i+1)%R.stops.length].name)+'. 화면을 끌면 둘러볼 수 있어요.',true);
+}
+function syncRider(){
+  var b=ride.b;state.x=b.x;state.z=b.z;state.heading=b.ang;state.speed=b.v;
+}
+function setRideView(v){
+  if(v==='win'&&ride.view==='win'&&ride.cam)ride.side*=-1; /* 창가를 다시 누르면 반대쪽 창 */
+  ride.view=v;ride.yaw=ride.pitch=0;ride.cam=true;
+  ride.b.g.visible=v==='back'||v==='sky';
+  document.body.classList.toggle('winview',v==='win');
+  camera.fov=v==='sky'?50:62;camFov=camera.fov;camera.updateProjectionMatrix();ride.snap=true;
+  syncRideBtns();
+}
+function syncRideBtns(){
+  document.querySelectorAll('#rideBtns [data-view]').forEach(function(q){
+    q.classList.toggle('on',!!ride&&q.dataset.view===ride.view);
+    if(q.dataset.view==='win')q.textContent=ride&&ride.view==='win'?(ride.side<0?'오른쪽 창 ⇄':'왼쪽 창 ⇄'):'창가';});
+  $('rideFast').classList.toggle('on',!!ride&&ride.fast);$('rideFast').setAttribute('aria-pressed',!!ride&&ride.fast);
+  $('rideVoice').textContent=rideVoice?'음성 켬':'음성 끔';$('rideVoice').setAttribute('aria-pressed',rideVoice);
+  $('rideOff').textContent=ride&&ride.off?'하차 취소':'내리기';$('rideOff').classList.toggle('on',!!ride&&ride.off);
+}
+function endRide(){
+  var b=ride.b,q=b.r.stops[b.next],a=b.ang,k;
+  ride=null;b.g.visible=true;player.visible=true;hush();rideQueue.length=0;rideCapT=0;$('rideCap').classList.remove('show');
+  document.body.classList.remove('riding','winview');
+  setVehicle('kick');
+  /* 문이 있는 오른쪽 보도에 내림. 건물에 걸리면 더 가까운 곳으로 */
+  for(k=8.5;k>=5;k-=1.2){
+    state.x=b.x-Math.cos(a)*k+Math.sin(a)*5;state.z=b.z+Math.sin(a)*k+Math.cos(a)*5;
+    var x=state.x,z=state.z;resolveCollisions();
+    if(Math.hypot(state.x-x,state.z-z)<0.6)break;
+  }
+  state.heading=state.camYaw=a;state.dragOffset=0;camT=1;camFov=55;camera.fov=55;camera.updateProjectionMatrix();
+  camPos.set(state.x-Math.sin(a)*30,15,state.z-Math.cos(a)*30);
+  b.wait=Math.max(b.wait,3);
+  toast(q.name+' 정류장에 내렸어요. 킥보드로 둘러보세요!',3400);
+}
+function rideStep(dt){
+  var b=ride.b,R=ride.r,n=ride.fast?2:1;
+  for(var i=0;i<n;i++){
+    var ev=stepBus(b,dt,true),q=R.stops[b.next];
+    if(ev==='arrive'){
+      chime();
+      if(ride.off){syncRider();endRide();return;}
+      announce(q.name+' 정류장이에요. 구경하고 싶으면 내리기를 눌러주세요.',true);
+    }
+    if(ev==='depart')announce('출발할게요. 다음 정류장은 '+q.name+'입니다.');
+    if(!b.wait||b.wait<=0)R.tour.forEach(function(t,k){
+      var g=gapTo(R,b.d,t.d);
+      if(g<45&&!ride.said[k]){ride.said[k]=1;
+        announce((t.side?(t.side>0?'오른쪽을 보세요. ':'왼쪽을 보세요. '):'')+t.q.t);}
+      else if(g>200&&g<R.w.total-400)ride.said[k]=0; /* 한 바퀴 돌면 다시 안내 */
+    });
+  }
+  syncRider();
+  updateCaption(dt);
+}
+var _rt=new THREE.Vector3();
+function rideCamera(dt){
+  var b=ride.b,a=b.ang,v=ride.view,sx=Math.sin(a),sz=Math.cos(a),k=ride.snap?1:1-Math.exp(-dt*5);
+  ride.hd=ride.snap||ride.hd===undefined?a:angleLerp(ride.hd,a,k);
+  ride.snap=false;
+  if(v==='win'||v==='front'){
+    var s=v==='win'?ride.side:0,ox=v==='win'?3.35:0,oz=v==='win'?1.2:7.7,oy=5.3;
+    /* 오른쪽 방향은 (-cos, sin) */
+    camera.position.set(b.x+s*sz*ox+sx*oz,oy+Math.sin(elapsed*7)*0.012*b.v*0.3,b.z-s*sx*ox+sz*oz);
+    var yaw=(v==='win'?a+s*(Math.PI/2-0.5):a)+ride.yaw,p=Math.max(-0.6,Math.min(0.7,(v==='win'?-0.02:-0.06)+ride.pitch));
+    camera.lookAt(camera.position.x+Math.sin(yaw)*Math.cos(p),camera.position.y+Math.sin(p),camera.position.z+Math.cos(yaw)*Math.cos(p));
+    state.camYaw=yaw;
+  }else{
+    var sky=v==='sky',asp=innerWidth/innerHeight<0.75?1.3:1,yw=ride.hd+ride.yaw,el=Math.max(0.12,Math.min(1.35,(sky?0.75:0.36)-ride.pitch)),D=(sky?115:42)*asp;
+    var cx=b.x-Math.sin(yw)*Math.cos(el)*D,cy=5+Math.sin(el)*D,cz=b.z-Math.cos(yw)*Math.cos(el)*D;
+    var clear=sky?1:cameraClear(b.x,6,b.z,cx,cy,cz),t=clear<1?Math.max(0.3,clear*0.92):1;
+    camT+=(t-camT)*(1-Math.exp(-dt*(t<camT?12:2)));
+    camera.position.set(b.x+(cx-b.x)*camT,6+(cy-6)*camT,b.z+(cz-b.z)*camT);
+    camera.lookAt(b.x+sx*(sky?0:7),4.5,b.z+sz*(sky?0:7));
+    state.camYaw=yw;
+  }
+}
+function rideHud(){
+  var b=ride.b,R=ride.r,q=R.stops[b.next],g=gapTo(R,b.d,q.d);
+  $('rideNext').textContent=b.wait>0?q.name+' 정차 중':(ride.off?'하차 예정 · ':'다음 ')+q.name+' · '+fmtDist(g);
+  $('rideKmh').textContent=Math.round(b.v*2.4)+'km/h';
+  $('rideLine').lastChild.style.left=b.d/R.w.total*100+'%';
+}
+$('rideOpen').addEventListener('click',openRidePanel);
+$('ridePanelClose').addEventListener('click',closeRidePanel);
+$('ridePanel').addEventListener('click',function(e){if(e.target===this)closeRidePanel();});
+document.querySelectorAll('#rideBtns [data-view]').forEach(function(q){
+  q.addEventListener('click',function(){if(ride){setRideView(q.dataset.view);sfxClick();}});});
+$('rideFast').addEventListener('click',function(){if(ride){ride.fast=!ride.fast;sfxClick();syncRideBtns();}});
+$('rideVoice').addEventListener('click',function(){
+  rideVoice=!rideVoice;if(!rideVoice)hush();
+  try{localStorage.setItem('unjeong-voice',rideVoice?'1':'0');}catch(e){}
+  syncRideBtns();});
+$('rideOff').addEventListener('click',function(){
+  if(!ride)return;
+  if(ride.b.wait>0){sfxClick();endRide();return;}
+  ride.off=!ride.off;tone(ride.off?988:494,0.25,0,'sine',0.12);
+  if(ride.off)toast('다음 정류장 '+ride.r.stops[ride.b.next].name+'에서 내려요',2200);
+  syncRideBtns();
+});
+
 /* ============ 메인 루프 ============ */
 var lastFrame=performance.now(),camT=1,camFov=55,_sr=new THREE.Vector3(),_su=new THREE.Vector3(),_sd=new THREE.Vector3(),_sp=new THREE.Vector3();
 var camPos=new THREE.Vector3(state.x,16,state.z+34);
@@ -4313,10 +4714,10 @@ function animate(){
   watchQuality(raw);updateTime(dt);updateWeather(dt);updateHd(dt);
   try{
     var mode=MODES[state.mode];
-    var input=state.started&&!state.cardOpen&&!state.mapOpen?inputVector():{x:0,y:0,m:0};
+    var input=state.started&&!state.cardOpen&&!state.mapOpen&&!state.rideMenu&&!ride?inputVector():{x:0,y:0,m:0};
     var rc=roadClearance(state.x,state.z);
 
-    var turnVel=0,braking=false,speed0=state.speed,onGrass=false,wade=waterDepth(state.x,state.z,rc.any);
+    var turnVel=0,braking=false,speed0=state.speed,onGrass=false,wade=ride?0:waterDepth(state.x,state.z,rc.any);
     if(input.m>0.1){
       var camA=state.camYaw+state.dragOffset;
       var fx=Math.sin(camA),fz=Math.cos(camA);
@@ -4347,7 +4748,8 @@ function animate(){
     }else{
       state.speed=Math.max(0,state.speed-(mode.coast+state.speed*0.55)*dt);
     }
-    if(state.speed>0.01){
+    if(ride)rideStep(dt);
+    else if(state.speed>0.01){
       var nx=state.x+Math.sin(state.heading)*state.speed*dt;
       var nz=state.z+Math.cos(state.heading)*state.speed*dt;
       if(state.mode==='bus'){
@@ -4402,7 +4804,7 @@ function animate(){
       busWheels.forEach(function(w){w.rotation.x+=dt*state.speed/0.98;});
     }
 
-    if(state.started&&!state.cardOpen){
+    if(state.started&&!state.cardOpen&&!ride){
       for(var si2=0;si2<STAMPS.length;si2++){
         var st=STAMPS[si2];
         if(!st.got&&Math.hypot(st.x-state.x,st.z-state.z)<st.r+(state.mode==='bus'?10:0)){
@@ -4454,6 +4856,7 @@ function animate(){
       });
     }
     updateTraffic(dt);
+    autoBuses.forEach(function(b){if(!ride||b!==ride.b)stepBus(b,dt,false);});
     updateNPCs(dt);
     updateGrass(state.x,state.z);
     updateDust(dt,state.sink>0.05?0:(onGrass&&state.speed>5?state.speed*1.3:0)+(braking?34:0),onGrass);
@@ -4478,7 +4881,8 @@ function animate(){
                  state.z-Math.cos(bh)*40-Math.sin(bh)*sway);
       camera.position.copy(camPos);
       camera.lookAt(state.x+Math.sin(bh)*30,5,state.z+Math.cos(bh)*30);
-    }else{
+    }else if(ride)rideCamera(dt);
+    else{
       if(state.speed>1.4||input.m>0.1)
         state.camYaw=angleLerp(state.camYaw,state.heading,dt*1.6);
       if(dragId===null)state.dragOffset*=Math.max(0,1-dt*0.5);
@@ -4524,7 +4928,7 @@ function animate(){
     if(hudTimer>0.12){
       hudTimer=0;
       $('speedVal').textContent=Math.round(state.speed*2.4);
-      updatePlace();
+      updatePlace();if(ride)rideHud();
       var ns3=nearestStamp();
       if(!ns3){
         $('objText').innerHTML='스탬프 완주! 자유롭게 구경하세요';
