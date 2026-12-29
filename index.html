@@ -5776,9 +5776,10 @@ function angleLerp(a,b,t){
   var d=Math.atan2(Math.sin(b-a),Math.cos(b-a));
   return a+d*Math.min(1,t);
 }
-function animate(){
+function animate(frameT){
   requestAnimationFrame(animate);
-  var nowT=performance.now(),raw=(nowT-lastFrame)/1000;lastFrame=nowT;
+  /* 화면 갱신 시각을 기준으로 움직임. performance.now()는 바쁠 때 몇 ms씩 흔들려 달릴 때 화면이 겹쳐 보임 */
+  var nowT=frameT||performance.now(),raw=Math.max(0,(nowT-lastFrame)/1000);lastFrame=nowT;
   var dt=Math.min(raw,0.05);
   elapsed+=dt;uTime.value=elapsed;
   watchQuality(raw);updateTime();updateWeather(dt);updateHd(dt);
