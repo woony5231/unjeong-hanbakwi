@@ -810,21 +810,28 @@ var HUMAN=(function(){
 })();
 
 /* ============ 지형: 토지·녹지·물·도로·철도 ============ */
+/* 바닥에 깔리는 면은 높이가 거의 같아 서로 다투며 깜박이므로, 높이 대신 정해진 순서(order)로 덧칠함.
+   하늘(-10) 다음, 일반 물체(0) 이전에 그려야 함 */
+function flatLayer(mesh,order){
+  var m=mesh.material;mesh.renderOrder=order;
+  m.depthWrite=false;m.polygonOffset=true;m.polygonOffsetFactor=-2;m.polygonOffsetUnits=-4;
+  mesh.receiveShadow=true;return mesh;
+}
 var outerGround=new THREE.Mesh(new THREE.PlaneGeometry(11000,11000),groundMat(mat(0xaebfa0,1),0.4));
-outerGround.rotation.x=-Math.PI/2;outerGround.position.y=-0.25;scene.add(outerGround);
+outerGround.rotation.x=-Math.PI/2;outerGround.position.y=-0.25;outerGround.renderOrder=-9.5;scene.add(outerGround);
 var baseGround=new THREE.Mesh(new THREE.PlaneGeometry(5600,3700),groundMat(mat(0xc9d0b4,1),0.3));
-baseGround.rotation.x=-Math.PI/2;baseGround.position.y=0;baseGround.receiveShadow=true;scene.add(baseGround);
+baseGround.rotation.x=-Math.PI/2;baseGround.position.y=0;baseGround.renderOrder=-9;baseGround.receiveShadow=true;scene.add(baseGround);
 
 (function(){
   var landB=new GeoBuilder(false);
   var landCols=[0xe3dfd0,0xead9bd,0xdfe4d2];
   MAPDATA.l.forEach(function(it){addFlatPoly(landB,it,0.03,landCols[it[0]]||landCols[0]);});
-  landB.build(groundMat(new THREE.MeshStandardMaterial({vertexColors:true,roughness:1}),0.3)).receiveShadow=true;
+  flatLayer(landB.build(groundMat(new THREE.MeshStandardMaterial({vertexColors:true,roughness:1}),0.3)),-8);
 
   var greenB=new GeoBuilder(false);
   var greenCols=[0x8cc474,0x9fd08a,0xb5dd9a,0x6fae62];
   MAPDATA.g.forEach(function(it){addFlatPoly(greenB,it,0.07,greenCols[it[0]]||greenCols[0]);});
-  greenB.build(groundMat(new THREE.MeshStandardMaterial({vertexColors:true,roughness:1}),0.75)).receiveShadow=true;
+  flatLayer(greenB.build(groundMat(new THREE.MeshStandardMaterial({vertexColors:true,roughness:1}),0.75)),-7);
 })();
 
 var waterMat=waterShader(new THREE.MeshStandardMaterial({color:0x5aa7d6,roughness:0.24,metalness:0.05,
@@ -834,7 +841,7 @@ var waterMesh,SHORES=[]; /* 물가 선 (갈대 심을 때도 사용) */
   var wb=new GeoBuilder(false);
   MAPDATA.w.forEach(function(it){addFlatPoly(wb,it,0.14,0xffffff);});
   MAPDATA.stream.forEach(function(s){addRibbon(wb,s,9,0.12,0xffffff,14,true);});
-  waterMesh=wb.build(waterMat);
+  waterMesh=wb.build(waterMat);waterMesh.renderOrder=-6; /* 물은 깊이를 남겨야 잠긴 몸이 가려짐 */
   /* 물가 둔치: 물과 물이 맞닿은 경계는 제외 */
   MAPDATA.w.forEach(function(it,wi){
     it.slice(1).forEach(function(flat){
@@ -853,10 +860,11 @@ var waterMesh,SHORES=[]; /* 물가 선 (갈대 심을 때도 사용) */
       flush();
     });
   });
-  var sb=new GeoBuilder(false);
+  var sb=new GeoBuilder(false),bankB=new GeoBuilder(false);
   SHORES.forEach(function(r){addRibbon(sb,r,3.4,0.145,0xcfc3a4,14,true);});
-  MAPDATA.stream.forEach(function(s){addRibbon(sb,s,12.4,0.105,0xb9b48f,14,true);});
-  sb.build(groundMat(new THREE.MeshStandardMaterial({vertexColors:true,roughness:1}),0.5)).receiveShadow=true;
+  MAPDATA.stream.forEach(function(s){addRibbon(bankB,s,12.4,0.105,0xb9b48f,14,true);});
+  flatLayer(bankB.build(groundMat(new THREE.MeshStandardMaterial({vertexColors:true,roughness:1}),0.5)),-6.5);
+  flatLayer(sb.build(groundMat(new THREE.MeshStandardMaterial({vertexColors:true,roughness:1}),0.5)),-5.5);
 })();
 
 /* 도로 클래스별 재질: 0 간선 1 집산 2 주택가 3 단지내 4 보행광장 5 산책로 6 자전거길 */
@@ -876,29 +884,30 @@ var railTex=canvasTex(64,64,function(g){
 railTex.wrapS=railTex.wrapT=THREE.RepeatWrapping;
 (function(){
   var defs=[
-    {y:0.13,col:0xffffff,mat:new THREE.MeshStandardMaterial({map:roadTex,vertexColors:true,roughness:0.95})},
-    {y:0.12,col:0xb8bcc2,mat:new THREE.MeshStandardMaterial({map:roadTex,vertexColors:true,roughness:0.95})},
-    {y:0.11,col:0x62676e,mat:new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.97})},
-    {y:0.10,col:0x7d8288,mat:new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.97})},
+    {y:0.155,col:0xffffff,mat:new THREE.MeshStandardMaterial({map:roadTex,vertexColors:true,roughness:0.95})},
+    {y:0.155,col:0xb8bcc2,mat:new THREE.MeshStandardMaterial({map:roadTex,vertexColors:true,roughness:0.95})},
+    {y:0.155,col:0x62676e,mat:new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.97})},
+    {y:0.155,col:0x7d8288,mat:new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.97})},
     {y:0.15,col:0xd9d2c0,mat:new THREE.MeshStandardMaterial({vertexColors:true,roughness:1})},
     {y:0.16,col:0xe9e1cb,mat:new THREE.MeshStandardMaterial({vertexColors:true,roughness:1})},
     {y:0.17,col:0xc94f42,mat:new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.95})}
   ];
   var builders=defs.map(function(){return new GeoBuilder(true);}),walkB=new GeoBuilder(false); /* walkB: 큰길 옆 보도 */
   [0,1,2,3,4,5,6].forEach(function(i){groundMat(defs[i].mat,i<4?0.06:0.28,i<4||i===6?'road':'pave');});
-  MAPDATA.r.forEach(function(r){
+  /* 겹치면 나중에 그린 쪽이 보이므로 넓은 길을 나중에 */
+  MAPDATA.r.slice().sort(function(a,b){return a[1]-b[1];}).forEach(function(r){
     var cls=r[0];
     addRibbon(builders[cls],r.slice(2),r[1],defs[cls].y,defs[cls].col,15,cls>1);
-    if(cls<2)addRibbon(walkB,r.slice(2),r[1]+5.5,0.09,0xc9c5ba,15,true);
+    if(cls<2)addRibbon(walkB,r.slice(2),r[1]+5.5,0.15,0xc9c5ba,15,true);
   });
   PATH_LINKS.forEach(function(r){addRibbon(builders[5],r.slice(2),r[1],defs[5].y,defs[5].col,15,true);});
-  walkB.build(groundMat(new THREE.MeshStandardMaterial({vertexColors:true,roughness:1}),0.2,'pave')).receiveShadow=true;
+  flatLayer(walkB.build(groundMat(new THREE.MeshStandardMaterial({vertexColors:true,roughness:1}),0.2,'pave')),-5);
   builders.forEach(function(b,i){
-    var m=b.build(defs[i].mat);m.receiveShadow=true;
+    flatLayer(b.build(defs[i].mat),[-4.1,-4.2,-4.3,-4.4,-4,-3.8,-3.7][i]);
   });
   var railB=new GeoBuilder(true);
   MAPDATA.rail.forEach(function(s){addRibbon(railB,s,6.4,0.15,0xffffff,7);});
-  railB.build(new THREE.MeshStandardMaterial({map:railTex,vertexColors:true,roughness:1})).receiveShadow=true;
+  flatLayer(railB.build(new THREE.MeshStandardMaterial({map:railTex,vertexColors:true,roughness:1})),-3.9);
 })();
 
 /* ============ 건물 밑 통로: 길이 건물을 지나는 곳은 벽을 뚫음 ============ */
