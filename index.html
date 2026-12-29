@@ -24,7 +24,7 @@
   #placeSub{font-size:11px;opacity:.75;white-space:nowrap}
   /* stamp badge */
   #stampBadge{top:calc(12px + env(safe-area-inset-top,0px));right:10px;background:rgba(255,252,244,.95);color:#23406b;border-radius:14px;padding:8px 14px 7px;text-align:center;box-shadow:0 6px 18px rgba(10,20,50,.4);border:2px dashed rgba(35,64,107,.35);min-width:92px}
-  #stampBadge .lab{font-size:12px;font-weight:700;letter-spacing:.14em;color:#8a6d3b}
+  #stampBadge .lab{font-size:12px;font-weight:700;letter-spacing:.02em;white-space:nowrap;color:#8a6d3b}
   #stampCount{font-family:"Jua","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-weight:900;font-size:27px;line-height:1}
   #stampDots{display:flex;gap:4px;justify-content:center;margin-top:5px}
   #stampDots i{width:8px;height:8px;border-radius:50%;background:#d8d2c2;display:block}
@@ -211,12 +211,20 @@
   body.riding #rideHud{display:block}
   body.riding #joy,body.riding #vehicles,body.riding #speed,body.riding #objective,body.riding #jumpBtn{display:none}
   body.riding #toast{bottom:calc(250px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
-  #ridePanel{position:fixed;inset:0;z-index:55;display:none;align-items:center;justify-content:center;background:rgba(10,18,38,.6);padding:14px}
-  #ridePanel.show{display:flex}
-  #rideBox{width:min(520px,100%);max-height:calc(100vh - 28px);max-height:calc(100dvh - 28px);overflow:auto;background:#fffdf6;color:#23406b;border-radius:22px;padding:18px 18px 16px;box-shadow:0 24px 60px rgba(5,15,40,.5)}
-  #rideBox h2{font-size:21px;margin:0 0 4px;display:flex;justify-content:space-between;align-items:center}
-  #rideBox h2 button{border:0;background:#eee8d8;color:#23406b;width:40px;height:40px;border-radius:50%;font-size:16px;cursor:pointer}
-  #rideBox p{margin:0 0 12px;font-size:13px;line-height:1.55;color:#55698a;word-break:keep-all}
+  #ridePanel,#dexPanel{position:fixed;inset:0;z-index:55;display:none;align-items:center;justify-content:center;background:rgba(10,18,38,.6);padding:14px}
+  #ridePanel.show,#dexPanel.show{display:flex}
+  #rideBox,#dexBox{width:min(520px,100%);max-height:calc(100vh - 28px);max-height:calc(100dvh - 28px);overflow:auto;background:#fffdf6;color:#23406b;border-radius:22px;padding:18px 18px 16px;box-shadow:0 24px 60px rgba(5,15,40,.5)}
+  #rideBox h2,#dexBox h2{font-size:21px;margin:0 0 4px;display:flex;justify-content:space-between;align-items:center}
+  #rideBox h2 button,#dexBox h2 button{border:0;background:#eee8d8;color:#23406b;width:40px;height:40px;border-radius:50%;font-size:16px;cursor:pointer}
+  #rideBox p,#dexBox p{margin:0 0 12px;font-size:13px;line-height:1.55;color:#55698a;word-break:keep-all}
+  #dexBox h3{font-size:16px;margin:12px 0 8px}#dexBox h3 span{color:#17806c}
+  .dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px}
+  .dcell{border:2px solid #e4dcc6;border-radius:14px;background:#f4f0e4;color:#55698a;padding:6px;text-align:left;font-family:inherit;cursor:pointer;display:flex;flex-direction:column;gap:3px}
+  .dcell.on{background:#fff;border-color:#8fcdbd;color:#23406b}
+  .dcell b{font-size:14px;word-break:keep-all}.dcell small{font-size:12px;line-height:1.4;word-break:keep-all}
+  .dpic{width:100%;aspect-ratio:4/3;border-radius:9px;background:#dfd9c8 center/cover;display:grid;place-items:center;font-size:13px;font-weight:700;color:#7d7660}
+  #dexReset{border:1.5px solid #d9b3ab;background:#fff;color:#a0392b;border-radius:999px;min-height:40px;padding:0 16px;font-family:inherit;font-weight:700;font-size:13px;margin-top:14px;cursor:pointer}
+  #stampBadge{pointer-events:auto;cursor:pointer}
   .rcard{border:2px solid #e4dcc6;border-radius:16px;padding:12px 13px;margin-bottom:10px;background:#fff}
   .rcard h3{margin:0 0 3px;font-size:16px;display:flex;gap:8px;align-items:center}
   .rcard h3 i{width:13px;height:13px;border-radius:50%;flex:none}
@@ -241,8 +249,8 @@
   <div><div id="placeName">운정호수공원</div><div id="placeSub">Unjeong Lake Park</div></div>
 </div>
 
-<div class="hud" id="stampBadge">
-  <div class="lab">스탬프</div>
+<div class="hud" id="stampBadge" role="button" tabindex="0" aria-label="스탬프와 동네 도감 열기">
+  <div class="lab">스탬프·도감</div>
   <div id="stampCount">0/8</div>
   <div id="stampDots"></div>
 </div>
@@ -295,6 +303,12 @@
   <p>노선을 고르면 버스가 알아서 달려요. 정류장을 누르면 거기서 바로 타요. 전철은 야당역과 운정역 사이를 달려요.</p>
   <div id="rideCards"></div>
   <p style="margin:0">실제 '파주로'는 2026년 12월 30일부터 야당역~운정중앙역~파주출판단지를 다녀요. 게임 속 경로와 정류장은 실제 노선과 다를 수 있어요.</p>
+</div></div>
+<div id="dexPanel" role="dialog" aria-modal="true" aria-label="동네 도감"><div id="dexBox">
+  <h2>동네 도감 <button id="dexClose" aria-label="닫기">✕</button></h2>
+  <p>동네를 다니면 저절로 적히고, 사진 버튼을 누르면 그 자리의 사진이 남아요. 기록은 이 기기에만 저장돼요.</p>
+  <div id="dexList"></div>
+  <button id="dexReset">기록 지우기</button>
 </div></div>
 <div class="hud" id="toast"></div>
 <div class="bubble" id="bubble0"><b></b><span></span></div>
@@ -642,10 +656,13 @@ function waterShader(m){
   });
 }
 /* 인스턴스 식물이 바람에 흔들림 */
+/* 카메라 바로 앞의 잎과 줄기는 점점이 비워 시야를 가리지 않게 */
+var NEAR_FADE='#include <alphatest_fragment>\nfloat lfD=length(vViewPosition);if(lfD<11.5&&fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(0.06711056,0.00583715))))>=smoothstep(8.0,11.5,lfD))discard;';
 function windMat(m,amount,base,plant){
   return patchMat(m,'wind'+amount+'_'+base+(plant||''),function(sh){
     /* 얇은 풀잎은 앞뒤 구분 없이 땅과 같은 밝기로 */
-    if(plant==='leaf')sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_maps>','normal=normalize(vNormal);');
+    if(plant==='leaf')sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_maps>','normal=normalize(vNormal);')
+      .replace('#include <alphatest_fragment>',NEAR_FADE);
     else if(plant)sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_maps>',
       'normal=normalize((viewMatrix*vec4(0.0,1.0,0.0,0.0)).xyz);');
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uTime;uniform float uWind;')
@@ -1998,7 +2015,7 @@ function addTrunk(x,z,r){
     {geo:leafCards(150,pineAt,1.7),tex:leafTex(true),wind:0.012,wood:merged([limb(0,0,0,0,9.6,0,0.32,0.05)],0.55,1,0,8)}
   ];
   var SR_MAPLE={0xc8402e:1,0xd9602f:1,0xe08a35:1,0xb8342c:1,0xe8b52e:1};
-  var barkMat=new THREE.MeshStandardMaterial({color:0x6d5743,roughness:1,vertexColors:true});
+  var barkMat=patchMat(new THREE.MeshStandardMaterial({color:0x6d5743,roughness:1,vertexColors:true}),'bark',function(sh){sh.fragmentShader=sh.fragmentShader.replace('#include <alphatest_fragment>',NEAR_FADE);});
   HDK.forEach(function(k){
     k.mat=windMat(new THREE.MeshStandardMaterial({map:k.tex,alphaTest:0.42,roughness:0.8,vertexColors:true,side:THREE.DoubleSide,envMapIntensity:0.5}),k.wind,2,'leaf');});
   SR_LEAF={cards:leafCards,mat:HDK[0].mat};
@@ -5052,7 +5069,7 @@ document.querySelectorAll('#timeSeg button').forEach(function(b){
   });
 });
 $('photoBtn').addEventListener('click',function(){
-  renderFrame();
+  renderFrame();var won=state.started?dexPhoto():[];
   renderer.domElement.toBlob(function(blob){
     if(!blob){toast('사진 저장에 실패했어요');return;}
     var a=document.createElement('a');
@@ -5060,7 +5077,7 @@ $('photoBtn').addEventListener('click',function(){
     a.download='unjeong-hanbakwi.png';
     document.body.appendChild(a);a.click();a.remove();
     setTimeout(function(){URL.revokeObjectURL(a.href);},4000);
-    toast('사진을 저장했어요 📸');
+    if(won.length){sfxStamp();toast('사진 미션 성공! '+won.join(', '),3200);}else toast('사진을 저장했어요 📸');
   },'image/png');
 });
 
@@ -5404,7 +5421,7 @@ function updatePlace(){
   });
   if(best){
     $('placeName').textContent=best.name;
-    $('placeSub').textContent=best.sub;
+    $('placeSub').textContent=best.sub;dexVisit(best);
   }else{
     $('placeName').textContent='운정신도시';
     $('placeSub').textContent='Unjeong New Town';
@@ -5931,6 +5948,7 @@ function setQuality(l){
   grass.visible=flowers.visible=q.grass;
   renderer.shadowMap.autoUpdate=q.shadowEvery===1;
   applyHd();
+  renderer.shadowMap.needsUpdate=true; /* 그림자 지도가 비어 있으면 풍경 전체가 안 그려지므로 바로 한 번 그림 */
 }
 function watchQuality(raw){
   if(quality.shadowEvery>1&&(++quality.n%quality.shadowEvery)===0)renderer.shadowMap.needsUpdate=true;
@@ -6851,7 +6869,7 @@ function openRidePanel(){
   if(trains.length)box.appendChild(tc);
   $('ridePanel').classList.add('show');state.rideMenu=true;
 }
-function closeRidePanel(){$('ridePanel').classList.remove('show');state.rideMenu=false;}
+function closeRidePanel(){$('ridePanel').classList.remove('show');$('dexPanel').classList.remove('show');state.rideMenu=false;}
 function startRide(R,i){
   closeRidePanel();
   var b=autoBuses.filter(function(q){return q.r===R;})[0];
@@ -7142,6 +7160,62 @@ $('rideOff').addEventListener('click',function(){
   ride.off=!ride.off;tone(ride.off?988:494,0.25,0,'sine',0.12);
   if(ride.off)toast('다음 정류장 '+ride.r.stops[ride.b.next].name+'에서 내려요',2200);
   syncRideBtns();
+});
+
+/* ============ 동네 도감과 사진 미션 (기록은 이 기기의 브라우저에만 저장) ============ */
+var dex={v:{},m:{},p:{}},_dv=new THREE.Vector3();
+try{var _ds=JSON.parse(localStorage.getItem('unjeong-dex')||'null');if(_ds&&_ds.v&&_ds.m&&_ds.p)dex=_ds;}catch(e){}
+function saveDex(){try{localStorage.setItem('unjeong-dex',JSON.stringify(dex));return true;}catch(e){return false;}}
+function dayStr(){var d=new Date();return d.getFullYear()+'.'+(d.getMonth()+1)+'.'+d.getDate();}
+function inShot(x,y,z,far){ /* 화면 안에 들어왔는지 */
+  if(Math.hypot(x-camera.position.x,z-camera.position.z)>far)return false;
+  _dv.set(x,landY(x,z)+y,z).project(camera);return _dv.z<1&&Math.abs(_dv.x)<0.95&&Math.abs(_dv.y)<0.95;}
+var MISSIONS=[
+  {id:'fountain',t:'노을빛 하늘분수',h:'노을 시간대에 호수의 분수가 보이게',ok:function(){return timeMode==='sunset'&&inShot(970,12,-70,420);}},
+  {id:'yadang',t:'야당역 앞 밤거리',h:'야경에 삼융타워나 하나플라자 간판이 보이게',ok:function(){return timeCur.dark>0.6&&(inShot(958,12,440,170)||inShot(985,12,690,170));}},
+  {id:'stones',t:'소리천 징검다리',h:'야당역 앞 개천의 징검다리가 보이게',ok:function(){return SR.STONES.some(function(z){return inShot(SR.cx(z),0.5,z,60);});}},
+  {id:'wind',t:'바람개비 언덕',h:'커다란 바람개비가 보이게',ok:function(){return inShot(480,8,-40,150);}},
+  {id:'train',t:'달리는 전철에서',h:'전철을 타고 달리는 동안 아무 풍경이나',ok:function(){return !!ride&&!!ride.b.train&&ride.b.v>5;}},
+  {id:'hanbit',t:'한빛마을 상가',h:'상가 앞마당에서 가게가 보이게',ok:function(){return inShot(474,4,300,90);}}
+];
+function dexVisit(p){
+  if(!state.started||dex.v[p.name])return;
+  dex.v[p.name]=dayStr();saveDex();
+  if(elapsed>8)toast('도감에 「'+p.name+'」을(를) 적었어요 · '+Object.keys(dex.v).length+'/'+PLACES.length,2200);
+}
+function dexPhoto(){ /* 화면을 막 그린 직후에 부름. 해낸 미션 이름을 돌려줌 */
+  var done=[],here=null,bd=1e18,c=document.createElement('canvas'),s=renderer.domElement,k=Math.min(s.width/4,s.height/3),url='';
+  c.width=200;c.height=150;c.getContext('2d').drawImage(s,(s.width-k*4)/2,(s.height-k*3)/2,k*4,k*3,0,0,200,150);
+  try{url=c.toDataURL('image/jpeg',0.72);}catch(e){}
+  PLACES.forEach(function(p){var d=Math.hypot(p.x-state.x,p.z-state.z);if(d<p.r&&d<bd){bd=d;here=p;}});
+  if(here&&url)dex.p[here.name]=url;
+  MISSIONS.forEach(function(m){if(!m.ok())return;if(!dex.m[m.id])done.push(m.t);dex.m[m.id]=dex.m[m.id]||dayStr();if(url)dex.p['#'+m.id]=url;});
+  saveDex();return done;
+}
+function openDex(){
+  if(!state.started||state.cardOpen||state.rideMenu)return;
+  initAudio();sfxClick();if(state.mapOpen)closeMap();
+  var box=$('dexList');box.innerHTML='';
+  function head(t,n,all){var h=document.createElement('h3');h.textContent=t+' ';var s=document.createElement('span');s.textContent=n+'/'+all;h.appendChild(s);box.appendChild(h);var g=document.createElement('div');g.className='dgrid';box.appendChild(g);return g;}
+  function cell(g,t,sub,img,on,go){
+    var b=document.createElement('button');b.className='dcell'+(on?' on':'');b.type='button';
+    var p=document.createElement('div');p.className='dpic';if(img)p.style.backgroundImage='url("'+img+'")';else p.textContent=on?'사진 없음':'?';
+    var n=document.createElement('b'),s=document.createElement('small');n.textContent=t;s.textContent=sub;b.appendChild(p);b.appendChild(n);b.appendChild(s);b.onclick=go;g.appendChild(b);}
+  var g=head('사진 미션',Object.keys(dex.m).length,MISSIONS.length);
+  MISSIONS.forEach(function(m){var on=!!dex.m[m.id];cell(g,m.t,on?'완료 '+dex.m[m.id]:m.h,dex.p['#'+m.id],on,function(){toast(m.t+': '+m.h+' 사진 버튼을 누르세요',3000);});});
+  g=head('동네 도감',PLACES.filter(function(p){return dex.v[p.name];}).length,PLACES.length);
+  PLACES.forEach(function(p){var on=!!dex.v[p.name];cell(g,p.name,on?'다녀온 날 '+dex.v[p.name]:'아직 안 가 봤어요',dex.p[p.name],on,function(){
+    toast(on?p.name+' · '+p.sub:'여기서 '+fmtDist(Math.hypot(p.x-state.x,p.z-state.z))+' 떨어져 있어요',2400);});});
+  $('dexReset').textContent='기록 지우기';$('dexReset').dataset.sure='';
+  $('dexPanel').classList.add('show');state.rideMenu=true;
+}
+$('stampBadge').addEventListener('click',openDex);
+$('stampBadge').addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();openDex();}});
+$('dexClose').addEventListener('click',closeRidePanel);
+$('dexPanel').addEventListener('click',function(e){if(e.target===this)closeRidePanel();});
+$('dexReset').addEventListener('click',function(){
+  if(!this.dataset.sure){this.dataset.sure='1';this.textContent='한 번 더 누르면 모두 지워져요';return;}
+  dex={v:{},m:{},p:{}};saveDex();closeRidePanel();toast('도감 기록을 지웠어요');
 });
 
 /* ============ 메인 루프 ============ */
