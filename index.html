@@ -122,6 +122,13 @@
   #mapInfoClose{position:absolute;right:9px;top:9px;width:32px;height:32px;border-radius:50%;border:0;background:#eef1f6;color:#23406b;font-size:15px;font-weight:900;cursor:pointer}
   #mapTargetBtn{border:0;cursor:pointer;font-family:"Jua","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-weight:900;font-size:16px;color:#fff;background:linear-gradient(145deg,#ffb35c,#ff7a2e);border-radius:999px;padding:10px 26px;box-shadow:0 6px 18px rgba(255,122,46,.4);min-height:44px}
   #mapTargetBtn:disabled{background:#b9c2ca;box-shadow:none;cursor:default}
+  #mapInfo .btnrow{display:flex;gap:8px;flex-wrap:wrap}
+  #mapTpBtn{border:0;cursor:pointer;font-family:"Jua","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-weight:900;font-size:16px;color:#fff;background:linear-gradient(145deg,#9a6bff,#6a3df0);border-radius:999px;padding:10px 26px;box-shadow:0 6px 18px rgba(106,61,240,.4);min-height:44px}
+  #mapTp{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:4;display:none;align-items:center;gap:10px;background:rgba(255,253,247,.98);color:#23406b;border-radius:999px;padding:8px 8px 8px 18px;box-shadow:0 14px 40px rgba(10,20,50,.4);border:2px dashed rgba(106,61,240,.5);max-width:calc(100% - 24px)}
+  #mapTp.show{display:flex}
+  #mapTpTxt{font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #mapTpGo{border:0;cursor:pointer;font-family:"Jua","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-weight:900;font-size:15px;color:#fff;background:linear-gradient(145deg,#9a6bff,#6a3df0);border-radius:999px;padding:10px 20px;box-shadow:0 6px 18px rgba(106,61,240,.4);min-height:44px;white-space:nowrap}
+  #mapTpCancel{width:36px;height:36px;flex:none;border-radius:50%;border:0;background:#eef1f6;color:#23406b;font-size:14px;font-weight:900;cursor:pointer}
   @media (max-width:640px){
     #mapOverlay{padding:10px}
     #mapPanel{height:min(96dvh,calc((100vw - 20px)*0.648 + 146px))}
@@ -301,7 +308,7 @@
 <div id="mapOverlay" aria-hidden="true">
   <div id="mapPanel">
     <div id="mapHead">
-      <div><div class="t">운정 전체 지도</div><div class="s">실제 도로·호수·건물 배치 그대로 · 핀을 눌러 목표를 정해보세요</div></div>
+      <div><div class="t">운정 전체 지도</div><div class="s">실제 도로·호수·건물 배치 그대로 · 핀은 목표 설정, 빈 곳을 누르면 순간이동</div></div>
       <div class="sp"></div>
       <button class="mapbtn" id="mapFitBtn">전체보기</button>
       <button class="mapbtn" id="mapMeBtn">내 위치</button>
@@ -316,7 +323,15 @@
         <h3 id="mapInfoName"></h3>
         <div class="meta" id="mapInfoMeta"></div>
         <p id="mapInfoDesc"></p>
-        <button id="mapTargetBtn">목표로 설정</button>
+        <div class="btnrow">
+          <button id="mapTargetBtn">목표로 설정</button>
+          <button id="mapTpBtn">여기로 순간이동</button>
+        </div>
+      </div>
+      <div id="mapTp">
+        <span id="mapTpTxt">여기로 순간이동할까요?</span>
+        <button id="mapTpGo">순간이동</button>
+        <button id="mapTpCancel" aria-label="순간이동 취소">✕</button>
       </div>
     </div>
     <div id="mapFoot">
@@ -327,7 +342,7 @@
         <span><i class="dot" style="background:#1f6fb8"></i>버스 정류장</span>
       </div>
       <div style="flex:1"></div>
-      <div>드래그 이동 · 핀치/휠 확대 · 지도 데이터 © OpenStreetMap contributors</div>
+      <div>드래그 이동 · 핀치/휠 확대 · 빈 곳 탭하면 순간이동 · 지도 데이터 © OpenStreetMap contributors</div>
     </div>
   </div>
 </div>
@@ -347,7 +362,8 @@
     <div><b>이동</b> 조이스틱 / WASD·방향키</div>
     <div><b>킥보드</b> 산책로 OK · <b>자전거</b> 산책로·자전거길에서 가속</div>
     <div><b>버스</b> 실제 정류장에서 탑승, 도로만 주행 · 정류장 점프 가능</div>
-    <div><b>미니맵 탭</b> 전체 지도 · <b>주민</b>에게 다가가면 한마디, ! 안내 주민은 힌트</div>
+    <div><b>미니맵 탭</b> 전체 지도 · 지도에서 원하는 곳을 눌러 <b>순간이동</b></div>
+    <div><b>주민</b>에게 다가가면 한마디, ! 안내 주민은 힌트</div>
   </div>
   <button class="bigbtn" id="startBtn">출발하기</button>
   <div class="fineprint">운정호수공원·야당역·운정역·운정중앙역(GTX)까지 실제 도로·건물 배치 그대로 (약 5km)<br>지도 데이터 © OpenStreetMap contributors (ODbL) · 날씨 <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer" style="color:inherit">Open-Meteo.com</a> (CC BY 4.0)<br>지금 운정의 시각과 날씨로 시작 · 낮/노을/야경 전환 가능</div>
@@ -4410,6 +4426,7 @@ var mapCtx=mapCanvasEl.getContext('2d');
 var bigMapCanvas=null;
 var mapView={cx:0,cz:0,k:0.1,fitK:0.1,opened:false};
 var mapSel=null;
+var mapTpTarget=null; /* 순간이동할 곳 {x,z} — 지도에서 빈 곳을 탭하면 정해짐 */
 var MAP_LABELS=[
   {t:'운정호수공원',x:505,z:-275,major:1},
   {t:'운정역',x:1590,z:-800,major:1},
@@ -4513,6 +4530,20 @@ function drawFullMap(){
     g.fillText(st.name,p[0]+dir[0],p[1]+dir[1]);
     g.textAlign='center';
   });
+  /* 순간이동할 곳 표시 */
+  if(mapTpTarget){
+    var tp=worldToMap(mapTpTarget.x,mapTpTarget.z,s);
+    var tpr=17+Math.sin(elapsed*5)*3;
+    g.strokeStyle='rgba(106,61,240,.85)';g.lineWidth=3;
+    g.beginPath();g.arc(tp[0],tp[1],tpr,0,Math.PI*2);g.stroke();
+    g.beginPath();g.arc(tp[0],tp[1],6,0,Math.PI*2);
+    g.fillStyle='#6a3df0';g.fill();g.lineWidth=2.5;g.strokeStyle='#ffffff';g.stroke();
+    g.font='800 12.5px "Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+    g.textAlign='center';
+    g.lineWidth=4;g.strokeStyle='rgba(255,255,255,.92)';
+    g.strokeText('순간이동할 곳',tp[0],tp[1]-tpr-9);
+    g.fillStyle='#4a2bb0';g.fillText('순간이동할 곳',tp[0],tp[1]-tpr-9);
+  }
   /* 내 위치·방향 */
   var pp=worldToMap(state.x,state.z,s);
   var pulse=15+Math.sin(elapsed*4)*3;
@@ -4529,6 +4560,7 @@ function drawFullMap(){
 }
 function selectMapStamp(st){
   mapSel=st;
+  mapTpTarget=null;$('mapTp').classList.remove('show');
   var dist=Math.hypot(st.x-state.x,st.z-state.z);
   $('mapInfoName').textContent=st.name;
   $('mapInfoMeta').textContent=st.sub+' · 현재 위치에서 '+fmtDist(dist)+
@@ -4649,7 +4681,20 @@ function mapPointerEnd(e){
       var p=worldToMap(STAMPS[i].x,STAMPS[i].z,s);
       if(Math.hypot(p[0]-e.offsetX,p[1]-e.offsetY)<30){hit=STAMPS[i];break;}
     }
-    if(hit)selectMapStamp(hit);else deselectMapStamp();
+    if(hit)selectMapStamp(hit);
+    else{
+      /* 빈 곳 탭: 순간이동할 곳으로 표시하고 확인 바를 띄움 (드래그와는 moved 거리로 구분됨) */
+      deselectMapStamp();
+      mapTpTarget={
+        x:Math.max(-BOUND.x,Math.min(BOUND.x,mapView.cx+(e.offsetX-s.w/2)/mapView.k)),
+        z:Math.max(-BOUND.z,Math.min(BOUND.z,mapView.cz+(e.offsetY-s.h/2)/mapView.k))
+      };
+      $('mapTpTxt').textContent='여기로 순간이동할까요? · 현재 위치에서 '+
+        fmtDist(Math.hypot(mapTpTarget.x-state.x,mapTpTarget.z-state.z));
+      $('mapTp').classList.add('show');
+      sfxClick();
+      drawFullMap();
+    }
   }
   mapTapStart=null;
 }
@@ -4661,6 +4706,102 @@ mapCanvasEl.addEventListener('wheel',function(e){
 },{passive:false});
 window.addEventListener('resize',function(){
   if(state.mapOpen){sizeMapCanvas();clampMapView();drawFullMap();}
+});
+
+/* ============ 지도 순간이동 ============
+   찍은 곳이 건물 안·물속·차도 한가운데면 가장 가까운 산책로/보도/길가로 보정해 도착함 */
+function tpInBuilding(x,z){
+  var ids=buildingGrid[gridKey(Math.floor(x/CELL),Math.floor(z/CELL))]||[];
+  for(var i=0;i<ids.length;i++)if(pip(x,z,buildingFlat[ids[i]]))return true;
+  return false;
+}
+function tpSafe(x,z){
+  if(x<-BOUND.x||x>BOUND.x||z<-BOUND.z||z>BOUND.z)return false;
+  if(tpInBuilding(x,z))return false;
+  var rc=roadClearance(x,z);
+  if(waterDepth(x,z,rc.any)>0)return false; /* 길 위 다리는 waterDepth가 0이라 통과 */
+  if(rc.drive<0.4)return false; /* 차도 안쪽이면 차와 겹칠 수 있어 제외 */
+  return true;
+}
+function safeTeleportSpot(x,z,forBus){
+  x=Math.max(-BOUND.x,Math.min(BOUND.x,x));
+  z=Math.max(-BOUND.z,Math.min(BOUND.z,z));
+  if(!forBus&&tpSafe(x,z))return {x:x,z:z,ang:null};
+  /* 주변 길 구간을 가까운 칸부터 넓혀 가며 후보를 모음 */
+  var cgx=Math.floor(x/CELL),cgz=Math.floor(z/CELL),best=null,bestScore=1e18,seen={};
+  for(var ring=0;ring<=9;ring++){
+    for(var gx=cgx-ring;gx<=cgx+ring;gx++)for(var gz=cgz-ring;gz<=cgz+ring;gz++){
+      if(Math.max(Math.abs(gx-cgx),Math.abs(gz-cgz))!==ring)continue;
+      var segs=segGrid[gridKey(gx,gz)]||[];
+      for(var i=0;i<segs.length;i++){
+        var s=segs[i];
+        if(seen[s.ax+','+s.az+','+s.bx+','+s.bz])continue;
+        seen[s.ax+','+s.az+','+s.bx+','+s.bz]=1;
+        var pt=segDist(x,z,s);
+        var cands=[];
+        if(forBus){
+          if(s.cls<=3)cands.push({x:pt.x,z:pt.z,ang:pt.ang,pen:0});
+        }else if(s.cls>=4){
+          cands.push({x:pt.x,z:pt.z,ang:pt.ang,pen:0}); /* 산책로·자전거길 가운데 */
+        }else{
+          /* 차도는 길가 보도 쪽으로 비켜 섬 */
+          var nx=Math.cos(pt.ang),nz=-Math.sin(pt.ang),off=s.hw+(s.cls<2?2.2:1.3);
+          cands.push({x:pt.x+nx*off,z:pt.z+nz*off,ang:pt.ang,pen:s.cls<2?6:12});
+          cands.push({x:pt.x-nx*off,z:pt.z-nz*off,ang:pt.ang,pen:s.cls<2?6:12});
+        }
+        for(var c=0;c<cands.length;c++){
+          var q=cands[c];
+          if(!forBus&&!tpSafe(q.x,q.z))continue;
+          if(forBus&&tpInBuilding(q.x,q.z))continue;
+          var score=Math.hypot(q.x-x,q.z-z)+q.pen;
+          if(score<bestScore){bestScore=score;best=q;}
+        }
+      }
+    }
+    /* 이 칸보다 먼 곳은 지금 후보보다 가까울 수 없으면 중단 */
+    if(best&&bestScore<ring*CELL-40)break;
+  }
+  if(best)return best;
+  var stop=nearestStop(x,z); /* 그래도 못 찾으면 가장 가까운 정류장 옆으로 */
+  return {x:stop.s[0],z:stop.s[1],ang:null};
+}
+function teleportTo(x,z,label){
+  if(state.cardOpen)return;
+  initAudio();
+  if(ride)endRide(); /* 자율주행버스 탑승 중이면 먼저 내린 상태로 */
+  var forBus=state.mode==='bus';
+  var spot=safeTeleportSpot(x,z,forBus);
+  state.x=spot.x;state.z=spot.z;
+  state.speed=0;state.sink=0;state.tunnel=null;state.dragOffset=0;state.lean=0;
+  if(spot.ang!=null){
+    var diff=Math.atan2(Math.sin(spot.ang-state.heading),Math.cos(spot.ang-state.heading));
+    state.heading=Math.abs(diff)>Math.PI/2?spot.ang+Math.PI:spot.ang;
+  }
+  state.camYaw=state.heading;
+  resolveCollisions(); /* 건물·나무·바람개비언덕 중심에서 밀어냄 */
+  safePos.x=state.x;safePos.z=state.z;
+  groundCur=groundY(state.x,state.z); /* 잔디 둔덕 높이에 바로 맞춤 */
+  var md=MODES[state.mode];
+  camPos.set(state.x-Math.sin(state.heading)*md.camDist,md.camH+groundCur,
+             state.z-Math.cos(state.heading)*md.camDist);
+  player.position.set(state.x,groundCur,state.z);
+  mapTpTarget=null;$('mapTp').classList.remove('show');
+  deselectMapStamp();
+  closeMap();
+  burst(state.x,7+groundCur,state.z);
+  sfxClick();tone(1174,0.25,0.05,'sine',0.12);
+  var ns=nearestStamp();
+  toast((label?label+'으로 순간이동했어요':'순간이동했어요')+
+    (ns?' · '+(state.targetStamp&&!state.targetStamp.got?'목표 ':'다음 목표 ')+ns.s.name+' '+fmtDist(ns.d):' · 스탬프를 다 모았어요'),3400);
+}
+$('mapTpGo').addEventListener('click',function(){
+  if(mapTpTarget)teleportTo(mapTpTarget.x,mapTpTarget.z,null);
+});
+$('mapTpCancel').addEventListener('click',function(){
+  mapTpTarget=null;$('mapTp').classList.remove('show');sfxClick();drawFullMap();
+});
+$('mapTpBtn').addEventListener('click',function(){
+  if(mapSel)teleportTo(mapSel.x,mapSel.z,mapSel.name);
 });
 
 /* ============ 흙먼지 ============ */
