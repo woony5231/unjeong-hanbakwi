@@ -157,6 +157,7 @@ def make(sex,age,hts,height,skirt=False,lod=1.0,slim='averageweight'):
         sh=np.clip(.86+.14*n[:,1]+.0,.62,1);sl=np.full(len(a),slot)
         SL.append(np.stack([sl,np.round(sh*255).astype(int)],1))
     P=np.concatenate(P);N=np.concatenate(N);I=np.concatenate(I);SI=np.concatenate(SI);SW=np.concatenate(SW);SL=np.concatenate(SL)
+    bad=~(np.linalg.norm(N,axis=1)>.01);N[bad]=[0,1,0]  # 방향이 0이면 게임에서 깨진 픽셀이 됨
     n=len(P);buf=np.zeros((n,24),np.uint8)
     buf[:,0:6]=np.round(P/4*32767).astype('<i2').view(np.uint8).reshape(n,6)
     buf[:,8:11]=np.round(N*127).astype(np.int8).view(np.uint8).reshape(n,3)
