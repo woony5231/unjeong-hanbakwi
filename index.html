@@ -1582,6 +1582,7 @@ function addTrunk(x,z,r){
   /* 길 위나 건물 속에 놓인 나무는 뺌 */
   treePts=treePts.filter(function(p){
     if(roadClearance(p[0],p[1]).any<1.6)return false;
+    if(Math.hypot(p[0]+1826,p[1]-268)<17||Math.hypot(p[0]-1613,p[1]+697)<24)return false; /* 역 출입구 앞은 비움 */
     return !(buildingGrid[gridKey(Math.floor(p[0]/CELL),Math.floor(p[1]/CELL))]||[]).some(function(i){
       return pip(p[0],p[1],buildingFlat[i])||nearestEdge(p[0],p[1],buildingFlat[i]).d<1.2;});
   });
@@ -2066,6 +2067,101 @@ var pinwheel,smallPinwheels=[];
   [-3.4,-1.15,1.15,3.4].forEach(function(x){box(0.14,Math.sqrt(28-x*x),0.14,0xe8ecee,x,Math.sqrt(28-x*x)/2,1.2,ent);});
   var sgn=textSign(17,3.6,'#ffffff','#2f6fa8','파주놀이구름','어린이 체험관');
   sgn.position.set(0,10.9,1.3);ent.add(sgn);
+})();
+
+/* 역 출입구: 공개 사진을 참고해 새로 그린 모형 (치수와 위치는 어림) */
+(function(){
+  function drawn(w,h,W,H,fn,clear){
+    var t=canvasTex(W,H,function(g){if(clear)g.clearRect(0,0,W,H);fn(g,W,H);});
+    var m=new THREE.MeshStandardMaterial({map:t,roughness:0.5,emissive:0xffffff,emissiveMap:t,emissiveIntensity:0.35});
+    if(clear){m.alphaTest=0.4;m.side=THREE.DoubleSide;}
+    return new THREE.Mesh(new THREE.PlaneGeometry(w,h),m);
+  }
+  var F='px "Apple SD Gothic Neo","Malgun Gothic",sans-serif';
+  function base(x,z,ang){
+    var g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ang;scene.add(g);
+    /* 벽을 따라 부딪히는 점을 촘촘히 놓음 */
+    g.wall=function(x0,z0,x1,z1){var n=Math.max(1,Math.ceil(Math.hypot(x1-x0,z1-z0)/0.9));
+      for(var i=0;i<=n;i++){var lx=x0+(x1-x0)*i/n,lz=z0+(z1-z0)*i/n;
+        addTrunk(x+lx*Math.cos(ang)+lz*Math.sin(ang),z-lx*Math.sin(ang)+lz*Math.cos(ang),0.35);}};
+    g.put=function(m,px,py,pz,ry){m.position.set(px,py,pz);m.rotation.y=ry||0;g.add(m);return m;};
+    return g;
+  }
+  function glassMat(c,o){return new THREE.MeshStandardMaterial({color:c,roughness:0.08,metalness:0.2,transparent:true,opacity:o,side:THREE.DoubleSide,depthWrite:false});}
+  var lamp=new THREE.MeshStandardMaterial({color:0xfff6e0,emissive:0xffedc4,emissiveIntensity:0.6});nightMats.push({m:lamp,k:1.4});
+
+  /* GTX-A 운정중앙역: 앞이 들린 흰 지붕과 빨간 띠, 유리 옆벽, 검은 역명 기둥 */
+  (function(){
+    var g=base(-1826,274,Math.PI),white=0xf1f2f2,i;
+    box(13,0.3,8.4,0xb9b5ac,0,0.15,0,g);[0,1].forEach(function(k){box(11,0.15*(2-k),0.4,0x8f8b84,0,0.075*(2-k),4.4+k*0.4,g);});
+    var roof=new THREE.Group();roof.position.set(0,4.3,0.3);roof.rotation.x=-0.1;g.add(roof);
+    box(15,0.34,10.4,white,0,0,0,roof);
+    box(15.1,0.62,0.12,0xc8202f,0,0.36,5.2,roof);box(15.1,0.12,0.13,0xffffff,0,0.7,5.2,roof);
+    [-1,1].forEach(function(k){box(0.12,0.62,10.4,0xc8202f,k*7.5,0.36,0,roof);box(0.13,0.12,10.4,0xffffff,k*7.5,0.7,0,roof);});
+    box(15,0.62,0.12,white,0,0.36,-5.2,roof);
+    [-4,0,4].forEach(function(px){[-2.4,1.6].forEach(function(pz){var l=new THREE.Mesh(new THREE.BoxGeometry(1.8,0.05,0.35),lamp);l.position.set(px,-0.2,pz);roof.add(l);});});
+    [-1,1].forEach(function(k){
+      var c=box(0.42,4.7,0.42,white,k*6.2,2.6,3.9,g);c.rotation.z=k*0.13;
+      box(0.35,4.0,0.35,white,k*6.2,2.2,-3.9,g);
+      box(0.4,0.95,8,0xc9c4ba,k*6.3,0.75,0,g);
+      g.put(new THREE.Mesh(new THREE.PlaneGeometry(8,2.9),glassMat(0xbfe0e6,0.35)),k*6.3,2.7,0,Math.PI/2);
+      for(i=-2;i<3;i++)box(0.09,2.9,0.09,0xd9dcdd,k*6.3,2.7,i*1.9,g);
+      g.wall(k*6.3,-4,k*6.3,4);
+    });
+    g.put(new THREE.Mesh(new THREE.PlaneGeometry(12.4,3.4),glassMat(0xbfe0e6,0.35)),0,2.3,-4);
+    /* 안쪽: 지하로 내려가는 계단과 에스컬레이터 입구 */
+    box(11.4,0.04,5,0x15181b,0,0.32,-1.2,g);
+    [-4.4,-1.6,1.6,4.4].forEach(function(px){box(0.28,1.0,5.2,0x6b7378,px,0.82,-1.2,g);box(0.34,0.1,5.4,0x1a1d20,px,1.36,-1.2,g);});
+    [-3,3].forEach(function(px){box(2.4,0.1,4.6,0x8d9296,px,0.4,-1.2,g);});
+    g.wall(-6,1.6,6,1.6);
+    g.put(drawn(7,0.8,1024,117,function(c,W,H){c.fillStyle='#17191c';c.fillRect(0,0,W,H);c.fillStyle='#fff';c.textBaseline='middle';c.font='900 70'+F;c.fillText('운정중앙',60,H*0.54);
+      c.font='600 30'+F;c.fillText('Unjeong Jungang',400,H*0.54);c.fillStyle='#ffd21f';c.fillRect(W-130,18,80,H-36);c.fillStyle='#17191c';c.font='900 66'+F;c.fillText('2',W-108,H*0.55);}),0,3.35,2.6);
+    /* 역명 기둥 */
+    box(1.0,6.2,0.55,0x17191c,8.6,3.1,4.6,g);
+    [0,Math.PI].forEach(function(r){
+      g.put(drawn(0.9,4.6,160,820,function(c,W,H){c.fillStyle='#17191c';c.fillRect(0,0,W,H);c.textAlign='center';c.fillStyle='#ffd21f';c.fillRect(38,30,84,84);c.fillStyle='#17191c';c.font='900 72'+F;c.fillText('2',W/2,98);
+        c.fillStyle='#fff';c.font='900 92'+F;'운정중앙'.split('').forEach(function(q,k){c.fillText(q,W/2,240+k*118);});c.font='700 30'+F;c.fillText('GTX-A',W/2,H-60);}),8.6,3.4,4.6+(r?-0.29:0.29),r);
+    });
+    var cube=new THREE.Mesh(new THREE.BoxGeometry(1.6,1.6,1.6),drawn(1,1,256,256,function(c,W,H){c.fillStyle='#c4359a';c.fillRect(0,0,W,H);c.fillStyle='#fff';c.textAlign='center';c.font='italic 900 92'+F;c.fillText('GTX',W/2,120);c.font='900 92'+F;c.fillText('A',W/2,215);}).material);
+    cube.position.set(8.6,7.0,4.6);cube.castShadow=true;g.add(cube);g.wall(8.6,4.6,8.6,4.6);
+  })();
+
+  /* 경의중앙선 운정역: 초록 유리 아치와 은색 벽, 지붕 위 역 이름 */
+  (function(){
+    var g=base(1613,-690,Math.PI),steel=0xdfe3e4,panel=0xdde1e2,green=glassMat(0x2fae8e,0.5),i;
+    box(24,0.2,13,0xa9a69e,0,0.1,1,g);
+    box(24,7.2,6,panel,0,3.7,-4.5,g);
+    for(i=-3;i<=3;i++)box(0.06,7.2,0.06,0x8b9294,i*3.7,3.7,-1.47,g);
+    /* 둥근 지붕 */
+    var dome=new THREE.Mesh(new THREE.CylinderGeometry(14.5,14.5,6.6,36,1,true,-0.98,1.96),new THREE.MeshStandardMaterial({color:0xc6cbcc,roughness:0.35,metalness:0.4,side:THREE.DoubleSide}));
+    dome.rotation.x=-Math.PI/2;dome.rotation.y=0;dome.position.set(0,-0.8,-4.5);dome.castShadow=true;
+    g.add(dome);
+    function seg(R,h,y0,m,z){ /* 활꼴 면 */
+      var q=new THREE.Shape();q.absarc(0,0,R,Math.PI/2-h,Math.PI/2+h,false);q.closePath();
+      var f=new THREE.Mesh(new THREE.ShapeGeometry(q,32),m);f.position.set(0,y0,z);g.add(f);return f;}
+    var face=new THREE.MeshStandardMaterial({color:0xe3e6e7,roughness:0.45,metalness:0.15,side:THREE.DoubleSide});
+    seg(14.4,0.98,-0.8,face,-1.5);seg(14.4,0.98,-0.8,face,-7.5);
+    /* 차양 뒤 초록 유리 벽 */
+    var gw=new THREE.MeshStandardMaterial({color:0x1f8f76,roughness:0.08,metalness:0.35,emissive:0x2fae8e,emissiveIntensity:0});nightMats.push({m:gw,k:0.5});
+    seg(8.9,0.95,-2.4,gw,-1.4);box(14.4,2.9,0.1,gw,0,1.45+0.2,-1.43,g);
+    for(i=-3;i<=3;i++){var hh=Math.sqrt(79-i*i*3.24)-2.4;box(0.1,hh-3.8,0.1,steel,i*1.8,(hh+3.8)/2,-1.36,g);}
+    /* 유리 차양 */
+    var S=new THREE.CylinderGeometry(9,9,7,28,1,true,Math.PI-0.95,1.9);S.rotateX(Math.PI/2);
+    var can=new THREE.Mesh(S,green);can.position.set(0,-2.4,2);g.add(can);
+    for(i=0;i<5;i++){var arc=new THREE.Mesh(new THREE.TorusGeometry(9.05,0.11,8,30,1.9),mat(steel,0.4,0.4));arc.rotation.z=Math.PI/2-0.95;arc.position.set(0,-2.4,-1.4+i*1.7);arc.castShadow=true;g.add(arc);}
+    for(i=-3;i<=3;i++){var t=i*0.29;var bar=box(0.1,0.1,7,steel,Math.sin(t)*9.05,Math.cos(t)*9.05-2.4,2,g);bar.castShadow=true;}
+    [-1,1].forEach(function(k){
+      cyl(0.2,0.24,3.2,steel,k*7.3,1.7,5.2,g);cyl(0.2,0.24,3.2,steel,k*7.3,1.7,0.6,g);g.wall(k*7.3,5.2,k*7.3,5.2);g.wall(k*7.3,0.6,k*7.3,0.6);
+      g.put(new THREE.Mesh(new THREE.PlaneGeometry(6,3),green),k*9.6,1.9,1.6,Math.PI/2);box(0.12,0.12,6,steel,k*9.6,3.4,1.6,g);g.wall(k*9.6,-1.4,k*9.6,4.6);
+    });
+    /* 유리문과 역명판 */
+    var dg=new THREE.MeshStandardMaterial({color:0x1d5a50,roughness:0.06,metalness:0.5,emissive:0xffe2ad,emissiveIntensity:0});nightMats.push({m:dg,k:0.5});
+    g.put(new THREE.Mesh(new THREE.PlaneGeometry(11,3.6),dg),0,2.0,-1.33);
+    for(i=-4;i<=4;i++)box(0.1,3.6,0.1,steel,i*1.375,2.0,-1.29,g);
+    g.put(drawn(8.5,0.95,1024,114,function(c,W,H){c.fillStyle='#1d3f94';c.fillRect(0,0,W,H);c.fillStyle='#fff';c.textBaseline='middle';c.font='900 76'+F;c.fillText('운정',330,H*0.55);c.font='700 44'+F;c.fillText('Unjeong',520,H*0.55);}),0,4.35,-1.2);
+    var nameS=drawn(11,3.6,1024,335,function(c,W,H){c.fillStyle='#24489e';c.textAlign='center';c.font='900 200'+F;c.fillText('운 정 역',W/2,190);c.font='800 74'+F;c.fillText('Unjeong Station',W/2,300);},true);nightMats.push({m:nameS.material,k:3});g.put(nameS,0,15.4,-1.3);
+    g.wall(-12,-1.5,12,-1.5);g.wall(-12,-7.5,12,-7.5);g.wall(-12,-7.5,-12,-1.5);g.wall(12,-7.5,12,-1.5);
+  })();
 })();
 
 var LABELS=[
@@ -3254,7 +3350,7 @@ var STAMPS=[
    desc:'구름 모양 돔이 귀여운 어린이 체험관이에요. 호수 북동쪽, 와석순환로 옆에 있어요.'},
   {name:'야당역',sub:'경의중앙선',x:1102,z:614,r:42,
    desc:'상가와 맛집이 모인 야당역 일대예요. 소리천과 경의선이 나란히 지나는 운정의 번화가죠.'},
-  {name:'운정중앙역',sub:'GTX-A',x:-1824,z:261,r:46,
+  {name:'운정중앙역',sub:'GTX-A',x:-1824,z:261,r:46,mx:-1846,mz:262,
    desc:'GTX-A 운정중앙역! 동패동 쪽, 서울역까지 빠르게 이어지는 운정의 관문이에요.'},
   {name:'운정행복센터',sub:'도서관 · 체육시설',x:197,z:-622,r:44,
    desc:'도서관과 체육시설이 모인 동네 사랑방, 운정행복센터예요. 호수 북서쪽 해솔마을 옆에 있어요.'},
