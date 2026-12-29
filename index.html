@@ -1176,12 +1176,13 @@ railTex.wrapS=railTex.wrapT=THREE.RepeatWrapping;
 var OVER={120:[7.1,11.6],103:[7.5,12.6]};
 
 /* 야당역 앞 거리: 생김새를 따로 짓는 건물 {건물 번호:지붕 높이}. 지도의 높이도 이 값으로 맞춤 */
-var HERO={632:23,1904:14,1066:10,634:43,633:55,1063:40,125:30,1907:31,124:18,630:43,631:22,123:26,1834:26,1908:41};
+var HERO={632:23,1904:14,1066:10,634:43,633:55,1063:40,125:30,1907:31,124:18,630:43,631:22,123:26,1834:26,1908:41,397:13,398:13,531:17,529:22,530:15}; /* 끝의 다섯은 한빛마을 상가 */
+var HB={397:1,398:1,531:1,529:1,530:1};
 /* 지도에 없는 환승주차장: 자리와 크기는 거리 사진을 보고 어림한 것 */
 var PARK_ID=MAPDATA.b.length;
 MAPDATA.b.push([20,1,1080,492,1111,483,1097,537,1080,541]);HERO[PARK_ID]=20;
 Object.keys(HERO).forEach(function(i){MAPDATA.b[i][0]=HERO[i];});
-var YD_PAVE=[[938,484,1005,484,1005,480,1003,777,982,911,982,927,891,927,902,785,920,658,921,605],[957,374,1007,374,1005,476,939,476],[1076,488,1114,478,1100,541,1076,545]];
+var YD_PAVE=[[453,232,502,232,502,262,482,333.5,449,333.5],[449,342,512,350,512,371,447,371],[446,388,551,388,551,470,456,470],[938,484,1005,484,1005,480,1003,777,982,911,982,927,891,927,902,785,920,658,921,605],[957,374,1007,374,1005,476,939,476],[1076,488,1114,478,1100,541,1076,545]];
 var YD_ZEBRA=[[1005,490,Math.PI/2,18,4],[1005.2,470.5,Math.PI/2,18,4],[992.5,479.8,0,9.5,4],[1017.6,480.8,0,9.5,4],[992,615,0,9.5,4],[990.6,716.4,0.11,9.5,4],[1003.3,729,Math.PI/2,18,4],[976.6,865,0,9.5,4]];
 
 /* ============ 건물 밑 통로: 길이 건물을 지나는 곳은 벽을 뚫음 ============ */
@@ -1849,6 +1850,7 @@ function addTrunk(x,z,r){
   });
   for(var yz=500;yz<770;yz+=21)[-13.2,12.5].forEach(function(o){ /* 야당역 앞 가로수 */
     if([480,615,718].every(function(q){return Math.abs(yz-q)>11;}))treePts.push([1005-(yz-480)*0.0067+o,yz+(o<0?0:6),1]);});
+  for(yz=238;yz<330;yz+=15)treePts.push([462.3-(yz-158)*0.0654,yz,1]); /* 한빛마을 상가 앞 */
   /* 소리천 둔치의 단풍나무 */
   (function(){var r=seededRand(515),C=[0xc8402e,0xd9602f,0xe08a35,0xb8342c,0xe8b52e,0x7f9f45,0xd9602f];
     for(var z=SR.Z0+12;z<SR.Z1-8;z+=6.2){var sd=r()<0.5?-1:1,d=sd<0?7.5+r()*6.5:11.6+r()*5,x=SR.cx(z)+sd*d,zz=z+r()*4-2,q=C[Math.floor(r()*7)];
@@ -2507,7 +2509,7 @@ var HERO_R=[190,150,110,80],heroNear=[]; /* 가까울 때만 보이는 창살·�
   var KF='px "Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif',rnd=seededRand(4242),C=function(h){return new THREE.Color(h);};
   function shade(h,k){return C(h).multiplyScalar(k);}
   /* ---- 간판 모음 그림 한 장: 필요한 만큼 칸을 떼어 씀 ---- */
-  var AW=2048,AH=2048,sc=document.createElement('canvas');sc.width=AW;sc.height=AH;
+  var AW=2048,AH=3072,sc=document.createElement('canvas');sc.width=AW;sc.height=AH;
   var sg=sc.getContext('2d'),shelves=[],sy=2,made={},small=false; /* small: 이웃 건물 간판은 작게 그리고 돌려 씀 */
   function sign(o,w,h){
     var key=[o.t,o.s,o.st,o.fg,small?Math.round(Math.log(w/h)*2.2):Math.round(w*2)+','+Math.round(h*4)].join('|');if(made[key])return made[key];
@@ -2718,7 +2720,8 @@ var HERO_R=[190,150,110,80],heroNear=[]; /* 가까울 때만 보이는 창살·�
   }
   /* 가상 가게 이름 */
   var POOL=[['동네 책방','#2f4a3c','#f3e7c9'],['온기 식당','#8f2f27','#fff4dc'],['달콤 제과','#f2d7c4','#6b3524'],['초록 약국','#ffffff','#1c8a4b'],['반짝 안경','#20304f','#ffffff'],['바로 세탁소','#2d74b8','#ffffff'],['바삭 치킨','#e2a11d','#4a1f0d'],['향긋 커피','#2c2622','#e9d3ac'],['소담 국수','#f4efe2','#23303c'],['싱싱 과일','#3b8a3f','#fff5c8'],['매일 편의점','#5a2f86','#ffffff'],['즐건 문구','#f0c53a','#1f2f57'],['다정 꽃집','#f6e4ea','#a2385f'],['든든 분식','#d8432f','#fff3d0']];
-  function shopName(){var q=POOL[Math.floor(rnd()*POOL.length)];return {t:q[0],bg:q[1],fg:q[2],f:rnd()<0.6?q[1]:null,aw:rnd()<0.45?AWN[Math.floor(rnd()*AWN.length)]:null};}
+  var lastShop=[];
+  function shopName(){var qi=Math.floor(rnd()*POOL.length);while(lastShop.indexOf(qi)>=0)qi=(qi+1)%POOL.length;lastShop.push(qi);if(lastShop.length>5)lastShop.shift();var q=POOL[qi]; /* 옆 가게와 겹치지 않게 */return {t:q[0],bg:q[1],fg:q[2],f:rnd()<0.6?q[1]:null,aw:rnd()<0.45?AWN[Math.floor(rnd()*AWN.length)]:null};}
   var UP=[['튼튼 정형외과','#1f5fa8','#ffffff'],['한결 한의원','#5b3a24','#f4e3c0'],['으뜸 수학','#f7f7f4','#c23a2c'],['또박 영어','#1c3f7a','#ffe28a'],['고운 피부과','#f3e9ef','#8a4a78'],['맑은 치과의원','#ffffff','#1f7fb5'],['날쌘 태권도','#c8322b','#ffffff'],['별빛 노래연습장','#3a2470','#ffd75e'],['온몸 필라테스','#efe7dc','#6a5140'],['집중 독서실','#24483c','#e9f2d8'],['편한 내과','#e8f3f1','#17766b'],['모아 헤어','#26262a','#f0e6d2'],['행복 부동산','#e7b52c','#7a1e16'],['미소 소아과','#fff2c4','#e0662a']];
   function upSign(){var q=UP[Math.floor(rnd()*UP.length)],k=rnd();return k<0.4?{t:q[0],bg:q[1],fg:q[2],st:'film'}:(k<0.7?{t:q[0],st:'let',fg:lum(q[1])>0.55?q[2]:'#f7f4ea',rail:1}:{t:q[0],bg:q[1],fg:q[2],st:'board',lamp:rnd()<0.4});}
   function lum(h){var c=new THREE.Color(h);return c.r*0.3+c.g*0.6+c.b*0.1;}
@@ -2912,7 +2915,7 @@ var HERO_R=[190,150,110,80],heroNear=[]; /* 가까울 때만 보이는 창살·�
   function auto(f,cx,cz,id){
     var L=LOOK[id%LOOK.length],h=MAPDATA.b[id][0],n=Math.max(2,Math.round((h-6.2)/3.8)),fh=(h-6.2)/n,st={wall:L[0],glass:L[1],par:L[0]},dk=shade(L[0],0.84).getHex();
     block(f,0,st,function(F){
-      var front=F.dir!=='W'||id===630||id===631||id===124;if(F.L<3)return [sm('wall',4.7,{})].concat(many(n,function(){return sm('wall',fh,{});}),[par(1.5,L[0])]);
+      var front=F.dir!=='W'||id===630||id===631||id===124||HB[id];if(F.L<3)return [sm('wall',4.7,{})].concat(many(n,function(){return sm('wall',fh,{});}),[par(1.5,L[0])]);
       return [sm('shop',4.7,{})].concat(many(n,function(i){
         var s=[],k=rnd();
         if(front&&i<n-1&&F.L>7){var u=rnd()*0.3,q=upSign();q.at=[0.03+u,0.03+u+Math.min(0.62,9/F.L+0.12)];s.push(q);if(F.L>18&&k<0.55){q=upSign();q.at=[0.72,0.97];s.push(q);}}
@@ -3378,11 +3381,11 @@ var HERO_R=[190,150,110,80],heroNear=[]; /* 가까울 때만 보이는 창살·�
   inst(new THREE.BoxGeometry(0.42,1.0,0.3),blackMat,sigBox);
   inst(new THREE.SphereGeometry(0.11,10,8),new THREE.MeshStandardMaterial({roughness:0.4,emissive:0xffffff,emissiveIntensity:0.25}),sigLamp);
   var fenceP=[],fenceR=[];
-  for(var fx=455;fx<=507;fx+=4)fenceP.push([fx,0.55,278]);
-  fenceR.push([481,1.02,278,Math.PI/2,0,0,1,1,53]);fenceR.push([481,0.55,278,Math.PI/2,0,0,1,1,53]);
+  for(var fx=495;fx<=507;fx+=4)fenceP.push([fx,0.55,278]);
+  fenceR.push([501,1.02,278,Math.PI/2,0,0,1,1,13]);fenceR.push([501,0.55,278,Math.PI/2,0,0,1,1,13]);
   inst(new THREE.BoxGeometry(0.09,1.1,0.09),grayMat,fenceP);
   inst(new THREE.BoxGeometry(0.06,0.06,1),grayMat,fenceR,false,true);
-  var zebra=[];for(var zx=-3;zx<=3;zx++)zebra.push([481+zx*1.5,0.23,294]);
+  var zebra=[];for(var zx=-1;zx<=1;zx++)zebra.push([485+zx*1.5,0.23,324]);
   inst(new THREE.BoxGeometry(0.75,0.04,3.6),mat(0xf4f4ee,0.95),zebra,false,true);
 })();
 
@@ -4600,7 +4603,7 @@ var STAMPS=[
    desc:'GTX-A 운정중앙역! 동패동 쪽, 서울역까지 빠르게 이어지는 운정의 관문이에요.'},
   {name:'운정행복센터',sub:'도서관 · 체육시설',x:197,z:-622,r:44,
    desc:'도서관과 체육시설이 모인 동네 사랑방, 운정행복센터예요. 호수 북서쪽 해솔마을 옆에 있어요.'},
-  {name:'한빛마을 상가',sub:'카페 거리',x:481,z:285,r:38,
+  {name:'한빛마을 상가',sub:'카페 거리',x:460,z:284,r:38,
    desc:'호수 남쪽 한빛마을 상가 거리예요. 산책 후 커피 한 잔 하기 좋은 동네예요.'},
   {name:'소리천 자전거길',sub:'라이딩 코스',x:1055,z:34,r:34,
    desc:'경의선을 따라 흐르는 소리천 자전거길이에요. 야당역에서 운정역까지 쭉 이어져요.'}
