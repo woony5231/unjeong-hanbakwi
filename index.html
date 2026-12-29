@@ -144,6 +144,10 @@
     #speedVal{font-size:24px}
     #jumpBtn{bottom:calc(222px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));font-size:13px;padding:10px 16px}
   }
+  /* 실시간 시각·날씨 */
+  #wx{top:calc(160px + env(safe-area-inset-top,0px));left:10px;background:rgba(22,38,66,.82);border:1.5px solid rgba(255,255,255,.3);border-radius:999px;padding:6px 13px;font-size:13px;font-weight:700;white-space:nowrap;pointer-events:none}
+  @media (max-width:640px){#wx{top:calc(176px + env(safe-area-inset-top,0px));font-size:12px;padding:5px 11px}.seg button{padding:6px 8px;font-size:12px;white-space:nowrap}}
+  @media (max-height:480px){#wx{top:calc(98px + env(safe-area-inset-top,0px));font-size:11.5px;padding:4px 10px}}
   /* 속도 막대 */
   .gauge{width:96px;height:5px;margin:4px auto 0;border-radius:9px;background:rgba(10,20,50,.45);overflow:hidden}
   .gauge i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#2ee6c8,#ffd28a 70%,#ff8a3d);transform:scaleX(0);transform-origin:left}
@@ -162,7 +166,9 @@
     #timeBar{top:calc(74px + env(safe-area-inset-top,0px));right:10px}
     #stampBadge{padding:4px 8px}#stampCount{font-size:19px}#stampBadge .lab{font-size:10px}#stampDots{margin-top:3px}
     #photoBtn{width:38px;height:38px}
-    #objective{top:calc(130px + env(safe-area-inset-top,0px));bottom:auto;left:50%;right:auto;transform:translateX(-50%);white-space:nowrap;padding:7px 14px 7px 9px}
+    #attrib{max-width:172px;line-height:1.3}
+    #wx{top:calc(184px + env(safe-area-inset-top,0px))}
+    #objective{top:calc(141px + env(safe-area-inset-top,0px));bottom:auto;left:50%;right:auto;transform:translateX(-50%);white-space:nowrap;padding:7px 14px 7px 9px}
     #speed{left:auto;right:14px;transform:none;width:204px;bottom:calc(90px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));display:flex;align-items:center;justify-content:flex-end;gap:9px}
     #speed .gauge{width:62px;margin:0}
     #speed #modeLab{margin:0}
@@ -182,7 +188,8 @@
 <div id="errBox"></div>
 
 <div class="hud" id="minimapWrap" role="button" tabindex="0" aria-label="전체 지도 열기" title="전체 지도 열기 (M)"><canvas id="minimap" width="368" height="248"></canvas><div class="n">N ▲</div><div class="expand"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>전체지도</div></div>
-<div class="hud" id="attrib">지도 데이터 © OpenStreetMap contributors</div>
+<div class="hud" id="attrib">지도 데이터 © OpenStreetMap contributors<span id="wxCredit"> · 날씨 Open-Meteo</span></div>
+<div class="hud" id="wx" aria-live="off"></div>
 
 <div class="hud" id="placePill">
   <div class="pin"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 21s-7-5.6-7-11a7 7 0 1 1 14 0c0 5.4-7 11-7 11Z" fill="#fff"/><circle cx="12" cy="10" r="2.8" fill="#18b795"/></svg></div>
@@ -197,7 +204,7 @@
 
 <div class="hud" id="timeBar">
   <div class="seg" id="timeSeg">
-    <button data-time="day">낮</button><button data-time="sunset" class="on">노을</button><button data-time="night">야경</button>
+    <button data-time="live" class="on">실시간</button><button data-time="day">낮</button><button data-time="sunset">노을</button><button data-time="night">야경</button>
   </div>
   <button id="photoBtn" aria-label="사진 저장"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.4"/></svg></button>
 </div>
@@ -280,7 +287,7 @@
     <div><b>미니맵 탭</b> 전체 지도 · <b>주민</b>에게 다가가면 한마디, ! 안내 주민은 힌트</div>
   </div>
   <button class="bigbtn" id="startBtn">출발하기</button>
-  <div class="fineprint">운정호수공원·야당역·운정역·운정중앙역(GTX)까지 실제 도로·건물 배치 그대로 (약 5km)<br>지도 데이터 © OpenStreetMap contributors (ODbL) · 낮/노을/야경 전환 가능</div>
+  <div class="fineprint">운정호수공원·야당역·운정역·운정중앙역(GTX)까지 실제 도로·건물 배치 그대로 (약 5km)<br>지도 데이터 © OpenStreetMap contributors (ODbL) · 날씨 <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer" style="color:inherit">Open-Meteo.com</a> (CC BY 4.0)<br>지금 운정의 시각과 날씨로 시작 · 낮/노을/야경 전환 가능</div>
 </div>
 
 <div class="overlay hide" id="completeOverlay">
@@ -403,7 +410,7 @@ var rng=seededRand(20261228);
 var rng2=seededRand(5231); /* 장식 전용: 기존 배치 순서를 바꾸지 않도록 분리 */
 
 /* ============ 셰이더 보조: 잔디 무늬·물결·바람 ============ */
-var uTime={value:0},uSkyCol={value:new THREE.Color(0xffd9a8)};
+var uTime={value:0},uSkyCol={value:new THREE.Color(0xffd9a8)},uSnow={value:0},uWind={value:1};
 var NOISE_N=256;
 /* 이어 붙여도 경계가 보이지 않는 노이즈 */
 var noiseH=(function(){
@@ -442,7 +449,7 @@ var waveTex=dataTex(function(d,o,x,y){
 });
 function patchMat(m,key,fn){
   m.onBeforeCompile=function(sh){
-    sh.uniforms.uTime=uTime;sh.uniforms.uSkyCol=uSkyCol;
+    sh.uniforms.uTime=uTime;sh.uniforms.uSkyCol=uSkyCol;sh.uniforms.uSnow=uSnow;sh.uniforms.uWind=uWind;
     sh.uniforms.uNoise={value:noiseTex};sh.uniforms.uWave={value:waveTex};
     fn(sh);
   };
@@ -453,7 +460,7 @@ function withWorldPos(sh){
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWp;')
     .replace('#include <begin_vertex>','#include <begin_vertex>\nvWp=(modelMatrix*vec4(transformed,1.0)).xyz;');
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>',
-    '#include <common>\nvarying vec3 vWp;uniform sampler2D uNoise;uniform sampler2D uWave;uniform float uTime;uniform vec3 uSkyCol;');
+    '#include <common>\nvarying vec3 vWp;uniform sampler2D uNoise;uniform sampler2D uWave;uniform float uTime;uniform float uSnow;uniform float uWind;uniform vec3 uSkyCol;');
 }
 /* 땅에 얼룩덜룩한 자연스러운 무늬 */
 function groundMat(m,strength){
@@ -464,7 +471,9 @@ function groundMat(m,strength){
       'float gA=texture2D(uNoise,vWp.xz/210.0).r,gB=texture2D(uNoise,vWp.zx/23.0).r;\n'+
       'float gN=gA*0.55+gB*0.45-0.5;\n'+
       'diffuseColor.rgb*=1.0+gN*'+strength.toFixed(2)+';\n'+
-      'diffuseColor.r*=1.0+(gA-0.5)*'+(strength*0.45).toFixed(3)+';');
+      'diffuseColor.r*=1.0+(gA-0.5)*'+(strength*0.45).toFixed(3)+';\n'+
+      /* 눈 오는 날 얼룩덜룩 쌓인 눈 */
+      'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.90,0.93,0.97),uSnow*smoothstep(0.12,0.5,gN+0.5));');
   });
 }
 function waterShader(m){
@@ -474,7 +483,7 @@ function waterShader(m){
       '#include <normal_fragment_maps>\n'+
       'vec2 wA=texture2D(uWave,vWp.xz/95.0+vec2(uTime*0.010,uTime*0.006)).xy*2.0-1.0;\n'+
       'vec2 wB=texture2D(uWave,vWp.zx/37.0+vec2(-uTime*0.017,uTime*0.012)).xy*2.0-1.0;\n'+
-      'vec2 wD=wA*0.20+wB*0.17;\n'+
+      'vec2 wD=(wA*0.20+wB*0.17)*(0.6+0.4*uWind);\n'+
       'normal=normalize((viewMatrix*vec4(normalize(vec3(wD.x,1.0,wD.y)),0.0)).xyz);')
      .replace('#include <opaque_fragment>',
       'float fr=pow(1.0-clamp(dot(normal,normalize(vViewPosition)),0.0,1.0),3.0);\n'+
@@ -488,12 +497,12 @@ function windMat(m,amount,base,plant){
     /* 얇은 풀잎은 앞뒤 구분 없이 땅과 같은 밝기로 */
     if(plant)sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_maps>',
       'normal=normalize((viewMatrix*vec4(0.0,1.0,0.0,0.0)).xyz);');
-    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uTime;')
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uTime;uniform float uWind;')
      .replace('#include <begin_vertex>','#include <begin_vertex>\n'+
       '#ifdef USE_INSTANCING\n'+
       'vec2 iP=(instanceMatrix*vec4(position,1.0)).xz;\n'+
       'float wv=sin(uTime*1.6+iP.x*0.11+iP.y*0.07)+0.45*sin(uTime*3.3+iP.x*0.31-iP.y*0.23);\n'+
-      'transformed.xz+=vec2(wv,wv*0.6)*'+amount.toFixed(3)+'*max(0.0,position.y-'+base.toFixed(2)+');\n'+
+      'transformed.xz+=vec2(wv,wv*0.6)*uWind*'+amount.toFixed(3)+'*max(0.0,position.y-'+base.toFixed(2)+');\n'+
       '#endif');
   });
 }
@@ -784,7 +793,7 @@ var wallMats=[];
       }
     });
   },0.8,1024,128);
-  var roofMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,side:THREE.DoubleSide});
+  var roofMat=groundMat(new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,side:THREE.DoubleSide}),0.15);
 
   var tints=[
     [0xf2ead9,0xe9eef2,0xf5e6d4,0xe4ead9,0xefe3ea,0xe8e2d2],
@@ -2489,6 +2498,7 @@ function timeParams(mode){
   });
   o.fLightCol=new THREE.Color(mode==='night'?0x4fc8ff:0xffc98a);
   o.discGlow=mode==='night'?0.14:0.3;
+  o.dark=mode==='night'?1:0;o.rain=0;o.snow=0;o.wind=1;o.cover=0.75;
   return o;
 }
 function mixVal(a,b,t){
@@ -2517,14 +2527,147 @@ function renderTime(t){
   sunDisc.material.color.copy(t.disc);sunDisc.material.opacity=t.discO;
   sunGlow.material.color.copy(t.disc);sunGlow.material.opacity=t.discGlow;
   cloudMat.color.copy(t.cloud);
+  clouds.forEach(function(c,i){c.visible=i<Math.round(t.cover*clouds.length);});
+  uSnow.value=t.snow>0?Math.min(0.85,0.45+t.snow*0.4)*Math.min(1,t.snow*4):0;uWind.value=t.wind;
 }
+
+/* ============ 실시간: 운정의 현재 시각과 날씨 ============ */
+var UNJEONG={lat:37.7185,lon:126.749};
+var weather=null,weatherState='loading',weatherTried=0;
+/* 해의 높이와 방위(도): 날짜와 시각만으로 계산하므로 인터넷이 없어도 동작 */
+function sunAngles(ms){
+  var R=Math.PI/180,d=ms/86400000+2440587.5-2451545;
+  var g=(357.529+0.98560028*d)*R,q=280.459+0.98564736*d;
+  var L=(q+1.915*Math.sin(g)+0.02*Math.sin(2*g))*R,e=23.439*R;
+  var ra=Math.atan2(Math.cos(e)*Math.sin(L),Math.cos(L)),dec=Math.asin(Math.sin(e)*Math.sin(L));
+  var ha=((18.697374558+24.06570982441908*d)*15+UNJEONG.lon)*R-ra,la=UNJEONG.lat*R;
+  var alt=Math.asin(Math.sin(la)*Math.sin(dec)+Math.cos(la)*Math.cos(dec)*Math.cos(ha));
+  var az=Math.atan2(-Math.sin(ha),Math.tan(dec)*Math.cos(la)-Math.sin(la)*Math.cos(ha));
+  return {alt:alt/R,az:az};
+}
+/* 날씨 코드(WMO)를 게임 효과로 변환 */
+function weatherLook(code){
+  if(code===0)return {t:'맑음',i:'☀️',c:0.15};
+  if(code===1)return {t:'대체로 맑음',i:'🌤️',c:0.3};
+  if(code===2)return {t:'구름 조금',i:'⛅',c:0.55};
+  if(code===3)return {t:'흐림',i:'☁️',c:1};
+  if(code===45||code===48)return {t:'안개',i:'🌫️',c:1,fog:1};
+  if(code>=51&&code<=57)return {t:'이슬비',i:'🌦️',c:0.95,rain:0.3};
+  if(code>=61&&code<=67||code>=80&&code<=82){
+    var r=code===65||code===67||code===82?1:(code===63||code===81?0.7:0.45);
+    return {t:r===1?'강한 비':'비',i:'🌧️',c:1,rain:r};}
+  if(code>=71&&code<=77||code===85||code===86){
+    var w=code===75||code===86?1:(code===73?0.7:0.4);
+    return {t:w===1?'함박눈':'눈',i:'🌨️',c:1,snow:w};}
+  if(code>=95&&code<=99)return {t:'천둥번개',i:'⛈️',c:1,rain:1,storm:1};
+  return null;
+}
+function liveParams(){
+  var a=sunAngles(Date.now()),k,o;
+  function sm(x){x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);}
+  if(a.alt>=3)o=mixVal2(timeParams('sunset'),timeParams('day'),sm((a.alt-3)/11));
+  else o=mixVal2(timeParams('night'),timeParams('sunset'),sm((a.alt+7)/10));
+  if(a.alt>-3){ /* 실제 해 방향 (x 동쪽, z 남쪽) */
+    var el=Math.max(9,a.alt)*Math.PI/180;
+    o.sunPos=[Math.sin(a.az)*Math.cos(el)*750,Math.sin(el)*750,-Math.cos(a.az)*Math.cos(el)*750];
+  }else o.sunPos=TIMES.night.sunPos.slice();
+  if(!weather)return o;
+  var w=weather.look,c=weather.look.c,g=Math.max(0,(c-0.4)/0.6);
+  function gray(col,m,dim){
+    var l=col.r*0.3+col.g*0.59+col.b*0.11;
+    col.lerp(new THREE.Color(l*0.94,l*0.98,l*1.06),m).multiplyScalar(dim);}
+  o.sky.forEach(function(x){gray(x,g*0.85,1-g*0.18);});
+  gray(o.fog,g*0.85,1-g*0.18);gray(o.cloud,g*0.8,1-g*0.3);gray(o.water,g*0.5,1-g*0.15);
+  o.sunI*=1-g*0.72;o.hemi*=1+g*0.12;o.discO*=1-g;o.discGlow*=1-g;o.star*=1-g;
+  k=Math.max(w.rain||0,w.snow||0);
+  o.fogNear*=1-g*0.25-k*0.35;o.fogFar*=1-g*0.15-k*0.35;
+  if(w.fog){o.fogNear=30;o.fogFar=430;}
+  if(g>0.7){o.lamp=Math.max(o.lamp,0.5+k);o.head=Math.max(o.head,1);o.win=Math.max(o.win,0.22+k*0.25);}
+  o.cover=c;o.rain=w.rain||0;o.snow=w.snow||0;
+  o.wind=Math.max(0.4,Math.min(3,0.4+weather.wind/4));
+  return o;
+}
+function updateWeatherChip(){
+  var el=document.getElementById('wx'),live=timeMode==='live';
+  el.style.display=live?'':'none';if(!live)return;
+  var hm=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date());
+  el.textContent='운정 '+hm+' · '+(weather?weather.look.i+' '+weather.look.t+' '+Math.round(weather.temp)+'°':
+    (weatherState==='loading'?'날씨 확인 중':'날씨 연결 안 됨'));
+}
+/* 위치는 운정으로 고정: 사용자의 위치나 정보는 보내지 않음 */
+function loadWeather(){
+  if(typeof fetch!=='function'){weatherState='fail';return;}
+  weatherTried=Date.now();
+  var ab=window.AbortController?new AbortController():null,tm=setTimeout(function(){if(ab)ab.abort();},9000);
+  fetch('https://api.open-meteo.com/v1/forecast?latitude='+UNJEONG.lat+'&longitude='+UNJEONG.lon+
+    '&current=temperature_2m,weather_code,wind_speed_10m&wind_speed_unit=ms&timezone=Asia%2FSeoul',
+    {signal:ab?ab.signal:undefined,credentials:'omit',referrerPolicy:'no-referrer'})
+  .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
+  .then(function(j){
+    var c=j&&j.current,look=c&&weatherLook(c.weather_code);
+    if(!look||!isFinite(c.temperature_2m)||!isFinite(c.wind_speed_10m))throw new Error('형식 오류');
+    weather={look:look,temp:+c.temperature_2m,wind:+c.wind_speed_10m,at:Date.now()};weatherState='ok';
+  }).catch(function(){
+    weatherState='fail';
+    if(weather&&Date.now()-weather.at>5400000)weather=null; /* 90분 넘은 날씨는 버림 */
+  }).then(function(){clearTimeout(tm);if(timeMode==='live')applyTime('live');});
+}
+/* 30초마다 시각 반영, 날씨는 15분마다(실패하면 2분 뒤) 갱신 */
+setInterval(function(){
+  if(document.hidden||timeMode!=='live')return;
+  applyTime('live');
+  if(Date.now()-weatherTried>(weatherState==='ok'?900000:120000))loadWeather();
+},30000);
+
+/* 비와 눈: 플레이어 주변 상자 안에서만 돌려 씀 */
+var RAIN_N=700,SNOW_N=800,WX_R=55,WX_H=48;
+var rainPos=new Float32Array(RAIN_N*6),snowPos=new Float32Array(SNOW_N*3),rainP=[],flash=0,flashWait=6;
+for(var ri=0;ri<RAIN_N;ri++)rainP.push([rng2()*WX_R*2,rng2()*WX_H,rng2()*WX_R*2]);
+for(var sni=0;sni<SNOW_N;sni++){snowPos[sni*3]=rng2()*WX_R*2;snowPos[sni*3+1]=rng2()*WX_H;snowPos[sni*3+2]=rng2()*WX_R*2;}
+var rainGeo=new THREE.BufferGeometry();rainGeo.setAttribute('position',new THREE.BufferAttribute(rainPos,3));
+var snowGeo=new THREE.BufferGeometry();snowGeo.setAttribute('position',new THREE.BufferAttribute(snowPos,3));
+var rainMesh=new THREE.LineSegments(rainGeo,new THREE.LineBasicMaterial({color:0xcfe2f2,transparent:true,opacity:0.42,depthWrite:false}));
+var snowMesh=new THREE.Points(snowGeo,new THREE.PointsMaterial({color:0xffffff,size:0.85,map:softTex,transparent:true,opacity:0.95,depthWrite:false}));
+[rainMesh,snowMesh].forEach(function(m){m.frustumCulled=false;m.visible=false;scene.add(m);});
+function wrapNear(v,c){var w=WX_R*2;return c-WX_R+(((v-c+WX_R)%w)+w)%w;}
+function updateWeather(dt){
+  var t=timeCur,wx=t.wind*1.6,i;
+  rainMesh.visible=t.rain>0.02;snowMesh.visible=t.snow>0.02;
+  /* 카메라 앞쪽이 중심이 되도록 플레이어 위치 사용 */
+  if(rainMesh.visible){
+    var n=Math.round(RAIN_N*Math.min(1,t.rain));rainGeo.setDrawRange(0,n*2);
+    for(i=0;i<n;i++){
+      var p=rainP[i];p[1]-=58*dt;p[0]+=wx*dt;if(p[1]<0)p[1]+=WX_H;
+      p[0]=wrapNear(p[0],state.x);p[2]=wrapNear(p[2],state.z);
+      var o=i*6;rainPos[o]=p[0];rainPos[o+1]=p[1];rainPos[o+2]=p[2];
+      rainPos[o+3]=p[0]-wx*0.035;rainPos[o+4]=p[1]+2;rainPos[o+5]=p[2];
+    }
+    rainGeo.attributes.position.needsUpdate=true;
+  }
+  if(snowMesh.visible){
+    var m=Math.round(SNOW_N*Math.min(1,0.25+t.snow*0.75));snowGeo.setDrawRange(0,m);
+    for(i=0;i<m;i++){
+      var k=i*3;snowPos[k+1]-=(4+(i%5)*0.6)*dt;if(snowPos[k+1]<0)snowPos[k+1]+=WX_H;
+      snowPos[k]=wrapNear(snowPos[k]+(wx+Math.sin(elapsed*1.3+i)*1.4)*dt,state.x);
+      snowPos[k+2]=wrapNear(snowPos[k+2]+Math.cos(elapsed*1.1+i)*1.2*dt,state.z);
+    }
+    snowGeo.attributes.position.needsUpdate=true;
+  }
+  /* 번개: 눈이 부시지 않게 은은하게 한 번씩만 */
+  if(timeMode==='live'&&weather&&weather.look.storm&&!calmMotion){
+    flashWait-=dt;if(flashWait<0){flash=1;flashWait=9+Math.random()*14;}
+  }
+  if(flash>0){flash=Math.max(0,flash-dt*2.2);hemi.intensity=t.hemi+flash*1.1;}
+}
+var calmMotion=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches);
 /* 시간대는 3초에 걸쳐 서서히 바뀜 */
 function applyTime(mode,instant){
-  timeMode=mode;timeTo=timeParams(mode);
+  timeMode=mode;timeTo=mode==='live'?liveParams():timeParams(mode);
   if(instant||!timeCur){timeCur=timeTo;timeT=1;renderTime(timeCur);}
   else{timeFrom=timeCur;timeT=0;}
   document.querySelectorAll('#timeSeg button').forEach(function(b){
     b.classList.toggle('on',b.dataset.time===mode);});
+  updateWeatherChip();
 }
 function updateTime(dt){
   if(timeT>=1)return;
@@ -2676,8 +2819,10 @@ $('jumpBtn').addEventListener('click',function(){
 });
 document.querySelectorAll('#timeSeg button').forEach(function(b){
   b.addEventListener('click',function(){
-    initAudio();applyTime(b.dataset.time);sfxClick();
-    toast(TIMES[b.dataset.time].label+' 시간대로 바꿨어요',1500);
+    var m=b.dataset.time;
+    initAudio();applyTime(m);sfxClick();
+    if(m==='live'&&weatherState!=='ok')loadWeather();
+    toast(m==='live'?'지금 운정의 시각과 날씨로 맞췄어요':TIMES[m].label+' 시간대로 바꿨어요',1800);
   });
 });
 $('photoBtn').addEventListener('click',function(){
@@ -2786,8 +2931,8 @@ window.addEventListener('keydown',function(e){
   if(e.key==='2')switchMode('bike');
   if(e.key==='3')switchMode('bus');
   if(e.key.toLowerCase()==='t'){
-    var order=['day','sunset','night'];
-    applyTime(order[(order.indexOf(timeMode)+1)%3]);
+    var order=['live','day','sunset','night'];
+    applyTime(order[(order.indexOf(timeMode)+1)%4]);
   }
 });
 window.addEventListener('keyup',function(e){keys[e.key.toLowerCase()]=false;});
@@ -3234,7 +3379,7 @@ function updateDust(dt,rate,grassy){
     dustPos[i*3]=state.x-bx*back+(Math.random()-0.5)*1.4;dustPos[i*3+1]=0.4;
     dustPos[i*3+2]=state.z-bz*back+(Math.random()-0.5)*1.4;
     dustP[i]={life:0.8,vx:-bx*2+(Math.random()-0.5)*3,vy:1.2+Math.random()*1.8,vz:-bz*2+(Math.random()-0.5)*3};
-    var night=timeMode==='night'?0.3:0.85;
+    var night=0.85-0.55*timeCur.dark;
     dustCol[i*4]=(grassy?0.62:0.75)*night;dustCol[i*4+1]=(grassy?0.66:0.7)*night;dustCol[i*4+2]=(grassy?0.42:0.6)*night;
   }
   for(var k=0;k<DUST_N;k++){
@@ -3307,7 +3452,7 @@ function animate(){
   var nowT=performance.now(),raw=(nowT-lastFrame)/1000;lastFrame=nowT;
   var dt=Math.min(raw,0.05);
   elapsed+=dt;uTime.value=elapsed;
-  watchQuality(raw);updateTime(dt);
+  watchQuality(raw);updateTime(dt);updateWeather(dt);
   try{
     var mode=MODES[state.mode];
     var input=state.started&&!state.cardOpen&&!state.mapOpen?inputVector():{x:0,y:0,m:0};
@@ -3541,7 +3686,8 @@ window.addEventListener('resize',function(){
   renderer.setSize(innerWidth,innerHeight);
 });
 
-applyTime('sunset',true);
+applyTime('live',true);
+loadWeather();
 setQuality(0);
 updateStampHUD();
 drawMinimap(0);
