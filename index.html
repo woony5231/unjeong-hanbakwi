@@ -1047,11 +1047,15 @@ railTex.wrapS=railTex.wrapT=THREE.RepeatWrapping;
   flatLayer(railB.build(new THREE.MeshStandardMaterial({map:railTex,vertexColors:true,roughness:1})),-3.9);
 })();
 
+/* 선로 위에 떠 있는 역 건물 {건물 번호:[바닥 아랫면 높이, 지붕 높이]}. 밑으로 전철과 사람이 지나감 */
+var OVER={120:[7.1,11.6],103:[7.1,12.2]};
+
 /* ============ 건물 밑 통로: 길이 건물을 지나는 곳은 벽을 뚫음 ============ */
 /* TUN[건물 번호]={H:높이, gaps:{벽 번호:[[u0,u1]]}, segs:충돌용 통로, walls:카메라 가림용 안쪽 벽, runs:그리기용} */
 var TUN={};
 (function(){
   MAPDATA.b.forEach(function(b,bi){
+    if(OVER[bi])return;
     var f=b.slice(2),n=f.length/2,x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;
     for(var i=0;i<n;i++){x0=Math.min(x0,f[2*i]);x1=Math.max(x1,f[2*i]);z0=Math.min(z0,f[2*i+1]);z1=Math.max(z1,f[2*i+1]);}
     MAPDATA.r.forEach(function(r){
@@ -1298,7 +1302,7 @@ var wallMats=[],hdOnly=[],treeCells=[]; /* hdOnly: HD에서만 보임 */
       cand.sort(function(p,q){return q[0]-p[0];}).slice(0,2).forEach(function(q){marks[q[1]]=1;});
     }
     var blades=0;
-    for(var e=0;e<n;e++){
+    for(var e=0;e<(OVER[bi]?0:n);e++){ /* 역 건물은 따로 그림 */
       var ax=flat[2*e],az=flat[2*e+1];
       var bx=flat[2*((e+1)%n)],bz=flat[2*((e+1)%n)+1];
       var dx=bx-ax,dz=bz-az,len=Math.hypot(dx,dz);
@@ -1373,7 +1377,7 @@ var wallMats=[],hdOnly=[],treeCells=[]; /* hdOnly: HD에서만 보임 */
     }
     var rc=roofCols[Math.floor(rng()*roofCols.length)];
     if(isApt&&pip(cx,cz,flat)&&nearestEdge(cx,cz,flat).d>4.4)roofBox(cx,cz,7.4,6.6,h+4,0.6,SCHEME[0][0].getHex());
-    addFlatPoly(roofB,[0,flat],h,cls===3?houseRoofs[Math.floor(rng2()*4)]:rc);
+    if(!OVER[bi])addFlatPoly(roofB,[0,flat],h,cls===3?houseRoofs[Math.floor(rng2()*4)]:rc);
     /* 옥상 구조물 */
     if(h>=18&&pip(cx,cz,flat)&&nearestEdge(cx,cz,flat).d>3.6)roofBox(cx,cz,5,4.4,h,tall?4:2.8,0xd9d4c8);
   });
@@ -2274,6 +2278,58 @@ var pinwheel,smallPinwheels=[];
 })();
 
 
+/* ============ 선로 위 역 건물: 기둥으로 받치고 밑은 비워 둠 ============ */
+var OVER_ROOF_Y=12.4; /* 야당역 유리 지붕 기준 높이 */
+function inBuildingAt(x,z){return (buildingGrid[gridKey(Math.floor(x/CELL),Math.floor(z/CELL))]||[]).some(function(i){return pip(x,z,buildingFlat[i]);});}
+function lineDist(x,z,l,o){
+  var m=1e9;for(var i=o;i+3<l.length;i+=2){var dx=l[i+2]-l[i],dz=l[i+3]-l[i+1],t=Math.max(0,Math.min(1,((x-l[i])*dx+(z-l[i+1])*dz)/(dx*dx+dz*dz||1)));
+    m=Math.min(m,Math.hypot(x-l[i]-dx*t,z-l[i+1]-dz*t));}
+  return m;
+}
+/* 기둥을 세워도 되는 자리: 선로와 길에서 떨어진 곳 */
+function pillarFree(x,z){
+  return MAPDATA.rail.every(function(r){return lineDist(x,z,r,0)>3.9;})&&MAPDATA.r.every(function(r){return lineDist(x,z,r,2)>r[1]/2+(r[0]<2?3.4:1.2);});
+}
+(function(){
+  var tex=function(lit){return canvasTex(512,256,function(g,W,H){W=512;H=256;
+    g.fillStyle=lit?'#000':'#dfe3e4';g.fillRect(0,0,W,H);
+    if(!lit){g.fillStyle='#b9c0c3';g.fillRect(0,0,W,10);g.fillStyle='#1f6f6e';g.fillRect(0,206,W,16);}
+    for(var i=0;i<8;i++){g.fillStyle=lit?(i%3?'#ffe6b4':'#c9a970'):'#3d7f86';g.fillRect(i*64+4,52,56,128);
+      if(!lit){g.fillStyle='rgba(225,245,245,.28)';g.beginPath();g.moveTo(i*64+10,180);g.lineTo(i*64+34,52);g.lineTo(i*64+50,52);g.lineTo(i*64+26,180);g.fill();
+        g.fillStyle='#a9b1b4';g.fillRect(i*64+63,0,2,H);}}
+  });};
+  var wallT=tex(false),litT=tex(true);[wallT,litT].forEach(function(t){t.wrapS=THREE.RepeatWrapping;});
+  var wallM=new THREE.MeshStandardMaterial({map:wallT,emissiveMap:litT,emissive:0xffffff,emissiveIntensity:0,roughness:0.4,metalness:0.2,side:THREE.DoubleSide});nightMats.push({m:wallM,k:0.8});
+  var slabM=mat(0xb7bbbc,0.9),roofM=mat(0x8d9599,0.8),colM=mat(0xc9cccb,0.8),posts=[];
+  Object.keys(OVER).forEach(function(id){
+    var f=buildingFlat[id],y0=OVER[id][0],y1=OVER[id][1],B=new GeoBuilder(true),W=new THREE.Color(0xffffff),n=f.length/2,sh=new THREE.Shape(),i;
+    var x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;
+    for(i=0;i<n;i++){sh[i?'lineTo':'moveTo'](f[2*i],-f[2*i+1]);x0=Math.min(x0,f[2*i]);x1=Math.max(x1,f[2*i]);z0=Math.min(z0,f[2*i+1]);z1=Math.max(z1,f[2*i+1]);}
+    [[y0,0.7,slabM],[y1,0.45,roofM]].forEach(function(q){
+      var g=new THREE.ExtrudeGeometry(sh,{depth:q[1],bevelEnabled:false});g.rotateX(-Math.PI/2);g.translate(0,q[0],0);
+      var m=new THREE.Mesh(g,q[2]);m.castShadow=m.receiveShadow=true;scene.add(m);});
+    for(i=0;i<n;i++){
+      var ax=f[2*i],az=f[2*i+1],bx=f[2*((i+1)%n)],bz=f[2*((i+1)%n)+1],L=Math.hypot(bx-ax,bz-az);if(L<0.3)continue;
+      var nx=(bz-az)/L,nz=-(bx-ax)/L;if(pip((ax+bx)/2+nx*0.3,(az+bz)/2+nz*0.3,f)){nx=-nx;nz=-nz;}
+      var u=Math.max(1,Math.round(L/2))/8;
+      B.quad(B.vert(ax,y0+0.7,az,nx,0,nz,W,0,0),B.vert(bx,y0+0.7,bz,nx,0,nz,W,u,0),B.vert(bx,y1,bz,nx,0,nz,W,u,1),B.vert(ax,y1,az,nx,0,nz,W,0,1));
+    }
+    var wm=B.build(wallM);wm.castShadow=wm.receiveShadow=true;
+    for(var x=x0+2;x<x1;x+=7)for(var z=z0+2;z<z1;z+=7)
+      if(pip(x,z,f)&&nearestEdge(x,z,f).d>0.9&&pillarFree(x,z))posts.push([x,z,0,y0]);
+  });
+  /* 야당역 유리 지붕 받침 */
+  var c=Math.cos(-0.276),sn=Math.sin(-0.276),hall=buildingFlat[120];
+  [-21,21].forEach(function(px){for(var pz=-38;pz<=38;pz+=9.5){
+    var wx=1103+px*c+pz*sn,wz=617-px*sn+pz*c,top=OVER_ROOF_Y+3.2+px*Math.tan(0.16);
+    if(pip(wx,wz,hall))posts.push([wx,wz,OVER[120][1],top]);
+    else if(pillarFree(wx,wz)&&!inBuildingAt(wx,wz))posts.push([wx,wz,0,top]);
+  }});
+  var im=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.42,0.42,1,12),colM,posts.length),M=new THREE.Matrix4();
+  posts.forEach(function(p,i){M.makeScale(1,p[3]-p[2],1).setPosition(p[0],(p[2]+p[3])/2,p[1]);im.setMatrixAt(i,M);if(p[2]===0)addTrunk(p[0],p[1],0.5);});
+  im.castShadow=im.receiveShadow=true;scene.add(im);
+})();
+
 /* ============ 로드뷰 풍경 보강 (관찰 특징을 로우폴리로 재현, 인스턴싱 위주) ============ */
 (function(){
   var dummy=new THREE.Object3D(),col=new THREE.Color();
@@ -2358,10 +2414,10 @@ var pinwheel,smallPinwheels=[];
 
   /* ---- 야당역: 고가역 청록 유리 경사 지붕 ---- */
   (function(){
-    var g=new THREE.Group();g.position.set(1103,8.2,617);g.rotation.y=-0.276;scene.add(g);
+    var g=new THREE.Group();g.position.set(1103,OVER_ROOF_Y,617);g.rotation.y=-0.276;scene.add(g);
     var roof=box(46,0.45,80,glassMat2,0,3.4,0,g);roof.rotation.z=0.16;roof.castShadow=true;
-    for(var i=-4;i<=4;i++){var rib=box(0.35,0.3,80,silverMat,i*5.4,3.4-i*5.4*Math.tan(0.16)+0.35,0,g);rib.rotation.z=0.16;}
-    box(46,0.6,0.6,silverMat,0,7.3,40,g);box(46,0.6,0.6,silverMat,0,7.3,-40,g);
+    for(var i=-4;i<=4;i++){var rib=box(0.35,0.3,80,silverMat,i*5.4,3.4+i*5.4*Math.tan(0.16)+0.35,0,g);rib.rotation.z=0.16;}
+    [40,-40].forEach(function(z){box(46,0.6,0.6,silverMat,0,3.4,z,g).rotation.z=0.16;});
     var sgn=textSign(20,3,'#1f5f6e','#ffffff','야당역','경의중앙선');
     sgn.position.set(-24.5,1.5,0);sgn.rotation.y=-Math.PI/2;g.add(sgn);
   })();
@@ -3654,7 +3710,7 @@ var STAMPS=[
    desc:'알록달록한 대형 바람개비가 도는 잔디 언덕이에요. 호수와 아파트 스카이라인이 한눈에 들어와요.'},
   {name:'파주놀이구름',sub:'어린이 체험관',x:857,z:-445,r:38,mx:891,mz:-451,
    desc:'구름 모양 돔이 귀여운 어린이 체험관이에요. 호수 북동쪽, 와석순환로 옆에 있어요.'},
-  {name:'야당역',sub:'경의중앙선',x:1102,z:614,r:42,
+  {name:'야당역',sub:'경의중앙선',x:1102,z:614,r:42,mx:1068,mz:632,
    desc:'상가와 맛집이 모인 야당역 일대예요. 소리천과 경의선이 나란히 지나는 운정의 번화가죠.'},
   {name:'운정중앙역',sub:'GTX-A',x:-1824,z:261,r:46,mx:-1846,mz:262,
    desc:'GTX-A 운정중앙역! 동패동 쪽, 서울역까지 빠르게 이어지는 운정의 관문이에요.'},
@@ -4900,6 +4956,16 @@ function cameraClear(px,py,pz,cx,cy,cz){
     });
   }
   var seen={},dx=cx-px,dz=cz-pz;
+  for(var oid in OVER){ /* 선로 위 역 건물: 밑에서는 천장 아래로, 옆에서는 벽 앞으로 */
+    var F=buildingFlat[oid],lo=OVER[oid][0]-0.6,hi=OVER[oid][1]+1.5;
+    if(Math.hypot(F[0]-px,F[1]-pz)>260)continue;
+    if(cy>lo&&py<lo&&pip(px+dx*(lo-py)/(cy-py),pz+dz*(lo-py)/(cy-py),F))best=Math.min(best,(lo-py)/(cy-py));
+    for(var w=0;w<F.length;w+=2){
+      var w2=(w+2)%F.length,gx=F[w2]-F[w],gz=F[w2+1]-F[w+1],dn=dx*gz-dz*gx;if(Math.abs(dn)<1e-9)continue;
+      var wt=((F[w]-px)*gz-(F[w+1]-pz)*gx)/dn,wu=((F[w]-px)*dz-(F[w+1]-pz)*dx)/dn,wy=py+(cy-py)*wt;
+      if(wt>0&&wt<best&&wu>=0&&wu<=1&&wy>lo&&wy<hi)best=wt;
+    }
+  }
   for(var s=0;s<=6;s++){
     var ids=buildingGrid[gridKey(Math.floor((px+dx*s/6)/CELL),Math.floor((pz+dz*s/6)/CELL))]||[];
     for(var q=0;q<ids.length;q++){
@@ -5684,6 +5750,8 @@ window.addEventListener('resize',function(){
   sizeHd();
 });
 
+/* 역 건물 밑은 비어 있으므로 충돌 대상에서 뺌 (기둥만 막힘). 나무 등은 이미 피해서 심은 뒤 */
+Object.keys(buildingGrid).forEach(function(k){buildingGrid[k]=buildingGrid[k].filter(function(i){return !OVER[i];});});
 applyTime('live',true);
 loadWeather();
 setQuality(0);
