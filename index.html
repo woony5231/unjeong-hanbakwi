@@ -1697,7 +1697,7 @@ function addTrunk(x,z,r){
   });
   /* 길 위나 건물 속에 놓인 나무는 뺌 */
   treePts=treePts.filter(function(p){
-    if(roadClearance(p[0],p[1]).any<1.6)return false;
+    if(roadClearance(p[0],p[1]).any<1.6||MAPDATA.rail.some(function(r){return lineDist(p[0],p[1],r,0)<7;}))return false; /* 가지가 전철에 닿지 않게 */
     if(Math.hypot(p[0]+1826,p[1]-268)<17||Math.hypot(p[0]-1613,p[1]+697)<24)return false; /* 역 출입구 앞은 비움 */
     return !(buildingGrid[gridKey(Math.floor(p[0]/CELL),Math.floor(p[1]/CELL))]||[]).some(function(i){
       return pip(p[0],p[1],buildingFlat[i])||nearestEdge(p[0],p[1],buildingFlat[i]).d<1.2;});
@@ -2495,6 +2495,7 @@ function pillarFree(x,z){
       var yaw=Math.atan2(dx,dz),steps=Math.floor(L/12);
       for(var k=0;k<steps;k++){
         var t=(k+0.5)/steps,px=ax+dx*t,pz=az+dz*t;
+        if(MAPDATA.rail.some(function(l){return lineDist(px,pz,l,0)<9;}))continue; /* 철길 건널목은 비움 */
         guardRails.push([px,0.66,pz,yaw,0,0,1,1,L/steps-0.25]);
         guardPosts.push([ax+dx*(k/steps),0.4,az+dz*(k/steps),yaw,0,0,1,1,1,(k%2?0x24282c:0xf2c230)]);
       }
@@ -2592,15 +2593,32 @@ function pathWalker(flat){
     }};
 }
 var headlightMat=new THREE.MeshStandardMaterial({color:0xfff6d8,emissive:0xffe9a8,emissiveIntensity:0.9});
-var train=null;
+var trains=[];
 (function(){
-  var best=null,bl=0;
-  MAPDATA.rail.forEach(function(s){
-    var w=pathWalker(s);
-    if(w.total>bl){bl=w.total;best=w;}
-  });
-  if(!best)return;
-  var cars=[];
+  /* 지도에서 토막 난 선로를 끝점끼리 이어, 지도 끝에서 끝까지 가는 상·하행 두 줄을 만듦 */
+  var left=MAPDATA.rail.map(function(r){return r.slice();}),lines=[];
+  function len(r){return pathWalker(r).total;}
+  function rev(r){var o=[];for(var i=r.length-2;i>=0;i-=2)o.push(r[i],r[i+1]);return o;}
+  function join(L){ /* L의 끝에 닿는 토막을 하나 붙임 */
+    for(var i=0;i<left.length;i++)for(var k=0;k<2;k++){
+      var r=k?rev(left[i]):left[i],n=L.length;
+      if(Math.hypot(r[0]-L[n-2],r[1]-L[n-1])>1.5)continue;
+      if((L[n-2]-L[n-4])*(r[2]-r[0])+(L[n-1]-L[n-3])*(r[3]-r[1])<=0)continue; /* 되돌아가는 방향은 제외 */
+      left.splice(i,1);return L.concat(r.slice(2));
+    }
+    return null;
+  }
+  for(var t=0;t<2&&left.length;t++){
+    left.sort(function(a,b){return len(b)-len(a);});
+    var L=left.shift(),N;
+    while((N=join(L)))L=N;
+    L=rev(L);while((N=join(L)))L=N;
+    /* 지도 가장자리를 따라 옆으로 꺾인 짧은 토막은 버림 */
+    while(L.length>6&&Math.hypot(L[0]-L[2],L[1]-L[3])<20&&Math.abs(L[1])>1740)L=L.slice(2);
+    while(L.length>6&&Math.hypot(L[L.length-2]-L[L.length-4],L[L.length-1]-L[L.length-3])<20&&Math.abs(L[L.length-1])>1740)L=L.slice(0,-2);
+    lines.push(L);
+  }
+  if(!lines.length)return;
   /* 경의중앙선 전동차: 은색 차체, 청록 띠, 문 네 쌍 */
   function side(lit){return canvasTex(1024,192,function(c,W,H){
     c.fillStyle=lit?'#000':'#c9d0d4';c.fillRect(0,0,W,H);
@@ -2624,6 +2642,8 @@ var train=null;
     [-1.1,1.1].forEach(function(q){[-1.05,1.05].forEach(function(x){var w=new THREE.CylinderGeometry(0.46,0.46,0.16,16);w.rotateZ(Math.PI/2);add(w,x,0.42,z+q);});});});
   [-5.6,0,5.6].forEach(function(z){add(rbox(1.9,0.42,3.2,0.12,2),0,4.78,z);});
   var underG=MG(under);
+  function makeTrain(line,dest,start){
+  var cars=[];
   for(var i=0;i<4;i++){
     var g=new THREE.Group();scene.add(g);
     var hull=new THREE.Mesh(hullG,steelM);hull.position.y=2.75;hull.castShadow=true;g.add(hull);
@@ -2633,7 +2653,7 @@ var train=null;
       var f=i===0?1:-1,face=new THREE.Group();face.position.z=f*9.62;if(f<0)face.rotation.y=Math.PI;g.add(face);
       var fm=new THREE.Mesh(rbox(2.72,2.2,0.3,0.14,3),faceM);fm.position.set(0,3.2,0);face.add(fm);
       box(2.72,0.26,0.24,0x3fa58a,0,1.95,0.03,face);
-      var ds=textSign(1.5,0.36,'#0d1419','#ffb35c','문산');ds.position.set(0,4.05,0.17);face.add(ds);
+      var ds=textSign(1.5,0.36,'#0d1419','#ffb35c',dest);ds.position.set(0,4.05,0.17);face.add(ds);
       [-0.98,0.98].forEach(function(x){var l=new THREE.Mesh(rbox(0.46,0.2,0.12,0.05,2),f>0?headlightMat:mat(0xa31712,0.4));l.position.set(x,1.62,0.08);face.add(l);});
     }
     if(i===1||i===2){ /* 집전 장치 */
@@ -2642,7 +2662,13 @@ var train=null;
     }
     cars.push(g);
   }
-  train={path:best,cars:cars,d:bl*0.35,dir:1,speed:23};
+  var w=pathWalker(line);trains.push({path:w,cars:cars,d:w.total*start,speed:23});
+  }
+  /* 왼쪽 통행: 남쪽(서울 방면)은 동쪽 선로, 북쪽(문산 방면)은 서쪽 선로 */
+  function eastAt(L){var w=pathWalker(L);return w.at(w.total/2).x;}
+  lines=lines.map(function(L){return L[1]<L[L.length-1]?L:rev(L);}).sort(function(a,b){return eastAt(b)-eastAt(a);});
+  makeTrain(lines[0],'용문',0.63);
+  if(lines[1])makeTrain(rev(lines[1]),'문산',0.1);
 })();
 var traffic=[];
 (function(){
@@ -5636,17 +5662,17 @@ function animate(){
       m.rotation.y=Math.atan2(camera.position.x-m.position.x,
                               camera.position.z-m.position.z);
     });
-    if(train){
-      train.d+=train.dir*train.speed*dt;
-      var tl=train.path.total,tail=62;
-      if(train.d>tl+tail)train.d=0;
-      train.cars.forEach(function(g,i){
-        var td=train.d-i*20.5,p=train.path.at(td);
+    trains.forEach(function(q){
+      q.d+=q.speed*dt;
+      var tl=q.path.total;
+      if(q.d>tl+62)q.d=0;
+      q.cars.forEach(function(g,i){
+        var td=q.d-i*20.5,p=q.path.at(td);
         g.visible=td>0&&td<tl;
         g.position.set(p.x,0.4,p.z);
         g.rotation.y=p.ang;
       });
-    }
+    });
     updateTraffic(dt);
     autoBuses.forEach(function(b){if(!ride||b!==ride.b)stepBus(b,dt,false);});
     updateNPCs(dt);
