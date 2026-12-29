@@ -208,11 +208,7 @@
   #rideBtns #rideOff.on{background:#ff4d4d;color:#fff}
   #rideCap{left:50%;transform:translateX(-50%);bottom:calc(168px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));width:max-content;max-width:min(600px,calc(100vw - 28px));background:rgba(8,16,32,.8);color:#fff;border-radius:12px;padding:10px 16px;font-size:16px;line-height:1.5;font-weight:600;text-align:center;opacity:0;transition:opacity .25s;pointer-events:none;word-break:keep-all}
   #rideCap.show{opacity:1}
-  #rideFrame{position:fixed;inset:0;z-index:5;pointer-events:none;display:none;border:solid #1b2a33;border-width:20px 26px 34px;border-radius:0;box-shadow:inset 0 0 0 3px #3a4c57}
-  #rideFrame:before{content:"";position:absolute;inset:0;border-radius:34px;box-shadow:0 0 0 60px #1b2a33,inset 0 0 26px rgba(0,0,0,.45);clip-path:inset(-3px)}
-  #rideFrame:after{content:"";position:absolute;inset:0;background:linear-gradient(118deg,rgba(255,255,255,0) 38%,rgba(255,255,255,.07) 40%,rgba(255,255,255,.07) 47%,rgba(255,255,255,0) 49%)}
   body.riding #rideHud{display:block}
-  body.riding.winview #rideFrame{display:block}
   body.riding #joy,body.riding #vehicles,body.riding #speed,body.riding #objective,body.riding #jumpBtn{display:none}
   body.riding #toast{bottom:calc(250px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
   #ridePanel{position:fixed;inset:0;z-index:55;display:none;align-items:center;justify-content:center;background:rgba(10,18,38,.6);padding:14px}
@@ -227,7 +223,7 @@
   .rcard .go{width:100%;min-height:46px;border:0;border-radius:12px;color:#fff;background:#17806c;font-family:inherit;font-weight:800;font-size:15px;cursor:pointer;margin-bottom:8px}
   .rcard .st{display:flex;flex-wrap:wrap;gap:6px}
   .rcard .st button{border:1.5px solid #cfd8e4;background:#f5f8fc;color:#23406b;border-radius:999px;min-height:36px;padding:0 12px;font-family:inherit;font-weight:700;font-size:13px;cursor:pointer}
-  @media (max-width:640px){#rideFrame{border-width:10px 10px 16px}#rideCap{font-size:15px;bottom:calc(214px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}#rideBtns button{flex:1 1 22%}body.riding #toast{bottom:calc(300px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}}
+  @media (max-width:640px){#rideCap{font-size:15px;bottom:calc(214px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}#rideBtns button{flex:1 1 22%}body.riding #toast{bottom:calc(300px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}}
   @media (max-width:640px) and (orientation:portrait){#vehicles{gap:7px}.vbtn{width:60px;height:60px}}
   @media (max-height:480px){#rideHud{padding:7px 12px 8px}#rideLine{margin:7px 7px 8px}#rideBtns{flex-wrap:nowrap}#rideBtns button{min-height:36px}#rideCap{bottom:116px;font-size:14px;padding:6px 12px}body.riding #toast{bottom:170px}}
 </style>
@@ -285,7 +281,6 @@
   </button>
 </div>
 
-<div id="rideFrame"></div>
 <div class="hud" id="rideCap" aria-live="polite"></div>
 <div class="hud" id="rideHud">
   <div id="rideTop"><span id="rideBadge"></span><span id="rideNext"></span><span id="rideKmh"></span></div>
@@ -5188,9 +5183,9 @@ function renderFrame(){
   if(hd.on){
     hdSky.position.copy(camera.position);
     if(hd.refl&&hd.near&&sun.shadow.map&&(hd.n++%2===0))renderReflection();
-    if(hd.bloom){composer.render();return;}
+    if(hd.bloom){composer.render();renderCabin();return;}
   }
-  renderer.render(scene,camera);
+  renderer.render(scene,camera);renderCabin();
 }
 $('hdBtn').addEventListener('click',function(){
   hd.want=!hd.want;sfxClick();
@@ -5417,8 +5412,7 @@ function setRideView(v){
   if(v==='win'&&ride.view==='win'&&ride.cam)ride.side*=-1; /* 창가를 다시 누르면 반대쪽 창 */
   ride.view=v;ride.yaw=ride.pitch=0;ride.cam=true;
   ride.b.g.visible=v==='back'||v==='sky';
-  document.body.classList.toggle('winview',v==='win');
-  camera.fov=v==='sky'?50:62;camFov=camera.fov;camera.updateProjectionMatrix();ride.snap=true;
+  camera.fov=v==='sky'?50:(v==='back'?62:(innerWidth<innerHeight?82:64));camFov=camera.fov;camera.updateProjectionMatrix();ride.snap=true;
   syncRideBtns();
 }
 function syncRideBtns(){
@@ -5432,7 +5426,7 @@ function syncRideBtns(){
 function endRide(){
   var b=ride.b,q=b.r.stops[b.next],a=b.ang,k;
   ride=null;b.g.visible=true;player.visible=true;hush();rideQueue.length=0;rideCapT=0;$('rideCap').classList.remove('show');
-  document.body.classList.remove('riding','winview');
+  document.body.classList.remove('riding');
   setVehicle('kick');
   /* 문이 있는 오른쪽 보도에 내림. 건물에 걸리면 더 가까운 곳으로 */
   for(k=8.5;k>=5;k-=1.2){
@@ -5466,15 +5460,131 @@ function rideStep(dt){
   updateCaption(dt);
 }
 var _rt=new THREE.Vector3();
+/* ============ 자율주행버스 실내 ============ */
+/* 바깥 풍경을 다 그린 뒤 그 위에 겹쳐 그림 (가까운 물건이 잘리지 않고, 바깥 화면에는 영향 없음).
+   버스 기준 좌표: +z 앞, +x 왼쪽, 단위 m. 실제 버스를 본뜬 상상 디자인 */
+var cabin=null,cabinCam=new THREE.PerspectiveCamera(62,1,0.05,60);
+function buildCabin(){
+  var S=new THREE.Scene(),G=new THREE.Group();S.add(G);
+  var hemiL=new THREE.HemisphereLight(0xffffff,0x8a8f94,1.5),dirL=new THREE.DirectionalLight(0xfff4e0,1.1);
+  dirL.position.set(3,4,2);G.add(hemiL);G.add(dirL);G.add(dirL.target);
+  var W=1.24,FL=0.62,CE=2.86,SILL=1.5,HEAD=2.5,ZB=-3.2,ZF=3.15,bins={};
+  /* 같은 색끼리 모아 한 번에 그림 */
+  function put(hex,g,x,y,z,rx,ry,rz){
+    if(rx||ry||rz)g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx||0,ry||0,rz||0)));
+    g.translate(x,y,z);g=g.index?g.toNonIndexed():g;(bins[hex]=bins[hex]||[]).push(g);}
+  function bx(hex,w,h,d,x,y,z,rx,ry,rz){put(hex,new THREE.BoxGeometry(w,h,d),x,y,z,rx,ry,rz);}
+  function rb(hex,w,h,d,r,x,y,z,rx){put(hex,rbox(w,h,d,r,3),x,y,z,rx);}
+  function rod(hex,r,l,x,y,z,ax){var g=new THREE.CylinderGeometry(r,r,l,10);put(hex,g,x,y,z,ax==='z'?Math.PI/2:0,0,ax==='x'?Math.PI/2:0);}
+  var wall='#e9ecea',trim='#2a3238',seat='#2f7f86',seat2='#3a959c',pole='#f0c23a',floor='#6d757a',L=ZF-ZB,mz=(ZF+ZB)/2;
+  bx(floor,2*W,0.06,L,0,FL,mz);bx('#8d9599',0.62,0.065,L-0.4,0,FL+0.003,mz);
+  bx('#f3f5f4',2*W,0.06,L,0,CE,mz);
+  [1,-1].forEach(function(k){
+    var door=k<0;
+    bx(wall,0.05,SILL-FL,door?4.0:L,k*W,(SILL+FL)/2,door?ZB+2.0:mz);
+    if(door)bx(wall,0.05,SILL-FL,0.65,k*W,(SILL+FL)/2,ZF-0.325);
+    bx(wall,0.07,CE-HEAD,L,k*W,(CE+HEAD)/2,mz);
+    bx('#dfe3e1',0.3,0.05,L,k*(W-0.16),CE-0.13,mz,0,0,k*0.6);
+    bx(trim,0.09,0.05,door?4.0:L,k*(W-0.03),SILL,door?ZB+2.0:mz);bx(trim,0.09,0.05,L,k*(W-0.03),HEAD,mz);
+    (door?[ZB+0.05,-1.75,-0.35,0.8,2.5]:[ZB+0.05,-1.75,-0.35,1.05,2.5]).forEach(function(z){bx(trim,0.08,HEAD-SILL,0.11,k*(W-0.02),(HEAD+SILL)/2,z);});
+    /* 앞 기둥 */
+    bx(trim,0.12,HEAD-1.35,0.12,k*(W-0.05),(HEAD+1.35)/2,ZF-0.04);
+  });
+  /* 문: 아래까지 유리, 가운데가 갈라짐 */
+  bx(trim,0.06,HEAD-FL,0.07,-W,(HEAD+FL)/2,1.65);bx(trim,0.06,0.12,1.7,-W,FL+0.08,1.65);
+  bx(pole,0.03,0.7,0.03,-W+0.07,1.55,1.45);bx(pole,0.03,0.7,0.03,-W+0.07,1.55,1.85);
+  /* 뒷벽과 뒷유리 */
+  bx(wall,2*W,SILL+0.15-FL,0.06,0,(SILL+0.15+FL)/2,ZB);bx(wall,2*W,CE-HEAD+0.1,0.06,0,(CE+HEAD-0.1)/2,ZB);
+  [-W+0.14,W-0.14].forEach(function(x){bx(wall,0.28,1.2,0.06,x,2,ZB);});
+  /* 앞쪽: 계기판, 스스로 도는 운전대, 안내 화면 */
+  rb('#30383e',2*W-0.06,0.55,0.62,0.1,0,1.1,ZF-0.3);bx('#1d2327',2*W-0.1,0.05,0.5,0,1.385,ZF-0.28,0.08);
+  bx(trim,2*W,0.4,0.14,0,2.68,ZF-0.08);bx(trim,0.05,1.1,0.05,0,1.93,ZF);
+  /* 좌석 */
+  function chair(x,z,c){
+    bx('#454d53',0.1,0.36,0.34,x,FL+0.2,z);rb(c,0.47,0.13,0.46,0.05,x,FL+0.45,z);
+    rb(c,0.47,0.74,0.12,0.05,x,FL+0.85,z-0.26,-0.12);rb(seat2,0.3,0.2,0.1,0.045,x,FL+1.29,z-0.32,-0.12);
+    rod('#aeb6ba',0.016,0.4,x,FL+1.12,z-0.4,'x');}
+  [-2.65,-1.75,-0.85,0.05,0.95].forEach(function(z,i){chair(0.86,z,seat);if(i<4)chair(-0.86,z,seat);});
+  chair(0.62,2.0,'#3b444a'); /* 안전요원 자리 */
+  /* 기둥과 손잡이 봉 */
+  [[0.5,1.42],[-0.5,0.55],[0.5,-1.3],[-0.5,-2.2]].forEach(function(p){rod(pole,0.02,CE-FL,p[0],(CE+FL)/2,p[1]);});
+  [0.5,-0.5].forEach(function(x){rod(pole,0.018,L-0.9,x,2.62,mz-0.15,'z');[ZB+0.5,-0.2,2.4].forEach(function(z){rod(pole,0.014,0.24,x,2.74,z);});});
+  Object.keys(bins).forEach(function(c){G.add(new THREE.Mesh(THREE.BufferGeometryUtils.mergeGeometries(bins[c]),new THREE.MeshLambertMaterial({color:c})));});
+  /* 천장 조명 */
+  var lamp=new THREE.MeshBasicMaterial({color:0xffffff});
+  [0.24,-0.24].forEach(function(x){var m=new THREE.Mesh(new THREE.BoxGeometry(0.1,0.02,L-0.8),lamp);m.position.set(x,CE-0.035,mz);G.add(m);});
+  /* 흔들리는 손잡이 */
+  var handles=[],hg=THREE.BufferGeometryUtils.mergeGeometries([
+    (function(){var g=new THREE.BoxGeometry(0.025,0.2,0.008);g.translate(0,-0.1,0);return g;})(),
+    (function(){var g=new THREE.TorusGeometry(0.062,0.012,8,20);g.translate(0,-0.26,0);return g;})()]),hm=new THREE.MeshLambertMaterial({color:0xf4f1e6});
+  [0.5,-0.5].forEach(function(x){for(var z=-2.3;z<2.1;z+=0.62){var h=new THREE.Mesh(hg,hm);h.position.set(x,2.61,z);h.rotation.y=Math.PI/2;var p=new THREE.Group();p.position.set(x,2.61,z);h.position.set(0,0,0);p.add(h);G.add(p);handles.push(p);}});
+  /* 운전대 */
+  var wheel=new THREE.Group(),wm=new THREE.MeshLambertMaterial({color:0x14181b});
+  wheel.add(new THREE.Mesh(new THREE.TorusGeometry(0.2,0.018,8,28),wm));
+  [0,2.09,4.19].forEach(function(a){var m=new THREE.Mesh(new THREE.BoxGeometry(0.03,0.2,0.015),wm);m.position.set(Math.sin(a)*0.1,Math.cos(a)*0.1,0);m.rotation.z=-a;wheel.add(m);});
+  var wp=new THREE.Group();wp.position.set(0.62,1.46,ZF-0.66);wp.rotation.x=0.95;wp.add(wheel);G.add(wp);
+  /* 안내 화면 */
+  var cv=document.createElement('canvas');cv.width=1024;cv.height=160;
+  var tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=4;
+  var scr=new THREE.Mesh(new THREE.PlaneGeometry(1.75,0.273),new THREE.MeshBasicMaterial({map:tex}));scr.position.set(0,2.67,ZF-0.16);scr.rotation.y=Math.PI;G.add(scr);
+  /* 함께 탄 승객 */
+  function rider(x,z,top,hair,look){
+    var g=new THREE.Group();g.position.set(x,FL+0.5,z);
+    function p(geo,c,y,zz){var m=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({color:c}));m.position.set(0,y,zz||0);g.add(m);return m;}
+    p(rbox(0.4,0.56,0.24,0.09,3),top,0.3,-0.06);p(rbox(0.36,0.15,0.44,0.06,3),0x3d4a5c,0.08,0.12);p(rbox(0.32,0.5,0.14,0.05,3),0x3d4a5c,-0.2,0.32);
+    [0.23,-0.23].forEach(function(q){var m=p(rbox(0.11,0.46,0.13,0.05,2),top,0.3,0);m.position.x=q;m.rotation.x=-0.35;});
+    var h=new THREE.Group();h.position.set(0,0.74,-0.04);h.rotation.y=look;g.add(h);
+    var f=new THREE.Mesh(new THREE.SphereGeometry(0.115,18,14),new THREE.MeshLambertMaterial({color:0xf0c8a4}));f.scale.set(0.92,1.12,1);h.add(f);
+    var hr=new THREE.Mesh(new THREE.SphereGeometry(0.128,18,14,0,Math.PI*2,0,Math.PI*0.62),new THREE.MeshLambertMaterial({color:hair}));hr.rotation.x=-0.45;hr.position.y=0.018;h.add(hr);
+    G.add(g);return h;}
+  var heads=[rider(-0.86,-1.75,0xe07a4f,0x2a211c,-0.5),rider(0.86,-0.85,0x5f86c4,0x5b4a3c,0.7),rider(0.86,0.95,0xd9c76a,0x1d1a19,0.4)];
+  /* 유리에 비친 옅은 빛 */
+  var gt=canvasTex(256,128,function(g){g.clearRect(0,0,256,128);[[40,26],[84,10],[190,34]].forEach(function(q){g.fillStyle='rgba(255,255,255,.5)';g.beginPath();g.moveTo(q[0],0);g.lineTo(q[0]+q[1],0);g.lineTo(q[0]+q[1]-50,128);g.lineTo(q[0]-50,128);g.fill();});});
+  gt.wrapS=THREE.RepeatWrapping;gt.repeat.x=3;
+  var gm=new THREE.MeshBasicMaterial({map:gt,transparent:true,opacity:0.09,side:THREE.DoubleSide,depthWrite:false});
+  [1,-1].forEach(function(k){var m=new THREE.Mesh(new THREE.PlaneGeometry(L,HEAD-SILL),gm);m.position.set(k*W,(HEAD+SILL)/2,mz);m.rotation.y=Math.PI/2;G.add(m);});
+  return {scene:S,group:G,hemi:hemiL,dir:dirL,lamp:lamp,handles:handles,wheel:wheel,cv:cv,tex:tex,heads:heads,text:'',sway:0,lean:0,pv:0,pa:0};
+}
+function cabinText(){ /* 앞쪽 전광판 */
+  var b=ride.b,q=ride.r.stops[b.next],t=(b.wait>0?'이번 정류장  ':'다음 정류장  ')+q.name;
+  if(t===cabin.text)return;cabin.text=t;
+  var g=cabin.cv.getContext('2d');g.fillStyle='#0c1114';g.fillRect(0,0,1024,160);
+  g.fillStyle=ride.r.col;g.fillRect(0,0,16,160);g.font='900 78px "Apple SD Gothic Neo","Malgun Gothic",sans-serif';g.textBaseline='middle';g.textAlign='center';
+  g.fillStyle='#ffc46b';g.fillText(t,520,84,960);cabin.tex.needsUpdate=true;
+}
+function inCabin(){return !!ride&&(ride.view==='win'||ride.view==='front');}
+function renderCabin(){
+  if(!inCabin())return;
+  var b=ride.b,c=cabin,k=timeCur.dark;
+  c.group.position.set(b.x,camera.position.y-ride.eye,b.z);c.group.rotation.y=b.ang;
+  c.hemi.intensity=1.75-0.75*k;c.dir.intensity=1.3*(1-k);c.dir.color.copy(timeCur.sun);c.lamp.color.setHex(k>0.4?0xfff3d6:0xffffff);
+  cabinText();
+  cabinCam.fov=camera.fov;cabinCam.aspect=camera.aspect;cabinCam.updateProjectionMatrix();
+  cabinCam.position.copy(camera.position);cabinCam.quaternion.copy(camera.quaternion);
+  var ac=renderer.autoClear,au=renderer.shadowMap.autoUpdate,ex=renderer.toneMappingExposure;
+  renderer.autoClear=false;renderer.shadowMap.autoUpdate=false;renderer.toneMappingExposure=1;
+  renderer.setRenderTarget(null);renderer.clearDepth();renderer.render(c.scene,cabinCam);
+  renderer.autoClear=ac;renderer.shadowMap.autoUpdate=au;renderer.toneMappingExposure=ex;
+}
+function cabinStep(dt){ /* 출발·정지·회전에 따라 손잡이와 승객이 기욺 */
+  var b=ride.b,c=cabin,turn=dt>0?Math.atan2(Math.sin(b.ang-c.pa),Math.cos(b.ang-c.pa))/dt:0,acc=dt>0?(b.v-c.pv)/dt:0;c.pa=b.ang;c.pv=b.v;
+  var f=1-Math.exp(-dt*4);
+  c.sway+=(Math.max(-0.35,Math.min(0.35,acc*0.09))-c.sway)*f;c.lean+=(Math.max(-0.35,Math.min(0.35,turn*0.45))-c.lean)*f;
+  c.handles.forEach(function(h,i){h.rotation.x=c.sway+Math.sin(elapsed*3.1+i)*0.012*Math.min(6,b.v);h.rotation.z=-c.lean+Math.sin(elapsed*2.6+i*1.7)*0.008*Math.min(6,b.v);});
+  c.wheel.rotation.z=-c.lean*5;
+  c.heads.forEach(function(h,i){h.rotation.z=-c.lean*0.3;h.rotation.x=Math.sin(elapsed*0.6+i*2)*0.05;});
+}
 function rideCamera(dt){
   var b=ride.b,a=b.ang,v=ride.view,sx=Math.sin(a),sz=Math.cos(a),k=ride.snap?1:1-Math.exp(-dt*5);
   ride.hd=ride.snap||ride.hd===undefined?a:angleLerp(ride.hd,a,k);
   ride.snap=false;
   if(v==='win'||v==='front'){
-    var s=v==='win'?ride.side:0,ox=v==='win'?1.42:0,oz=v==='win'?0.5:3.3,oy=2.35;
-    /* 오른쪽 방향은 (-cos, sin) */
+    if(!cabin){cabin=buildCabin();cabin.pa=a;}
+    cabinStep(dt);
+    /* 앉은 눈높이. 창가는 통로 쪽에서 창밖을, 앞자리는 통로 가운데서 앞유리를 봄 */
+    var s=v==='win'?ride.side:0,ox=v==='win'?0.1:0,oz=v==='win'?-0.55:0.35,oy=ride.eye=v==='win'?2.02:2.08;
     camera.position.set(b.x+s*sz*ox+sx*oz,oy+Math.sin(elapsed*7)*0.012*b.v*0.3,b.z-s*sx*ox+sz*oz);
-    var yaw=(v==='win'?a+s*(Math.PI/2-0.5):a)+ride.yaw,p=Math.max(-0.6,Math.min(0.7,(v==='win'?-0.02:-0.06)+ride.pitch));
+    var yaw=(v==='win'?a+s*(Math.PI/2-0.5):a)+ride.yaw,p=Math.max(-0.6,Math.min(0.7,(v==='win'?-0.03:-0.05)+ride.pitch));
     camera.lookAt(camera.position.x+Math.sin(yaw)*Math.cos(p),camera.position.y+Math.sin(p),camera.position.z+Math.cos(yaw)*Math.cos(p));
     state.camYaw=yaw;
   }else{
