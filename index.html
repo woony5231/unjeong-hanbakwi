@@ -3681,18 +3681,19 @@ function updateWeather(dt){
   if(flash>0){flash=Math.max(0,flash-dt*2.2);hemi.intensity=t.hemi*hemiK+flash*1.1;}
 }
 var calmMotion=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches);
-/* 시간대는 3초에 걸쳐 서서히 바뀜 */
+/* 시간대는 2초에 걸쳐 서서히 바뀜. 화면이 느린 기기에서도 제때 끝나도록 그린 횟수가 아닌 실제 시계로 잼 */
+var TIME_FADE=2000,timeStart=0;
 function applyTime(mode,instant){
   timeMode=mode;timeTo=mode==='live'?liveParams():timeParams(mode);
   if(instant||!timeCur){timeCur=timeTo;timeT=1;renderTime(timeCur);}
-  else{timeFrom=timeCur;timeT=0;}
+  else{timeFrom=timeCur;timeT=0;timeStart=performance.now();}
   document.querySelectorAll('#timeSeg button').forEach(function(b){
     b.classList.toggle('on',b.dataset.time===mode);});
   updateWeatherChip();
 }
-function updateTime(dt){
+function updateTime(){
   if(timeT>=1)return;
-  timeT=Math.min(1,timeT+dt/3);
+  timeT=Math.min(1,(performance.now()-timeStart)/TIME_FADE);
   timeCur=mixVal2(timeFrom,timeTo,timeT*timeT*(3-2*timeT));
   renderTime(timeCur);
 }
@@ -5092,7 +5093,7 @@ function animate(){
   var nowT=performance.now(),raw=(nowT-lastFrame)/1000;lastFrame=nowT;
   var dt=Math.min(raw,0.05);
   elapsed+=dt;uTime.value=elapsed;
-  watchQuality(raw);updateTime(dt);updateWeather(dt);updateHd(dt);
+  watchQuality(raw);updateTime();updateWeather(dt);updateHd(dt);
   try{
     var mode=MODES[state.mode];
     var input=state.started&&!state.cardOpen&&!state.mapOpen&&!state.rideMenu&&!ride?inputVector():{x:0,y:0,m:0};
