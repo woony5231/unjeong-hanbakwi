@@ -575,7 +575,7 @@ function patchMat(m,key,fn){
   m.onBeforeCompile=function(sh){
     sh.uniforms.uTime=uTime;sh.uniforms.uSkyCol=uSkyCol;sh.uniforms.uSnow=uSnow;sh.uniforms.uWind=uWind;
     sh.uniforms.uHd=uHd;sh.uniforms.uRefl=uRefl;sh.uniforms.uReflTex=uReflTex;sh.uniforms.uReflMat=uReflMat;sh.uniforms.uReflY=uReflY;
-    sh.uniforms.uNoise={value:noiseTex};sh.uniforms.uWave={value:waveTex};
+    sh.uniforms.uNoise={value:noiseTex};if(key.indexOf('land')>0)sh.uniforms.uLand={value:landTex};sh.uniforms.uWave={value:waveTex};
     fn(sh);
   };
   m.customProgramCacheKey=function(){return key;};
@@ -602,14 +602,15 @@ var GROUND_DETAIL={
     'diffuseColor.rgb*=1.0+uHd*(texture2D(uNoise,vWp.xz/5.0).r-0.5)*0.35;\n'};
 function groundMat(m,strength,kind){
   return patchMat(m,'ground'+strength+(kind||''),function(sh){
-    withWorldPos(sh);
+    withWorldPos(sh);if(kind==='land')sh.fragmentShader='uniform sampler2D uLand;\n'+sh.fragmentShader;
     sh.fragmentShader=sh.fragmentShader.replace('#include <color_fragment>',
       '#include <color_fragment>\n'+
       'float gA=texture2D(uNoise,vWp.xz/210.0).r,gB=texture2D(uNoise,vWp.zx/23.0).r;\n'+
       'float gN=gA*0.55+gB*0.45-0.5;\n'+
+      (kind==='land'?'diffuseColor.rgb*=texture2D(uLand,vec2((vWp.x-('+LMAP.x+'.0))/'+LMAP.w+'.0,(vWp.z-('+LMAP.z+'.0))/'+LMAP.d+'.0)).rgb;\n':'')+
       'diffuseColor.rgb*=1.0+gN*'+strength.toFixed(2)+';\n'+
       'diffuseColor.r*=1.0+(gA-0.5)*'+(strength*0.45).toFixed(3)+';\n'+
-      GROUND_DETAIL[kind||'soil']+
+      GROUND_DETAIL[kind&&kind!=='land'?kind:'soil']+
       /* 눈 오는 날 얼룩덜룩 쌓인 눈 */
       'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.90,0.93,0.97),uSnow*smoothstep(0.12,0.5,gN+0.5));');
   });
@@ -1057,6 +1058,35 @@ function flatLayer(mesh,order){
   m.depthWrite=false;m.polygonOffset=true;m.polygonOffsetFactor=-2;m.polygonOffsetUnits=-4;
   mesh.receiveShadow=true;return drape(mesh,true,0.0002);
 }
+/* ============ 땅 색 지도: 잔디·단지 마당·들판을 그림 한 장으로 (1칸 약 2.6m) ============
+   지도에 토지 정보가 없는 곳은 풀밭과 밭으로 어림해 칠함 */
+var LMAP={x:-2700,z:-1700,w:5400,d:3400};
+var landTex=canvasTex(2048,1290,function(g,W,H){
+  var r=seededRand(77),k=W/LMAP.w,X=function(x){return (x-LMAP.x)*k;},Y=function(z){return (z-LMAP.z)*H/LMAP.d;};
+  function path(f){g.beginPath();for(var i=0;i<f.length;i+=2)i?g.lineTo(X(f[i]),Y(f[i+1])):g.moveTo(X(f[i]),Y(f[i+1]));}
+  function css(h,v){return 'rgb('+[h>>16,h>>8&255,h&255].map(function(c){return Math.min(255,Math.round(c*v));}).join(',')+')';}
+  g.fillStyle='#a9bd82';g.fillRect(0,0,W,H);
+  /* 풀밭 얼룩 */
+  for(var i=0;i<900;i++){g.fillStyle=css([0xb9c48c,0x9bb574,0xc4c596,0xa3b87a][i%4],1);g.globalAlpha=0.35;g.beginPath();g.ellipse(r()*W,r()*H,8+r()*30,6+r()*18,r()*3,0,7);g.fill();}
+  /* 동쪽과 남쪽 들판: 길쭉한 밭 */
+  var F=[0xb7c284,0xc9bb8c,0x9fb56f,0xd1c69c,0xb2a27a,0xa9ba78];g.globalAlpha=0.85;
+  for(var bz=-1650;bz<1700;bz+=120)for(var bx=-2650;bx<2700;bx+=150){
+    if(!(bx>1180||(bz>1330&&bx>-1500)||(bx<-1950&&bz>330)))continue;
+    if(r()<0.22)continue;
+    g.save();g.translate(X(bx+75+r()*30),Y(bz+60+r()*30));g.rotate((r()-0.5)*0.9);var n=3+Math.floor(r()*4),w=140*k/n,h=(70+r()*50)*k;
+    for(i=0;i<n;i++){g.fillStyle=css(F[Math.floor(r()*F.length)],0.95+r()*0.1);g.fillRect(-70*k+i*w,-h/2,w-1,h);}
+    g.restore();}
+  g.globalAlpha=1;g.lineJoin='round';
+  var inL=MAPDATA.l.filter(function(q){return q[0]===0;}).map(function(q){return q[1];});
+  MAPDATA.l.forEach(function(q){path(q[1]);g.closePath();g.fillStyle=q[0]===0?'#d2cdbd':'#d9cdb8';g.fill();});
+  /* 단지 둘레 화단 */
+  inL.forEach(function(f){g.save();path(f);g.closePath();g.clip();g.strokeStyle='#9dbb78';g.lineWidth=20*k;g.stroke();g.restore();});
+  MAPDATA.b.forEach(function(b){
+    var f=b.slice(2),apt=b[0]>25&&inL.some(function(p){return pip(f[0],f[1],p);});
+    path(f);g.closePath();g.strokeStyle=apt?'#94b36c':'#cdc7b7';g.lineWidth=(apt?21:9)*k;g.stroke();});
+  MAPDATA.r.forEach(function(q){if(q[0]>3)return;path(q.slice(2));g.strokeStyle='#cbc5b5';g.lineWidth=(q[1]+(q[0]>1?3:7))*k;g.stroke();});
+});
+landTex.wrapS=landTex.wrapT=THREE.ClampToEdgeWrapping;landTex.flipY=false;
 var outerGround=new THREE.Mesh(new THREE.PlaneGeometry(11000,11000),groundMat(mat(0xaebfa0,1),0.4));
 outerGround.rotation.x=-Math.PI/2;outerGround.position.y=-14;outerGround.renderOrder=-9.5;scene.add(outerGround);
 var baseGround=(function(){
@@ -1067,16 +1097,12 @@ var baseGround=(function(){
   function edge(k0,k1){function lo(k){return B.vert(B.pos[k*3],-16,B.pos[k*3+2],0,1,0,c);}B.quad(k0,k1,lo(k1),lo(k0));}
   for(i=0;i<LAND_W-1;i++){edge(i,i+1);edge((LAND_D-1)*LAND_W+i+1,(LAND_D-1)*LAND_W+i);}
   for(j=0;j<LAND_D-1;j++){edge((j+1)*LAND_W,j*LAND_W);edge(j*LAND_W+LAND_W-1,(j+1)*LAND_W+LAND_W-1);}
-  return B.build(groundMat(mat(0xc9d0b4,1),0.3));
+  return B.build(groundMat(mat(0xffffff,1),0.45,'land'));
 })();
 baseGround.renderOrder=-9;baseGround.receiveShadow=true;baseGround.userData.up=true;
 
 (function(){
-  var landB=new GeoBuilder(false);
-  var landCols=[0xe3dfd0,0xead9bd,0xdfe4d2];
-  MAPDATA.l.forEach(function(it){addFlatPoly(landB,it,0.03,landCols[it[0]]||landCols[0]);});
-  flatLayer(landB.build(groundMat(new THREE.MeshStandardMaterial({vertexColors:true,roughness:1}),0.3)),-8);
-
+  /* 단지·상업지 바닥색은 땅 색 지도(landTex)에 함께 그림 */
   var greenB=new GeoBuilder(false);
   var greenCols=[0x8cc474,0x9fd08a,0xb5dd9a,0x6fae62];
   MAPDATA.g.forEach(function(it){addFlatPoly(greenB,it,0.07,greenCols[it[0]]||greenCols[0]);});
@@ -1250,7 +1276,7 @@ var TUN={};
 
 /* ============ 건물 (실제 외곽 압출, 병합) ============ */
 var BASE=[]; /* 건물 번호별 바닥 높이 */
-var SR_LEAF=null,wallMats=[],hdOnly=[],treeCells=[]; /* hdOnly: HD에서만 보임 */
+var APT_TREES=900,SR_LEAF=null,wallMats=[],hdOnly=[],treeCells=[]; /* hdOnly: HD에서만 보임 */
 (function(){
   /* 같은 창 배치로 낮 그림(map)과 밤 불빛(emissive)을 함께 그림 */
   var PBR=false;
@@ -1851,6 +1877,20 @@ function addTrunk(x,z,r){
   for(var yz=500;yz<770;yz+=21)[-13.2,12.5].forEach(function(o){ /* 야당역 앞 가로수 */
     if([480,615,718].every(function(q){return Math.abs(yz-q)>11;}))treePts.push([1005-(yz-480)*0.0067+o,yz+(o<0?0:6),1]);});
   for(yz=238;yz<330;yz+=15)treePts.push([462.3-(yz-158)*0.0654,yz,1]); /* 한빛마을 상가 앞 */
+  /* 아파트 화단 나무 */
+  (function(){var r=seededRand(616),n=0;
+    MAPDATA.b.forEach(function(b,bi){
+      if(b[0]<26||HERO[bi]||OVER[bi]||n>=APT_TREES)return;
+      var f=b.slice(2),m=f.length/2;if(!MAPDATA.l.some(function(q){return q[0]===0&&pip(f[0],f[1],q[1]);}))return;
+      for(var e=0;e<m;e++){var i=2*e,j=2*((e+1)%m),L=Math.hypot(f[j]-f[i],f[j+1]-f[i+1]);if(L<9||r()<0.45)continue;
+        var t=0.2+r()*0.6,nx=(f[j+1]-f[i+1])/L,nz=-(f[j]-f[i])/L,d=6+r()*3.5,x=f[i]+(f[j]-f[i])*t+nx*d,z=f[i+1]+(f[j+1]-f[i+1])*t+nz*d;
+        if(pip(x,z,f)){x-=2*nx*d;z-=2*nz*d;}
+        if(roadClearance(x,z).any<2.2||treePts.some(function(p){return Math.abs(p[0]-x)<5&&Math.abs(p[1]-z)<5;}))continue;
+        var near=buildingGrid[gridKey(Math.floor(x/CELL),Math.floor(z/CELL))]||[];
+        if(near.some(function(q){return pip(x,z,buildingFlat[q])||nearestEdge(x,z,buildingFlat[q]).d<4.2;}))continue;
+        treePts.push([x,z,1]);n++;}
+    });
+  })();
   /* 소리천 둔치의 단풍나무 */
   (function(){var r=seededRand(515),C=[0xc8402e,0xd9602f,0xe08a35,0xb8342c,0xe8b52e,0x7f9f45,0xd9602f];
     for(var z=SR.Z0+12;z<SR.Z1-8;z+=6.2){var sd=r()<0.5?-1:1,d=sd<0?7.5+r()*6.5:11.6+r()*5,x=SR.cx(z)+sd*d,zz=z+r()*4-2,q=C[Math.floor(r()*7)];
