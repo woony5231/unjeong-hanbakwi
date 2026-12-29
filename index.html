@@ -981,7 +981,7 @@ var waterMesh,SHORES=[]; /* 물가 선 (갈대 심을 때도 사용) */
     });
   });
   var sb=new GeoBuilder(false),bankB=new GeoBuilder(false);
-  SHORES.forEach(function(r){addRibbon(sb,r,3.4,0.145,0xcfc3a4,14,true);});
+  SHORES.forEach(function(r){addRibbon(sb,r,3.4,0.145,0x9a7250,14,true);}); /* 호숫가 갈색 목재 데크 */
   MAPDATA.stream.forEach(function(s){addRibbon(bankB,s,12.4,0.105,0xb9b48f,14,true);});
   flatLayer(bankB.build(groundMat(new THREE.MeshStandardMaterial({vertexColors:true,roughness:1}),0.5)),-6.5);
   flatLayer(sb.build(groundMat(new THREE.MeshStandardMaterial({vertexColors:true,roughness:1}),0.5)),-5.5);
@@ -992,7 +992,8 @@ var roadTex=canvasTex(128,128,function(g){
   g.fillStyle='#4c5058';g.fillRect(0,0,128,128);
   g.fillStyle='rgba(255,255,255,.10)';
   for(var i=0;i<260;i++)g.fillRect(Math.random()*128,Math.random()*128,2,2);
-  g.fillStyle='#f5f2e4';g.fillRect(60,4,8,54);
+  g.fillStyle='#f2c230';g.fillRect(57,0,4,128);g.fillRect(67,0,4,128); /* 이중 황색 중앙선 */
+  g.fillStyle='#f5f2e4';g.fillRect(27,4,5,46);g.fillRect(96,4,5,46);
   g.fillStyle='rgba(255,255,255,.65)';g.fillRect(2,0,4,128);g.fillRect(122,0,4,128);
 });
 roadTex.wrapS=roadTex.wrapT=THREE.RepeatWrapping;
@@ -1008,8 +1009,8 @@ railTex.wrapS=railTex.wrapT=THREE.RepeatWrapping;
     {y:0.155,col:0xb8bcc2,mat:new THREE.MeshStandardMaterial({map:roadTex,vertexColors:true,roughness:0.95})},
     {y:0.155,col:0x62676e,mat:new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.97})},
     {y:0.155,col:0x7d8288,mat:new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.97})},
-    {y:0.15,col:0xd9d2c0,mat:new THREE.MeshStandardMaterial({vertexColors:true,roughness:1})},
-    {y:0.16,col:0xe9e1cb,mat:new THREE.MeshStandardMaterial({vertexColors:true,roughness:1})},
+    {y:0.15,col:0xe2cdb2,mat:new THREE.MeshStandardMaterial({vertexColors:true,roughness:1})},
+    {y:0.16,col:0xc98f6d,mat:new THREE.MeshStandardMaterial({vertexColors:true,roughness:1})},
     {y:0.17,col:0xc94f42,mat:new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.95})}
   ];
   var builders=defs.map(function(){return new GeoBuilder(true);}),walkB=new GeoBuilder(false); /* walkB: 큰길 옆 보도 */
@@ -1018,7 +1019,7 @@ railTex.wrapS=railTex.wrapT=THREE.RepeatWrapping;
   MAPDATA.r.slice().sort(function(a,b){return a[1]-b[1];}).forEach(function(r){
     var cls=r[0];
     addRibbon(builders[cls],r.slice(2),r[1],defs[cls].y,defs[cls].col,15,cls>1);
-    if(cls<2)addRibbon(walkB,r.slice(2),r[1]+5.5,0.15,0xc9c5ba,15,true);
+    if(cls<2)addRibbon(walkB,r.slice(2),r[1]+5.5,0.15,0xd6c3ac,15,true);
   });
   PATH_LINKS.forEach(function(r){addRibbon(builders[5],r.slice(2),r[1],defs[5].y,defs[5].col,15,true);});
   flatLayer(walkB.build(groundMat(new THREE.MeshStandardMaterial({vertexColors:true,roughness:1}),0.2,'pave')),-5);
@@ -1233,7 +1234,7 @@ var wallMats=[],hdOnly=[],treeCells=[]; /* hdOnly: HD에서만 보임 */
     [0xe6e2d9,0xdde0e3,0xe5dccd,0xe1e3df]
   ];
   /* 아파트 단지별 배색: [벽, 저층부 석재, 포인트] */
-  var SCHEME=[[0xf4efe4,0xcdbda6,0xa67c58],[0xf3f4f4,0xb9c2c9,0x6d8599],[0xf4ebdb,0xd4bb9f,0xb46c4c],[0xeceeef,0xb2bac1,0x44596f],[0xf2f0e6,0xbfc6b1,0x7a9070]]
+  var SCHEME=[[0xf4efe4,0xcdbda6,0xa67c58],[0xf3f4f4,0xb9c2c9,0x6d8599],[0xf4ebdb,0xd4bb9f,0xb46c4c],[0xeceeef,0xb2bac1,0x44596f],[0xf2f0e6,0xbfc6b1,0x7a9070],[0xf5f2ea,0x8a8378,0xc9a227],[0xf6f1e8,0xc4b49c,0xb84a3a]]
     .map(function(q){return q.map(function(c){return new THREE.Color(c);});});
   var stripeB=new GeoBuilder(false),numB=new GeoBuilder(true),bladeB=new GeoBuilder(true),dongNo={},WHITE=new THREE.Color(0xffffff);
   var roofCols=[0x9aa0a6,0x8d9299,0xa39a8d,0x7d8894,0x96887a],houseRoofs=[0xb5654a,0x8a5a48,0x5f7484,0x9c7a58];
@@ -1825,8 +1826,8 @@ function addTrunk(x,z,r){
   });
   var poleGeo=new THREE.CylinderGeometry(0.13,0.18,7.2,7);
   poleGeo.translate(0,3.6,0);
-  var poles=new THREE.InstancedMesh(poleGeo,mat(0x3d4a57,0.7,0.3),lampPts.length);
-  var headGeo=new THREE.SphereGeometry(0.45,10,8);
+  var poles=new THREE.InstancedMesh(poleGeo,mat(0x3a3f44,0.7,0.3),lampPts.length);
+  var headGeo=new THREE.CylinderGeometry(0.66,0.3,0.32,12); /* 원반형 등갓 */
   headGeo.translate(0,7.35,0);
   lampHeadMat=new THREE.MeshStandardMaterial({color:0xfff2cf,emissive:0xffd98a,emissiveIntensity:0.8,roughness:0.4});
   var heads=new THREE.InstancedMesh(headGeo,lampHeadMat,lampPts.length);
@@ -2109,7 +2110,7 @@ var pinwheel,smallPinwheels=[];
   for(var k=0;k<22;k++){
     var a=k*2.39996,dd=5.5+Math.sqrt(k/22)*12.5,px=PINWHEEL.x+Math.cos(a)*dd,pz=PINWHEEL.z+Math.sin(a)*dd,h=2.6+(k*37%10)*0.16;
     var ty=mast(px,pz,h,0.09);
-    var pw=spinner(px+0.16,ty-0.1,pz,1.15+(k%3)*0.16,geos[k%5],Math.PI/2+((k*53)%10-5)*0.05);
+    var pw=spinner(px+0.16,ty-0.1,pz,1.15+(k%3)*0.16,geos[[1,1,0,1,3][k%5]],Math.PI/2+((k*53)%10-5)*0.05);
     pw.userData.spin=1.6+k*0.13;smallPinwheels.push(pw);
   }
   /* 언덕의 꽃 */
@@ -2254,6 +2255,203 @@ var pinwheel,smallPinwheels=[];
     var nameS=drawn(11,3.6,1024,335,function(c,W,H){c.fillStyle='#24489e';c.textAlign='center';c.font='900 200'+F;c.fillText('운 정 역',W/2,190);c.font='800 74'+F;c.fillText('Unjeong Station',W/2,300);},true);nightMats.push({m:nameS.material,k:3});g.put(nameS,0,15.4,-1.3);
     g.wall(-12,-1.5,12,-1.5);g.wall(-12,-7.5,12,-7.5);g.wall(-12,-7.5,-12,-1.5);g.wall(12,-7.5,12,-1.5);
   })();
+})();
+
+
+/* ============ 로드뷰 풍경 보강 (관찰 특징을 로우폴리로 재현, 인스턴싱 위주) ============ */
+(function(){
+  var dummy=new THREE.Object3D(),col=new THREE.Color();
+  function mergedBoxes(list){
+    return THREE.BufferGeometryUtils.mergeGeometries(list.map(function(q){
+      var g=new THREE.BoxGeometry(q[0],q[1],q[2]);
+      if(q[6])g.rotateY(q[6]);g.translate(q[3],q[4],q[5]);
+      return g.index?g.toNonIndexed():g;
+    }));
+  }
+  /* list 항목: [x,y,z, yaw, pitch, roll, sx, sy, sz, 색] */
+  function inst(geo,material,list,shadow){
+    if(!list.length)return null;
+    var m=new THREE.InstancedMesh(geo,material,list.length);
+    list.forEach(function(q,i){
+      dummy.position.set(q[0],q[1],q[2]);
+      dummy.rotation.set(q[4]||0,q[3]||0,q[5]||0);
+      dummy.scale.set(q[6]==null?1:q[6],q[7]==null?(q[6]==null?1:q[6]):q[7],q[8]==null?(q[6]==null?1:q[6]):q[8]);
+      dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix);
+      if(q[9]!=null)m.setColorAt(i,col.setHex(q[9]));
+    });
+    dummy.rotation.set(0,0,0);dummy.scale.set(1,1,1);
+    if(shadow){m.castShadow=true;m.receiveShadow=true;}
+    scene.add(m);return m;
+  }
+  var woodMat=mat(0xa97c50,0.9),darkWoodMat=mat(0x6e4f33,0.9),blackMat=mat(0x24282c,0.6,0.4),
+      silverMat=mat(0xc9ced2,0.35,0.7),grayMat=mat(0x565d63,0.6,0.4),
+      glassMat2=new THREE.MeshStandardMaterial({color:0x7fb8a8,roughness:0.12,metalness:0.25,transparent:true,opacity:0.5,side:THREE.DoubleSide,depthWrite:false});
+
+  /* ---- 호수공원: 검은 기둥+은색 가로바 난간, 목재 슬랫 벤치, 퍼걸러 ---- */
+  var posts=[],rails=[],benches=[],acc=0,LC=[830,-380];
+  SHORES.forEach(function(run){
+    for(var i=0;i+3<run.length;i+=2){
+      var ax=run[i],az=run[i+1],bx=run[i+2],bz=run[i+3];
+      var mx=(ax+bx)/2,mz=(az+bz)/2;
+      if(mx<120||mx>1520||mz<-900||mz>160)continue; /* 호수 둘레만 */
+      var dx=bx-ax,dz=bz-az,L=Math.hypot(dx,dz);if(L<0.5)continue;
+      var yaw=Math.atan2(dx,dz),steps=Math.max(1,Math.round(L/6));
+      for(var k=0;k<steps;k++){
+        var t=(k+0.5)/steps,px=ax+dx*t,pz=az+dz*t;
+        var ox=px-LC[0],oz=pz-LC[1],ol=Math.hypot(ox,oz)||1;ox/=ol;oz/=ol;
+        var gy=groundY(px+ox,pz+oz);
+        if(posts.length<1500)posts.push([px+ox,gy+0.5,pz+oz]);
+        rails.push([px+ox,gy+0.98,pz+oz,yaw,0,0,1,1,L/steps+0.1]);
+        rails.push([px+ox,gy+0.55,pz+oz,yaw,0,0,1,1,L/steps+0.1]);
+        acc+=L/steps;
+        if(acc>95&&benches.length<90){acc=0;
+          benches.push([px+ox*3.1,groundY(px+ox*3.1,pz+oz*3.1),pz+oz*3.1,Math.atan2(-ox,-oz)]);}
+      }
+    }
+  });
+  inst(new THREE.BoxGeometry(0.1,1.0,0.1),blackMat,posts);
+  inst(new THREE.BoxGeometry(0.07,0.07,1),silverMat,rails);
+  var benchWood=mergedBoxes([[1.9,0.07,0.16,0,0.46,0.18],[1.9,0.07,0.16,0,0.46,0],[1.9,0.07,0.16,0,0.46,-0.18],
+    [1.9,0.14,0.06,0,0.78,-0.3],[1.9,0.14,0.06,0,0.98,-0.34]]);
+  var benchFrame=mergedBoxes([[0.08,0.46,0.5,-0.85,0.23,0],[0.08,0.46,0.5,0.85,0.23,0],
+    [0.08,1.05,0.08,-0.85,0.52,-0.33],[0.08,1.05,0.08,0.85,0.52,-0.33]]);
+  inst(benchWood,woodMat,benches,true);
+  inst(benchFrame,blackMat,benches);
+  var pergola=mergedBoxes([[-1.7,1.3,-1.2,0,0,0],[1.7,1.3,-1.2,0,0,0],[-1.7,1.3,1.2,0,0,0],[1.7,1.3,1.2,0,0,0]]
+    .map(function(q){return [0.18,2.6,0.18,q[0],q[1],q[2]];})
+    .concat([[-1.5,2.72,0],[-0.75,2.72,0],[0,2.72,0],[0.75,2.72,0],[1.5,2.72,0]]
+      .map(function(q){return [0.16,0.14,3.1,q[0],q[1],q[2]];}))
+    .concat([[4.1,0.18,0.2,0,2.6,-1.35],[4.1,0.18,0.2,0,2.6,1.35]]));
+  inst(pergola,darkWoodMat,benches.filter(function(_,i){return i%7===3;}).slice(0,10),true);
+
+  /* 호수 위 검은 돔형 부유 구조물과 흰 돛 격자 조형물 */
+  var domeF=sph(6.5,mat(0x22262a,0.5,0.3),745,0.1,-165);domeF.scale.y=0.34;
+  (function(){
+    var g=new THREE.Group();g.position.set(928,0,-102);g.rotation.y=0.7;scene.add(g);
+    var white=mat(0xf2f4f4,0.4,0.35);
+    cyl(0.22,0.3,19,white,0,9.5,0,g,10);
+    box(13,0.5,2.6,0x8a6a48,0,0.45,0,g);
+    var sail=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshStandardMaterial({color:0xf6f8f8,roughness:0.5,side:THREE.DoubleSide,transparent:true,opacity:0.88}));
+    sail.geometry.setAttribute('position',new THREE.Float32BufferAttribute([0,18.6,0, 0,1.2,0, 11.5,1.2,0],3));
+    sail.geometry.setIndex([0,1,2]);sail.geometry.computeVertexNormals();sail.castShadow=true;g.add(sail);
+    for(var i=1;i<=5;i++){var t=i/6;
+      tube(new THREE.Vector3(0,1.2+17.4*t,0.06),new THREE.Vector3(11.5*(1-t),1.2,0.06),0.045,white,g);}
+    for(i=1;i<=4;i++){var u=i/5;
+      tube(new THREE.Vector3(11.5*u,1.2,0.06),new THREE.Vector3(0,18.6-17.4*u,0.06),0.045,white,g);}
+  })();
+
+  /* ---- 야당역: 고가역 청록 유리 경사 지붕 ---- */
+  (function(){
+    var g=new THREE.Group();g.position.set(1103,8.2,617);g.rotation.y=-0.276;scene.add(g);
+    var roof=box(46,0.45,80,glassMat2,0,3.4,0,g);roof.rotation.z=0.16;roof.castShadow=true;
+    for(var i=-4;i<=4;i++){var rib=box(0.35,0.3,80,silverMat,i*5.4,3.4-i*5.4*Math.tan(0.16)+0.35,0,g);rib.rotation.z=0.16;}
+    box(46,0.6,0.6,silverMat,0,7.3,40,g);box(46,0.6,0.6,silverMat,0,7.3,-40,g);
+    var sgn=textSign(20,3,'#1f5f6e','#ffffff','야당역','경의중앙선');
+    sgn.position.set(-24.5,1.5,0);sgn.rotation.y=-Math.PI/2;g.add(sgn);
+  })();
+
+  /* ---- 운정역 앞: 노란 점자블록, 검은 볼라드, 자전거 거치대 ---- */
+  var tact=[],bol=[];
+  for(var tx=-11;tx<=11;tx+=1.1)tact.push([1613-tx,0.24,-696.6]);
+  for(tx=-10;tx<=10;tx+=2.5)bol.push([1613-tx,0.42,-697.6]);
+  inst(new THREE.BoxGeometry(0.85,0.05,0.85),mat(0xf2c230,0.9),tact);
+  inst(new THREE.CylinderGeometry(0.14,0.16,0.85,10),blackMat,bol,true);
+  var rack=mergedBoxes([[0.07,0.85,0.07,-0.45,0.42,0],[0.07,0.85,0.07,0.45,0.42,0],[0.97,0.07,0.07,0,0.85,0]]);
+  var racks=[];for(var ri=0;ri<7;ri++)racks.push([1627+ri*1.15,0,-693.5,Math.PI/2]);
+  inst(rack,silverMat,racks);
+
+  /* ---- 파주놀이구름: 적갈색 돔, 회색 돌계단, 은색 고리 조형물, 원형 잔디, 벽화 ---- */
+  var ndome=sph(15,mat(0x9a5a44,0.75),861,15.5,-460);ndome.scale.set(1.25,0.62,1);ndome.castShadow=true;
+  for(var si=0;si<4;si++){
+    var st=box(30-si*2.4,0.42,2.2,0x9aa0a4,893+si*1.9,0.21+si*0.42,-450+si*1.9);
+    st.rotation.y=-Math.PI/4;st.receiveShadow=true;
+  }
+  var ring=new THREE.Mesh(new THREE.TorusGeometry(4.2,0.22,10,42),silverMat);
+  ring.position.set(906,4.6,-436);ring.rotation.y=0.6;ring.castShadow=true;scene.add(ring);
+  sph(1.15,mat(0xd9534f,0.45),906,4.6,-436);
+  cyl(0.16,0.2,0.8,grayMat,906,0.4,-436,scene,10);
+  var lawn=new THREE.Mesh(new THREE.CircleGeometry(9,36),mat(0x7fbc63,1));
+  lawn.rotation.x=-Math.PI/2;lawn.position.set(912,0.22,-428);lawn.receiveShadow=true;scene.add(lawn);
+  var hedge=new THREE.Mesh(new THREE.TorusGeometry(9,0.55,8,40),mat(0x3f7d46,1));
+  hedge.rotation.x=Math.PI/2;hedge.position.set(912,0.45,-428);hedge.scale.z=0.7;scene.add(hedge);
+  [[0x3f86c4,888,-446],[0xe06a9a,894,-440]].forEach(function(q){
+    var mur=box(7,3.4,0.25,q[0],q[1],1.9,q[2]);mur.rotation.y=-Math.PI/4;});
+
+  /* ---- GTX-A 보라색 표지 보강 ---- */
+  var gtxSign=textSign(7,1.3,'#7a2ea0','#ffffff','GTX-A','운정중앙역');
+  gtxSign.position.set(-1826,5.1,268.6);gtxSign.rotation.y=Math.PI;scene.add(gtxSign);
+
+  /* ---- 버스정류장 유리 쉘터 (진회색 평지붕+초록빛 유리+벤치) ---- */
+  var shelterAt=[];
+  MAPDATA.stops.forEach(function(s){
+    var best=null,bd=1e12;
+    MAPDATA.r.forEach(function(r){
+      if(r[0]>1)return;
+      for(var i=2;i+3<r.length;i+=2){
+        var ax=r[i],az=r[i+1],bx=r[i+2],bz=r[i+3],dx=bx-ax,dz=bz-az,L2=dx*dx+dz*dz||1;
+        var t=Math.max(0,Math.min(1,((s[0]-ax)*dx+(s[1]-az)*dz)/L2));
+        var qx=ax+dx*t,qz=az+dz*t,d=(s[0]-qx)*(s[0]-qx)+(s[1]-qz)*(s[1]-qz);
+        if(d<bd){bd=d;best=[qx,qz];}
+      }
+    });
+    if(!best||bd>900)return;
+    var ox=s[0]-best[0],oz=s[1]-best[1],ol=Math.hypot(ox,oz);
+    if(ol<0.5)return;ox/=ol;oz/=ol;
+    var px=s[0]+ox*1.4,pz=s[1]+oz*1.4;
+    var inB=(buildingGrid[gridKey(Math.floor(px/CELL),Math.floor(pz/CELL))]||[]).some(function(i){
+      return pip(px,pz,buildingFlat[i]);});
+    if(inB)return;
+    shelterAt.push([px,groundY(px,pz),pz,Math.atan2(-ox,-oz)]);
+  });
+  var shRoof=new THREE.BoxGeometry(4.5,0.18,2.0);shRoof.translate(0,2.68,0);
+  var shGlass=new THREE.BoxGeometry(4.3,1.75,0.07);shGlass.translate(0,1.35,-0.85);
+  var shBench=new THREE.BoxGeometry(3.7,0.1,0.48);shBench.translate(0,0.62,-0.42);
+  var shPost=mergedBoxes([[0.12,2.68,0.12,-2.05,1.34,-0.82],[0.12,2.68,0.12,2.05,1.34,-0.82],
+    [0.12,2.68,0.12,-2.05,1.34,0.82],[0.12,2.68,0.12,2.05,1.34,0.82]]);
+  inst(shRoof,mat(0x3c4248,0.6,0.3),shelterAt,true);
+  inst(shGlass,glassMat2,shelterAt);
+  inst(shBench,woodMat,shelterAt);
+  inst(shPost,grayMat,shelterAt);
+
+  /* ---- 큰길 중앙분리대 가드레일 + 검노랑 띠 기둥 ---- */
+  var guardRails=[],guardPosts=[];
+  MAPDATA.r.forEach(function(r){
+    if(r[0]!==0||r[1]<17.5)return;
+    for(var i=2;i+3<r.length;i+=2){
+      var ax=r[i],az=r[i+1],bx=r[i+2],bz=r[i+3],dx=bx-ax,dz=bz-az,L=Math.hypot(dx,dz);
+      if(L<8)continue;
+      var yaw=Math.atan2(dx,dz),steps=Math.floor(L/12);
+      for(var k=0;k<steps;k++){
+        var t=(k+0.5)/steps,px=ax+dx*t,pz=az+dz*t;
+        guardRails.push([px,0.66,pz,yaw,0,0,1,1,L/steps-0.25]);
+        guardPosts.push([ax+dx*(k/steps),0.4,az+dz*(k/steps),yaw,0,0,1,1,1,(k%2?0x24282c:0xf2c230)]);
+      }
+    }
+  });
+  inst(new THREE.BoxGeometry(0.14,0.34,1),mat(0x9aa1a7,0.45,0.6),guardRails.slice(0,700));
+  inst(new THREE.BoxGeometry(0.2,0.8,0.2),mat(0xffffff,0.7),guardPosts.slice(0,700));
+
+  /* ---- 노란 신호등 기둥 (주요 지점) + 한빛마을 펜스·횡단보도 ---- */
+  var sigAt=[[455,306,0.6],[1090,706,-0.4],[330,462,1.2],[-96,-640,0.2],[505,-806,-0.8],[-1808,322,1.5]];
+  var sigPole=[],sigArm=[],sigBox=[],sigLamp=[];
+  sigAt.forEach(function(q){
+    var x=q[0],z=q[1],yaw=q[2],dx=Math.cos(yaw),dz=-Math.sin(yaw);
+    sigPole.push([x,2.6,z]);sigArm.push([x+dx*1.7,5.15,z+dz*1.7,yaw]);
+    sigBox.push([x+dx*3.2,4.75,z+dz*3.2,yaw]);
+    [0xff3b30,0xffc02e,0x2ee66b].forEach(function(c,j){
+      sigLamp.push([x+dx*3.2+Math.sin(yaw)*0.24,5.05-j*0.3,z+dz*3.2+Math.cos(yaw)*0.24,0,0,0,1,1,1,c]);});
+  });
+  inst(new THREE.CylinderGeometry(0.13,0.16,5.2,10),mat(0xf2c230,0.6,0.3),sigPole,true);
+  inst(new THREE.BoxGeometry(3.6,0.14,0.14),mat(0xf2c230,0.6,0.3),sigArm);
+  inst(new THREE.BoxGeometry(0.42,1.0,0.3),blackMat,sigBox);
+  inst(new THREE.SphereGeometry(0.11,10,8),new THREE.MeshStandardMaterial({roughness:0.4,emissive:0xffffff,emissiveIntensity:0.25}),sigLamp);
+  var fenceP=[],fenceR=[];
+  for(var fx=455;fx<=507;fx+=4)fenceP.push([fx,0.55,278]);
+  fenceR.push([481,1.02,278,Math.PI/2,0,0,1,1,53]);fenceR.push([481,0.55,278,Math.PI/2,0,0,1,1,53]);
+  inst(new THREE.BoxGeometry(0.09,1.1,0.09),grayMat,fenceP);
+  inst(new THREE.BoxGeometry(0.06,0.06,1),grayMat,fenceR);
+  var zebra=[];for(var zx=-3;zx<=3;zx++)zebra.push([481+zx*1.5,0.23,294]);
+  inst(new THREE.BoxGeometry(0.75,0.04,3.6),mat(0xf4f4ee,0.95),zebra);
 })();
 
 var LABELS=[
