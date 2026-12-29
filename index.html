@@ -698,6 +698,64 @@ function addRibbon(builder,flat,width,y,colorHex,uvScale,round){
 [[1,15,-96,705,-113,700],[1,23,-228,481,-228,499],[1,15,-1064,-235,-1062,-258],[1,15,-876,370,-892,352],[1,15,-636,-682,-610,-686],[1,15,-2154,-1260,-2151,-1230],[1,15,-338,95,-303,107],[1,15,-1674,180,-1676,286],[1,15,-1974,317,-1971,200],[1,9.5,-1770,254,-1888,261],[1,9.5,-1888,269,-1772,245],[0,15.5,-343,1278,-177,1281],[0,15.5,-176,1269,-343,1266],[0,15.5,-1555,-719,-1654,-897],[0,15.5,-1666,-895,-1565,-714],[0,15.5,-1896,-1316,-1978,-1505],[0,15.5,-1986,-1502,-1904,-1312],[0,15.5,-1524,53,-1533,276],[0,15.5,-1519,277,-1510,49],[0,14.5,915,1362,915,1295.3],[0,14.5,1037.4,-1264.1,1004,-1449],[0,18,997,1358.9,997,1231],[1,15,-1547.9,736.7,-1502,740],[1,15,-1550,494,-1540.1,495.8],[0,14.5,924.6,1360,923,1348],[0,18,900.1,1581,930,1581],[0,14.5,867,871,862.4,932.2],[0,14.5,869.3,932.5,875,872],[0,14.5,909.7,1291.4,905,1362],[0,14.5,997,-1448,1035.4,-1264.3],[1,15,-1532,-8,-1522.2,-10.9],[1,15,-2551,85,-2537.9,85],[0,14.5,1053,-492,1068.5,-636.4],[0,14.5,1055.2,-638.3,1044,-494]].forEach(function(r){MAPDATA.r.push(r);});
 /* 양방향이 따로 그려진 도로 번호: 점 순서가 곧 진행 방향(한 방향으로만 달림) */
 var ONEWAY={};[0,2,3,4,12,28,31,34,36,45,46,47,378,379,381,387,388,389,390,391,399,400,401,402,406,427,433,436,455,456,470,471,770,773,831,832,833,925,936,941,942,944,945,987,988,989,990,1007,1087,1091,1180,1181,1197,1198,1205,1211,1277,1278,1279,1280,1281,1282,1286,1288,1333,1334,1337,1338,1346,1663,1664,1710,1712,1757,1972,2016,2018,2115,2116,2119,2127,2131,2161,2163,2164,2177,2181,2182,2185,2186,2188,2191,2209,2251,2264,2265,2266,2267,2268,2269,2272,2278,2282,2284,2297,2298,2302,2303,2304,2306,2313,2314,2315,2318,2319].forEach(function(i){ONEWAY[i]=1;});
+/* 건물 외벽에 겹친 산책로는 벽 바깥으로 옮김. 깊이 들어가 반대편으로 나가는 길만 '건물 밑 통로'로 남김 */
+(function(){
+  var DEEP=4,B=MAPDATA.b.map(function(b){
+    var f=b.slice(2),o={f:f,x0:1e9,z0:1e9,x1:-1e9,z1:-1e9};
+    for(var i=0;i<f.length;i+=2){o.x0=Math.min(o.x0,f[i]);o.x1=Math.max(o.x1,f[i]);o.z0=Math.min(o.z0,f[i+1]);o.z1=Math.max(o.z1,f[i+1]);}
+    return o;});
+  function push(x,z,f,gap){ /* 가장 가까운 벽에서 바깥으로 gap만큼 */
+    var e=nearestEdge(x,z,f),ins=pip(x,z,f),dx=x-e.x,dz=z-e.z,l=Math.hypot(dx,dz);
+    if(!ins&&l>=gap)return null;
+    if(l>0.05){var s=ins?-1:1;return [e.x+dx/l*s*gap,e.z+dz/l*s*gap];}
+    for(var k=0;k<16;k++){var a=k*Math.PI/8,nx=e.x+Math.sin(a)*gap,nz=e.z+Math.cos(a)*gap;
+      if(!pip(nx,nz,f)&&nearestEdge(nx,nz,f).d>gap*0.9)return [nx,nz];}
+    return null;
+  }
+  MAPDATA.r.forEach(function(r){
+    if(r[0]<3)return;
+    var gap=r[1]/2+1.7,x0=1e9,z0=1e9,x1=-1e9,z1=-1e9,i,k;
+    for(i=2;i<r.length;i+=2){x0=Math.min(x0,r[i]);x1=Math.max(x1,r[i]);z0=Math.min(z0,r[i+1]);z1=Math.max(z1,r[i+1]);}
+    var near=B.filter(function(o){return o.x0<x1+gap&&o.x1>x0-gap&&o.z0<z1+gap&&o.z1>z0-gap;});
+    if(!near.length)return;
+    var P=[];
+    for(i=2;i+3<r.length;i+=2){
+      var ax=r[i],az=r[i+1],bx=r[i+2],bz=r[i+3],L=Math.hypot(bx-ax,bz-az),n=Math.max(1,Math.ceil(L/2));
+      for(k=0;k<n;k++)P.push({x:ax+(bx-ax)*k/n,z:az+(bz-az)*k/n,v:k===0});
+    }
+    P.push({x:r[r.length-2],z:r[r.length-1],v:true});
+    var moved=false;
+    near.forEach(function(o){
+      var st=P.map(function(p){
+        if(p.x<o.x0-gap||p.x>o.x1+gap||p.z<o.z0-gap||p.z>o.z1+gap)return 0;
+        var d=nearestEdge(p.x,p.z,o.f).d;return pip(p.x,p.z,o.f)?-Math.max(d,0.01):(d<gap?1:0);});
+      var keep={};
+      for(var a=0;a<P.length;a++){
+        if(st[a]>=0)continue;
+        var b=a,deep=0;while(b<P.length&&st[b]<0){deep=Math.max(deep,-st[b]);b++;}
+        if(deep>=DEEP)for(var q=a-4;q<b+4;q++)keep[q]=1;
+        a=b;
+      }
+      P.forEach(function(p,j){
+        if(!st[j]||keep[j])return;
+        var t=push(p.x,p.z,o.f,gap);if(!t)return;
+        if(near.some(function(w){return w!==o&&pip(t[0],t[1],w.f);}))return; /* 옆 건물 속으로는 옮기지 않음 */
+        p.x=t[0];p.z=t[1];p.v=true;moved=true;
+      });
+    });
+    /* 건물 안에서 끝나는 길은 벽 앞까지만 남김 */
+    function buried(p){return near.some(function(o){return pip(p.x,p.z,o.f);});}
+    while(P.length>1&&buried(P[0])){P.shift();moved=true;P[0].v=true;}
+    while(P.length>1&&buried(P[P.length-1])){P.pop();moved=true;P[P.length-1].v=true;}
+    if(!moved)return;
+    var out=[r[0],r[1]];
+    P.forEach(function(p){if(p.v){var n=out.length;if(n>2&&Math.hypot(out[n-2]-p.x,out[n-1]-p.z)<0.3)return;
+      out.push(Math.round(p.x*10)/10,Math.round(p.z*10)/10);}});
+    if(out.length<6){for(k=4;k<r.length;k+=2){r[k]=r[2]+0.1;r[k+1]=r[3];}return;} /* 통째로 건물 안이면 점으로 줄임 */
+    r.length=0;Array.prototype.push.apply(r,out);
+  });
+})();
+
 var PATH_LINKS=[];
 (function(){
   function crosses(ax,az,bx,bz,flat){
@@ -983,6 +1041,8 @@ var TUN={};
       var run=null,half=Math.min(3.6,Math.max(1.6,r[1]/2)+1.3);
       function end(){if(run&&run.pts.length>1)save(run);run=null;}
       function save(q){
+        var len=0;for(var y=1;y<q.pts.length;y++)len+=Math.hypot(q.pts[y][0]-q.pts[y-1][0],q.pts[y][1]-q.pts[y-1][1]);
+        if(len<3||q.e0==null||q.e1==null||b[0]<4)return; /* 모서리를 스치는 정도면 통로로 보지 않음 */
         var T=TUN[bi]=TUN[bi]||{H:Math.min(7.4,b[0]-0.5),gaps:{},segs:[],walls:[],runs:[]},m=q.pts.length,L=[],R=[];
         for(var i=0;i<m;i++){
           var p=q.pts[i],a=q.pts[Math.max(0,i-1)],c=q.pts[Math.min(m-1,i+1)],dx=c[0]-a[0],dz=c[1]-a[1],l=Math.hypot(dx,dz)||1;dx/=l;dz/=l;
@@ -1378,6 +1438,13 @@ function pushOutOfPolys(x,z,radius,grid,items,getFlat,key){
 
 /* ============ 나무·가로등·정류장 (인스턴싱) ============ */
 var lampHeadMat,glowMat,poolMat,pools;
+/* 나무 줄기 충돌용 격자 */
+var trunkGrid={},TRUNK_CELL=16;
+function addTrunk(x,z,r){
+  var t=[x,z,r];
+  for(var a=Math.floor((x-4)/TRUNK_CELL);a<=Math.floor((x+4)/TRUNK_CELL);a++)for(var b=Math.floor((z-4)/TRUNK_CELL);b<=Math.floor((z+4)/TRUNK_CELL);b++){
+    var k=gridKey(a,b);(trunkGrid[k]=trunkGrid[k]||[]).push(t);}
+}
 (function(){
   var treePts=[];
   var areas=MAPDATA.g.map(function(it,idx){
@@ -1420,6 +1487,12 @@ var lampHeadMat,glowMat,poolMat,pools;
       }
     }
   });
+  /* 길 위나 건물 속에 놓인 나무는 뺌 */
+  treePts=treePts.filter(function(p){
+    if(roadClearance(p[0],p[1]).any<1.6)return false;
+    return !(buildingGrid[gridKey(Math.floor(p[0]/CELL),Math.floor(p[1]/CELL))]||[]).some(function(i){
+      return pip(p[0],p[1],buildingFlat[i])||nearestEdge(p[0],p[1],buildingFlat[i]).d<1.2;});
+  });
   var dummy=new THREE.Object3D(),col=new THREE.Color();
   /* 아래는 어둡고 위는 밝은 나무 (낮은 폴리곤 덩어리 합치기) */
   function shade(geo,lo,hi,y0,y1){
@@ -1455,7 +1528,8 @@ var lampHeadMat,glowMat,poolMat,pools;
     else if(u>0.68&&u<0.76)hex=GINKGO[i%2];
     else hex=KINDS[0].cols[i%6];
     var k=kind+','+Math.floor(p[0]/TREE_CELL)+','+Math.floor(p[1]/TREE_CELL);
-    (groups[k]=groups[k]||{kind:kind,list:[]}).list.push([p[0],p[1],hex,0.85+rng2()*0.75,0.9+rng2()*0.35,rng2()*6.283]);
+    var sc=0.85+rng2()*0.75;addTrunk(p[0],p[1],0.42*sc);
+    (groups[k]=groups[k]||{kind:kind,list:[]}).list.push([p[0],p[1],hex,sc,0.9+rng2()*0.35,rng2()*6.283]);
   });
   var trunkMat=mat(0x7a5a3d,1);
   /* HD 나무: 줄기와 가지 + 잎 뭉치 그림을 붙인 판 수십 장 */
@@ -3634,15 +3708,26 @@ function inputVector(){
 /* ============ 충돌 ============ */
 /* 건물 밑 통로: 통로 폭 안이면 통과, 안쪽 벽에 닿으면 통로 안으로 되돌림 */
 function tunnelPass(T,flat){
-  var best=null;
-  T.segs.forEach(function(g){var q=segDist(state.x,state.z,g);q.o=q.d-g.c;q.c=g.c;if(!best||q.o<best.o)best=q;});
-  if(best.o>2.5)return false;
-  var inside=pip(state.x,state.z,flat);
-  if(best.o>0){
-    if(!inside)return false;
-    state.x=best.x+(state.x-best.x)/best.d*best.c;state.z=best.z+(state.z-best.z)/best.d*best.c;
+  var x=state.x,z=state.z,inside=pip(x,z,flat),best=null;
+  T.segs.forEach(function(g){var q=segDist(x,z,g);q.o=q.d-g.c;q.c=g.c;if(!best||q.o<best.o)best=q;});
+  if(!inside)return best.o<=0;
+  best=null;
+  T.runs.forEach(function(q){for(var i=0;i<q.pts.length-1;i++){ /* 안에서는 늘이지 않은 실제 통로만 봄 */
+    var e=segDist(x,z,{ax:q.pts[i][0],az:q.pts[i][1],bx:q.pts[i+1][0],bz:q.pts[i+1][1]});e.c=T.segs[0].c;e.o=e.d-e.c;if(!best||e.o<best.o)best=e;}}); /* 입구 앞에서는 벽에 걸리지 않게 함 */
+  function hall(x,z){return T.runs.some(function(q){
+    for(var i=0;i<q.L.length-1;i++)if(pip(x,z,[q.L[i][0],q.L[i][1],q.L[i+1][0],q.L[i+1][1],q.R[i+1][0],q.R[i+1][1],q.R[i][0],q.R[i][1]]))return true;
+    return false;});}
+  if(!hall(x,z)){
+    if(best.o>3)return false;
+    /* 통로 벽을 넘었으면 통로 안으로 되돌림 */
+    if(best.d>0.01){var k=Math.min(best.d,best.c)/best.d;x=best.x+(x-best.x)*k;z=best.z+(z-best.z)*k;}
   }
-  if(inside)state.tunnel=T;
+  T.walls.forEach(function(w){ /* 안쪽 벽과 간격 유지 */
+    var q=segDist(x,z,{ax:w[0],az:w[1],bx:w[2],bz:w[3]});
+    if(q.d<0.8&&q.d>0.001){x=q.x+(x-q.x)/q.d*0.8;z=q.z+(z-q.z)/q.d*0.8;}
+  });
+  if(pip(x,z,flat)&&!hall(x,z)){x=best.x;z=best.z;} /* 그래도 벽 속이면 통로 가운데로 */
+  state.x=x;state.z=z;state.tunnel=T;
   return true;
 }
 /* 물 깊이 0~1: 다리·길 위와 섬은 0, 물가에서 안쪽으로 갈수록 깊어짐 */
@@ -3659,10 +3744,20 @@ function waterDepth(x,z,onPath){
   if(d<1)streamSegs.forEach(function(g){var q=segDist(x,z,g).d;if(q<STREAM_HW)d=Math.max(d,Math.min(0.6,(STREAM_HW-q)/4));});
   return Math.min(d,Math.max(0,(onPath-0.5)/3));
 }
+var safePos={x:1e9,z:1e9};
 function resolveCollisions(){
   var r=MODES[state.mode].radius;
   state.x=Math.max(-BOUND.x,Math.min(BOUND.x,state.x));
   state.z=Math.max(-BOUND.z,Math.min(BOUND.z,state.z));
+  /* 나무 줄기: 부딪히면 옆으로 미끄러지며 비켜 감 */
+  var body=state.mode==='bus'?2.2:0.75;
+  (trunkGrid[gridKey(Math.floor(state.x/TRUNK_CELL),Math.floor(state.z/TRUNK_CELL))]||[]).forEach(function(t){
+    var dx=state.x-t[0],dz=state.z-t[1],d=Math.hypot(dx,dz),m=t[2]+body;
+    if(d>=m)return;
+    if(d<0.01){dx=1;dz=0;d=1;}
+    var ux=dx/d,uz=dz/d,sd=ux*Math.cos(state.heading)-uz*Math.sin(state.heading)<0?-1:1,over=Math.min(0.3,m-d)*0.5;
+    state.x=t[0]+ux*m+Math.cos(state.heading)*sd*over;state.z=t[1]+uz*m-Math.sin(state.heading)*sd*over;
+  });
   if(roadClearance(state.x,state.z).any<0)r=Math.min(r,0.5); /* 건물에 바짝 붙은 길에서도 막히지 않게 */
   var ids=buildingGrid[gridKey(Math.floor(state.x/CELL),Math.floor(state.z/CELL))]||[];
   state.tunnel=null;
@@ -3678,6 +3773,11 @@ function resolveCollisions(){
     state.x=PINWHEEL.x+(state.x-PINWHEEL.x)/hd*18;
     state.z=PINWHEEL.z+(state.z-PINWHEEL.z)/hd*18;
   }
+  /* 마지막 확인: 건물 속이면 직전의 안전한 자리로 되돌림 */
+  var bad=!state.tunnel&&(buildingGrid[gridKey(Math.floor(state.x/CELL),Math.floor(state.z/CELL))]||[]).some(function(id){
+    return pip(state.x,state.z,buildingFlat[id]);});
+  if(!bad){safePos.x=state.x;safePos.z=state.z;}
+  else if(Math.hypot(state.x-safePos.x,state.z-safePos.z)<8){state.x=safePos.x;state.z=safePos.z;}
 }
 
 /* ============ 미니맵 (실제 전체 지도 사전 렌더) ============ */
