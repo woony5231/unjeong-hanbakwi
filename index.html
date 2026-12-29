@@ -1528,6 +1528,101 @@ function pushOutOfPolys(x,z,radius,grid,items,getFlat,key){
   return {x:x,z:z};
 }
 
+var STREAM_HW=5.4,streamSegs=[];
+MAPDATA.stream.forEach(function(s){
+  for(var i=0;i+3<s.length;i+=2)streamSegs.push({ax:s[i],az:s[i+1],bx:s[i+2],bz:s[i+3]});
+});
+
+/* ============ 바닥 굴곡: 잔디 둔덕과 보도 턱 ============
+   길, 건물, 물가는 높이 0 그대로 두고 잔디밭 안쪽만 완만하게 솟게 함 (실제 고도가 아님) */
+var HILL_S=5,HILL_W=1089,HILL_D=721,HILL_X=-2720,HILL_Z=-1800,hillH=new Float32Array(HILL_W*HILL_D);
+function groundY(x,z){
+  var u=(x-HILL_X)/HILL_S,v=(z-HILL_Z)/HILL_S,i=Math.floor(u),j=Math.floor(v);
+  if(i<0||j<0||i>=HILL_W-1||j>=HILL_D-1)return 0;
+  u-=i;v-=j;var k=j*HILL_W+i;
+  return (hillH[k]*(1-u)+hillH[k+1]*u)*(1-v)+(hillH[k+HILL_W]*(1-u)+hillH[k+HILL_W+1]*u)*v;
+}
+function groundNormal(x,z,out){return out.set(groundY(x-1,z)-groundY(x+1,z),2,groundY(x,z-1)-groundY(x,z+1)).normalize();}
+(function(){
+  var sn=new THREE.SimplexNoise({random:seededRand(31)}),b=new GeoBuilder(false),done=new Uint8Array(HILL_W*HILL_D),cells=[];
+  /* 평평해야 하는 곳: 바람개비언덕, 놀이구름, 역, 스탬프 자리 */
+  var FLAT=[[480,-40,48],[861,-460,42],[-1826,270,22],[1613,-693,26],[891,-451,16],[970,-70,14],[1055,34,14],[640,-210,12]];
+  var streamCell={};
+  streamSegs.forEach(function(q){
+    for(var a=Math.floor((Math.min(q.ax,q.bx)-30)/CELL);a<=Math.floor((Math.max(q.ax,q.bx)+30)/CELL);a++)
+      for(var c=Math.floor((Math.min(q.az,q.bz)-30)/CELL);c<=Math.floor((Math.max(q.az,q.bz)+30)/CELL);c++){var k=gridKey(a,c);(streamCell[k]=streamCell[k]||[]).push(q);}});
+  function ss(a,b,v){v=Math.max(0,Math.min(1,(v-a)/(b-a)));return v*v*(3-2*v);}
+  var cols=[0x8cc474,0x9fd08a,0xb5dd9a,0x6fae62].map(function(c){return new THREE.Color(c);}),kind=new Uint8Array(HILL_W*HILL_D);
+  MAPDATA.g.forEach(function(it,gi){
+    var bb=greenBBoxes[gi],f=it[1];
+    for(var j=Math.max(0,Math.ceil((bb[1]-HILL_Z)/HILL_S));j<HILL_D&&HILL_Z+j*HILL_S<=bb[3];j++)
+    for(var i=Math.max(0,Math.ceil((bb[0]-HILL_X)/HILL_S));i<HILL_W&&HILL_X+i*HILL_S<=bb[2];i++){
+      var k=j*HILL_W+i,x=HILL_X+i*HILL_S,z=HILL_Z+j*HILL_S;
+      if(done[k]||!pip(x,z,f))continue;
+      var d=Math.min(18,roadClearance(x,z).any-1.6);if(d<=0)continue;
+      d=Math.min(d,nearestEdge(x,z,f).d);if(d<=0.3)continue;
+      var key=gridKey(Math.floor(x/CELL),Math.floor(z/CELL)),bi=buildingGrid[key]||[],wi=waterGrid[key]||[],q;
+      for(q=0;q<bi.length&&d>0;q++){var o=buildingFlat[bi[q]];d=pip(x,z,o)?0:Math.min(d,nearestEdge(x,z,o).d-2.5);}
+      for(q=0;q<wi.length&&d>0;q++){var w=MAPDATA.w[wi[q]][1];d=pip(x,z,w)?0:Math.min(d,nearestEdge(x,z,w).d-4);}
+      var st=streamCell[key]||[];for(q=0;q<st.length&&d>0;q++)d=Math.min(d,segDist(x,z,st[q]).d-10);
+      FLAT.forEach(function(p){d=Math.min(d,Math.hypot(x-p[0],z-p[1])-p[2]);});
+      if(d<=0)continue;
+      done[k]=1;kind[k]=it[0];
+      hillH[k]=2.3*ss(0,16,d)*Math.max(0.12,0.55+0.75*sn.noise(x/46,z/46));
+    }
+  });
+  /* 경사 제한: 이웃 칸보다 STEP 넘게 높지 않게 앞뒤로 한 번씩 훑음 */
+  var STEP=0.85,k,N0=HILL_W*HILL_D;
+  for(k=HILL_W;k<N0;k++)if(hillH[k])hillH[k]=Math.min(hillH[k],hillH[k-1]+STEP,hillH[k-HILL_W]+STEP);
+  for(k=N0-HILL_W-1;k>=0;k--)if(hillH[k])hillH[k]=Math.min(hillH[k],hillH[k+1]+STEP,hillH[k+HILL_W]+STEP);
+  /* 잔디 면 만들기: 가장자리는 땅속으로 살짝 묻어 이음새를 감춤 */
+  var id=new Int32Array(HILL_W*HILL_D).fill(-1),n=new THREE.Vector3();
+  function vert(k){
+    if(id[k]>=0)return id[k];
+    var x=HILL_X+(k%HILL_W)*HILL_S,z=HILL_Z+Math.floor(k/HILL_W)*HILL_S,h=hillH[k];groundNormal(x,z,n);
+    return id[k]=b.vert(x,h>0.01?h:-0.35,z,n.x,n.y,n.z,cols[kind[k]]||cols[0]);
+  }
+  for(var j=0;j<HILL_D-1;j++)for(var i=0;i<HILL_W-1;i++){
+    k=j*HILL_W+i;var m=Math.max(hillH[k],hillH[k+1],hillH[k+HILL_W],hillH[k+HILL_W+1]);
+    if(m<0.03)continue;
+    /* 가장자리 꼭짓점도 옆 칸의 잔디 색을 씀 */
+    var kd=0;[k,k+1,k+HILL_W,k+HILL_W+1].forEach(function(q){if(hillH[q]>0)kd=kind[q];});
+    [k,k+1,k+HILL_W,k+HILL_W+1].forEach(function(q){if(!done[q])kind[q]=kd;});
+    b.quad(vert(k),vert(k+HILL_W),vert(k+HILL_W+1),vert(k+1));
+  }
+  function lay(m){m.receiveShadow=true;m.layers.set(1);} /* 물 반사에는 그리지 않아 가볍게 */
+  if(b.n)lay(b.build(groundMat(new THREE.MeshStandardMaterial({vertexColors:true,roughness:1}),0.75)));
+
+  /* 보도 턱(연석): 큰길 양옆의 낮은 돌. 다른 길과 만나는 곳은 끊어 둠 */
+  var cb=new GeoBuilder(false),top=new THREE.Color(0xc9c7c0),face=new THREE.Color(0x96948d),H=0.14,TW=0.24;
+  MAPDATA.r.forEach(function(r){
+    if(r[0]>1)return;
+    var hw=r[1]/2;
+    for(var i=2;i+3<r.length;i+=2){
+      var ax=r[i],az=r[i+1],dx=r[i+2]-ax,dz=r[i+3]-az,L=Math.hypot(dx,dz);if(L<0.5)continue;
+      dx/=L;dz/=L;var N=Math.max(1,Math.round(L/2.5));
+      [-1,1].forEach(function(sd){
+        var nx=dz*sd,nz=-dx*sd,from=-1;
+        function flush(t){
+          if(from<0)return;
+          var x0=ax+dx*from*L/N+nx*hw,z0=az+dz*from*L/N+nz*hw,x1=ax+dx*t*L/N+nx*hw,z1=az+dz*t*L/N+nz*hw,ox=nx*TW,oz=nz*TW;
+          cb.quad(cb.vert(x0,H,z0,0,1,0,top),cb.vert(x1,H,z1,0,1,0,top),cb.vert(x1+ox,H,z1+oz,0,1,0,top),cb.vert(x0+ox,H,z0+oz,0,1,0,top));
+          cb.quad(cb.vert(x0,H,z0,-nx,0,-nz,face),cb.vert(x1,H,z1,-nx,0,-nz,face),cb.vert(x1,0,z1,-nx,0,-nz,face),cb.vert(x0,0,z0,-nx,0,-nz,face));
+/* 보도 쪽 면은 거의 안 보여 생략 */
+          from=-1;
+        }
+        for(var t=0;t<N;t++){
+          var x=ax+dx*(t+0.5)*L/N+nx*(hw+0.12),z=az+dz*(t+0.5)*L/N+nz*(hw+0.12),S=segGrid[gridKey(Math.floor(x/CELL),Math.floor(z/CELL))]||[];
+          var cut=S.some(function(q){var c=segDist(x,z,q).d-q.hw;return c<(q.cls>1?0.9:-0.3);});
+          if(cut)flush(t);else if(from<0)from=t;
+        }
+        flush(N);
+      });
+    }
+  });
+  if(cb.n)lay(cb.build(new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.95,side:THREE.DoubleSide})));
+})();
+
 /* ============ 나무·가로등·정류장 (인스턴싱) ============ */
 var lampHeadMat,glowMat,poolMat,pools;
 /* 나무 줄기 충돌용 격자 */
@@ -1689,7 +1784,7 @@ function addTrunk(x,z,r){
     var trunks=new THREE.InstancedMesh(trunkGeo,trunkMat,n);
     var leaves=new THREE.InstancedMesh(KINDS[gr.kind].geo,leafMats[gr.kind],n);
     gr.list.forEach(function(t,i){
-      dummy.position.set(t[0],0,t[1]);dummy.scale.set(t[3],t[3]*t[4],t[3]);
+      dummy.position.set(t[0],groundY(t[0],t[1])-0.05,t[1]);dummy.scale.set(t[3],t[3]*t[4],t[3]);
       dummy.rotation.y=t[5];dummy.updateMatrix();
       trunks.setMatrixAt(i,dummy.matrix);leaves.setMatrixAt(i,dummy.matrix);
       leaves.setColorAt(i,col.setHex(t[2]));
@@ -1700,10 +1795,10 @@ function addTrunk(x,z,r){
       bl=new THREE.InstancedMesh(blobGeo,blobMat,n);
     gr.list.forEach(function(t,i){
       var sc=t[3]*1.22;
-      dummy.position.set(t[0],0,t[1]);dummy.scale.set(sc,sc*t[4],sc);dummy.rotation.y=t[5];dummy.updateMatrix();
+      dummy.position.set(t[0],groundY(t[0],t[1])-0.05,t[1]);dummy.scale.set(sc,sc*t[4],sc);dummy.rotation.y=t[5];dummy.updateMatrix();
       wood.setMatrixAt(i,dummy.matrix);lf.setMatrixAt(i,dummy.matrix);
       lf.setColorAt(i,col.setHex(t[2]).lerp(new THREE.Color(0x7f9a55),t[2]===0xffb7cf||t[2]===0xffc9da?0.05:0.3));
-      dummy.position.y=0.19;dummy.scale.set(sc,1,sc);dummy.updateMatrix();bl.setMatrixAt(i,dummy.matrix);
+      dummy.position.y=0.19+groundY(t[0],t[1]);dummy.scale.set(sc,1,sc);dummy.updateMatrix();bl.setMatrixAt(i,dummy.matrix);
     });
     wood.castShadow=lf.castShadow=true;wood.receiveShadow=lf.receiveShadow=true;
     [wood,lf,bl].forEach(function(m){m.visible=false;scene.add(m);});
@@ -1768,7 +1863,7 @@ function addTrunk(x,z,r){
   var sSigns=new THREE.InstancedMesh(sSignGeo,
     new THREE.MeshStandardMaterial({color:0x1f6fb8,roughness:0.55,emissive:0x1f6fb8,emissiveIntensity:0.25}),stops.length);
   stops.forEach(function(s,i){
-    dummy.position.set(s[0],0,s[1]);dummy.scale.set(0.58,0.58,0.58);
+    dummy.position.set(s[0],groundY(s[0],s[1]),s[1]);dummy.scale.set(0.58,0.58,0.58);
     dummy.rotation.y=(i*0.7)%Math.PI;
     dummy.updateMatrix();
     sPoles.setMatrixAt(i,dummy.matrix);
@@ -1786,10 +1881,6 @@ function inWaterAt(x,z,margin){
   }
   return streamSegs.some(function(s){return segDist(x,z,s).d<6.4+margin;});
 }
-var STREAM_HW=5.4,streamSegs=[];
-MAPDATA.stream.forEach(function(s){
-  for(var i=0;i+3<s.length;i+=2)streamSegs.push({ax:s[i],az:s[i+1],bx:s[i+2],bz:s[i+3]});
-});
 function bladeGeo(n,spread,hMin,hMax,w,lowHex,highHex,tipHex){
   var b=new GeoBuilder(false),lo=new THREE.Color(lowHex),hi=new THREE.Color(highHex),tp=tipHex!=null?new THREE.Color(tipHex):null;
   for(var i=0;i<n;i++){
@@ -1821,6 +1912,7 @@ var grassGeoLow=grass.geometry,grassGeoHd=bladeGeo(100,2.7,0.12,0.4,0.026,0x3d6b
 var updateGrass=(function(){
   var keys=new Array(GRASS_N*GRASS_N),queue=[],lastX=null,lastZ=null;
   var d=new THREE.Object3D(),zero=new THREE.Matrix4().makeScale(0,0,0),c=new THREE.Color();
+  var UP=new THREE.Vector3(0,1,0),nrm=new THREE.Vector3(),tilt=new THREE.Quaternion();
   var FL=[0xffffff,0xffe07a,0xffb3d1,0xd2b8ff];
   [grass,flowers].forEach(function(m){
     m.frustumCulled=false;m.receiveShadow=true;
@@ -1838,7 +1930,7 @@ var updateGrass=(function(){
     }
     if(!ok){grass.setMatrixAt(i,zero);flowers.setMatrixAt(i,zero);return;}
     var s=0.75+hash(gx,gz,4)*0.6;
-    d.position.set(x,0.06,z);d.rotation.y=hash(gx,gz,5)*6.283;d.scale.setScalar(s);d.updateMatrix();
+    d.position.set(x,0.03+groundY(x,z),z);tilt.setFromUnitVectors(UP,groundNormal(x,z,nrm));d.quaternion.setFromAxisAngle(UP,hash(gx,gz,5)*6.283).premultiply(tilt);d.scale.setScalar(s);d.updateMatrix();
     grass.setMatrixAt(i,d.matrix);
     var v=0.86+hash(gx,gz,6)*0.3;grass.setColorAt(i,c.setRGB(v,v,v*0.95));
     if(hash(Math.floor(gx/4),Math.floor(gz/4),7)<0.3&&hash(gx,gz,8)<0.65){
@@ -2113,7 +2205,7 @@ var pinwheel,smallPinwheels=[];
     box(11.4,0.04,5,0x15181b,0,0.32,-1.2,g);
     [-4.4,-1.6,1.6,4.4].forEach(function(px){box(0.28,1.0,5.2,0x6b7378,px,0.82,-1.2,g);box(0.34,0.1,5.4,0x1a1d20,px,1.36,-1.2,g);});
     [-3,3].forEach(function(px){box(2.4,0.1,4.6,0x8d9296,px,0.4,-1.2,g);});
-    g.wall(-6,1.6,6,1.6);
+    g.wall(-6,1.6,6,1.6);g.wall(-6.3,-4,6.3,-4);
     g.put(drawn(7,0.8,1024,117,function(c,W,H){c.fillStyle='#17191c';c.fillRect(0,0,W,H);c.fillStyle='#fff';c.textBaseline='middle';c.font='900 70'+F;c.fillText('운정중앙',60,H*0.54);
       c.font='600 30'+F;c.fillText('Unjeong Jungang',400,H*0.54);c.fillStyle='#ffd21f';c.fillRect(W-130,18,80,H-36);c.fillStyle='#17191c';c.font='900 66'+F;c.fillText('2',W-108,H*0.55);}),0,3.35,2.6);
     /* 역명 기둥 */
@@ -2755,7 +2847,7 @@ function spawnStatic(x,z,heading,o){
     type:o.type||'stand',name:o.name,line:o.line,scale:o.scale,
     guide:o.guide,phone:o.phone,x:pos.x,z:pos.z,heading:heading
   });
-  n.g.position.set(pos.x,0,pos.z);
+  n.g.position.set(pos.x,groundY(pos.x,pos.z),pos.z);
   n.g.rotation.y=heading;
   return n;
 }
@@ -3129,7 +3221,7 @@ function updateNPCs(dt){
       }
       n.laneCur+=(laneTarget-n.laneCur)*Math.min(1,dt*3.5);
       n.x=p.x+rx*n.laneCur;n.z=p.z+rz*n.laneCur;
-      n.g.position.set(n.x,0,n.z);
+      n.g.position.set(n.x,groundY(n.x,n.z),n.z);
       dist=Math.hypot(n.x-state.x,n.z-state.z);
       n.dist=dist;
       visible=dist<225;
@@ -3184,7 +3276,7 @@ function updateBubbles(){
   for(var k=0;k<2;k++){
     var el=bubbleEls[k],n2=cand[k];
     if(!n2){el.style.opacity='0';bubbleShown[k]=null;continue;}
-    _bv.set(n2.g.position.x,3.05*n2.scale+0.25,n2.g.position.z).project(camera);
+    _bv.set(n2.g.position.x,n2.g.position.y+3.05*n2.scale+0.25,n2.g.position.z).project(camera);
     if(_bv.z>1||_bv.x<-1.05||_bv.x>1.05||_bv.y<-1.05||_bv.y>1.05){
       el.style.opacity='0';continue;
     }
@@ -4386,7 +4478,7 @@ function updateDust(dt,rate,grassy){
     dustAcc-=1;
     var i=dustNext;dustNext=(dustNext+1)%DUST_N;
     var bx=Math.sin(state.heading),bz=Math.cos(state.heading),back=state.mode==='bus'?3:0.9;
-    dustPos[i*3]=state.x-bx*back+(Math.random()-0.5)*1.4;dustPos[i*3+1]=0.4;
+    dustPos[i*3]=state.x-bx*back+(Math.random()-0.5)*1.4;dustPos[i*3+1]=0.4+groundCur;
     dustPos[i*3+2]=state.z-bz*back+(Math.random()-0.5)*1.4;
     dustP[i]={life:0.8,vx:-bx*2+(Math.random()-0.5)*3,vy:1.2+Math.random()*1.8,vz:-bz*2+(Math.random()-0.5)*3};
     var night=0.85-0.55*timeCur.dark;
@@ -4765,7 +4857,7 @@ ROUTES.forEach(function(R){
   ROUTES.forEach(function(R){R.stops.forEach(function(q){
     var p=R.at(q.d),rx=-Math.cos(p.ang),rz=Math.sin(p.ang),x=p.x+rx*12,z=p.z+rz*12,k=Math.round(x/12)+','+Math.round(z/12);
     if(seen[k])return;seen[k]=1;
-    var g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=p.ang;scene.add(g);
+    var g=new THREE.Group();g.position.set(x,groundY(x,z),z);g.rotation.y=p.ang;scene.add(g);
     g.scale.setScalar(0.52);cyl(0.13,0.13,6.2,0x4a5560,0,3.1,0,g,8);
     [0.17,-0.17].forEach(function(o){var s=textSign(4.2,1.9,'#17806c','#ffffff',q.name,'자율주행버스');s.material.side=THREE.FrontSide;
       s.position.set(0,5.6,o);if(o<0)s.rotation.y=Math.PI;g.add(s);});
@@ -4989,7 +5081,7 @@ $('rideOff').addEventListener('click',function(){
 
 /* ============ 메인 루프 ============ */
 var lastFrame=performance.now(),camT=1,camFov=55,_sr=new THREE.Vector3(),_su=new THREE.Vector3(),_sd=new THREE.Vector3(),_sp=new THREE.Vector3();
-var camPos=new THREE.Vector3(state.x,16,state.z+34);
+var camPos=new THREE.Vector3(state.x,16,state.z+34),groundCur=0;
 var hudTimer=0,mmTimer=0,elapsed=0;
 function angleLerp(a,b,t){
   var d=Math.atan2(Math.sin(b-a),Math.cos(b-a));
@@ -5055,7 +5147,12 @@ function animate(){
     if(dt>0)state.accel+=((state.speed-speed0)/dt-state.accel)*Math.min(1,dt*7);
     /* 물에 들어가면 허리까지 잠김 */
     state.sink+=(wade-state.sink)*Math.min(1,dt*4);
-    player.position.set(state.x,-state.sink*(state.mode==='bus'?0.65:1.15)+state.sink*Math.sin(elapsed*1.9)*0.05,state.z);
+    /* 땅 높이를 따라가고 오르막에서는 몸체가 기욺 */
+    var gy=ride?0:groundY(state.x,state.z),sh=Math.sin(state.heading),ch0=Math.cos(state.heading),ax0=state.mode==='bus'?2.4:0.7;
+    groundCur+=(gy-groundCur)*Math.min(1,dt*14);
+    player.rotation.order='YXZ';
+    player.rotation.x=ride?0:-Math.atan2(groundY(state.x+sh*ax0,state.z+ch0*ax0)-groundY(state.x-sh*ax0,state.z-ch0*ax0),ax0*2);
+    player.position.set(state.x,groundCur-state.sink*(state.mode==='bus'?0.65:1.15)+state.sink*Math.sin(elapsed*1.9)*0.05,state.z);
     updateSplash(dt,wade);
     player.rotation.y=state.heading;
     var sr=Math.min(1,state.speed/mode.max);
@@ -5190,6 +5287,7 @@ function animate(){
       if(clear<1)camT=Math.min(camT,Math.max(0.12,clear*0.97)); /* 벽을 넘기 전에 멈춤 */
       camera.position.set(state.x+(camPos.x-state.x)*camT,2.2+(camPos.y-2.2)*camT,state.z+(camPos.z-state.z)*camT);
       camera.lookAt(state.x+Math.sin(state.heading)*4*camT,state.mode==='bus'?3.2:2.5,state.z+Math.cos(state.heading)*4*camT);
+      camera.position.y+=Math.max(groundCur,groundY(camera.position.x,camera.position.z)*0.9);
       camera.rotateZ(state.lean*0.06);
       var fov=55+Math.pow(sr,2)*9;
       camFov+=(fov-camFov)*Math.min(1,dt*2.5);
