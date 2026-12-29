@@ -36,3 +36,10 @@
 https://www.openstreetmap.org/copyright
 
 건물 높이는 층수 정보를 바탕으로 추정한 값이라 실제와 다를 수 있습니다.
+
+## HD 그래픽과 모델
+
+- 오른쪽 위 **HD** 버튼으로 물 반사, 하늘, 빛 번짐, 잎이 있는 나무를 켜고 끕니다. 느린 기기에서는 자동으로 단계를 낮춥니다.
+- 사람 모델은 [MakeHuman](https://github.com/makehumancommunity/makehuman)의 CC0(자유 이용) 인체 데이터를 게임용으로 가볍게 변환한 것입니다. 옷, 머리카락, 신발은 이 프로젝트에서 만들었습니다.
+- 자동차, 버스, 나무, 산은 코드로 직접 만든 모양입니다.
+- 사람 데이터를 다시 만들 때는 `tools/build_humans.py`를 사용합니다.
