@@ -43,3 +43,4 @@ https://www.openstreetmap.org/copyright
 - 사람 모델은 [MakeHuman](https://github.com/makehumancommunity/makehuman)의 CC0(자유 이용) 인체 데이터를 게임용으로 가볍게 변환한 것입니다. 옷, 머리카락, 신발은 이 프로젝트에서 만들었습니다.
 - 자동차, 버스, 나무, 산은 코드로 직접 만든 모양입니다.
 - 사람 데이터를 다시 만들 때는 `tools/build_humans.py`를 사용합니다.
+- 하늘분수는 소개 자료에 맞춰 약 50m로 솟습니다. 파주놀이구름의 외관은 자료를 찾지 못해 이름에 맞춘 상상 디자인입니다.

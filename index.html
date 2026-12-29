@@ -1548,68 +1548,167 @@ var stars=(function(){
 var FOUNTAIN={x:821,z:-62}; /* 실제 음악분수 위치 (호수 안) */
 var fountainLight=new THREE.PointLight(0xffc98a,0,300,1.4);
 fountainLight.position.set(FOUNTAIN.x,16,FOUNTAIN.z);scene.add(fountainLight);
-cyl(7,8.5,1.6,0xcfd8dc,FOUNTAIN.x,0.8,FOUNTAIN.z,scene,26);
-var F_COUNT=520,fPos=new Float32Array(F_COUNT*3),fVel=[];
+var nightMats=[]; /* 밤에 켜지는 재질: {m,k} */
+var JETS=18,JET_R=21;
+(function(){ /* 물 위에 뜬 분수대: 고리 배관과 노즐 */
+  var g=new THREE.Group();g.position.set(FOUNTAIN.x,0,FOUNTAIN.z);scene.add(g);
+  var steel=new THREE.MeshStandardMaterial({color:0x59646c,roughness:0.35,metalness:0.8}),parts=[];
+  function put(q,x,y,z){q.translate(x,y,z);parts.push(q.index?q.toNonIndexed():q);}
+  [JET_R,8].forEach(function(r){var t=new THREE.TorusGeometry(r,0.32,8,64);t.rotateX(Math.PI/2);put(t,0,0.42,0);});
+  for(var i=0;i<JETS;i++){var a=i/JETS*Math.PI*2;put(new THREE.CylinderGeometry(0.16,0.34,1,8),Math.cos(a)*JET_R,0.75,Math.sin(a)*JET_R);}
+  for(i=0;i<4;i++){var b=new THREE.CylinderGeometry(0.2,0.2,JET_R*2,6);b.rotateZ(Math.PI/2);b.rotateY(i*Math.PI/4);put(b,0,0.36,0);}
+  put(new THREE.CylinderGeometry(1.1,2.4,1.5,20),0,0.7,0);
+  g.add(new THREE.Mesh(THREE.BufferGeometryUtils.mergeGeometries(parts),steel));
+})();
+/* 물기둥: 위로 흐르는 무늬로 물줄기를 표현하고, 주변 물방울은 입자로 그림 */
+var jetU={uTime:uTime,uNoise:{value:noiseTex},uCol:{value:new THREE.Color(0xffffff)},uH:{value:1}};
+var jetMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:jetU,
+  vertexShader:'varying vec2 vU;varying float vF;uniform float uH;void main(){vU=uv;vec3 p=position;p.y*=uH;vec4 m=modelViewMatrix*vec4(p,1.0);vec3 n=normalize(normalMatrix*normal);vF=abs(dot(n,normalize(-m.xyz)));gl_Position=projectionMatrix*m;}',
+  fragmentShader:'varying vec2 vU;varying float vF;uniform float uTime;uniform sampler2D uNoise;uniform vec3 uCol;void main(){'+
+    'float a=texture2D(uNoise,vec2(vU.x*2.0,vU.y*1.3-uTime*0.75)).r,b=texture2D(uNoise,vec2(vU.x*4.0+0.3,vU.y*3.1-uTime*1.15)).r;'+
+    'float d=smoothstep(0.30+vU.y*0.26,0.78,a*0.6+b*0.4+0.12);'+
+    'float o=d*pow(vF,1.4)*(1.0-smoothstep(0.55,1.0,vU.y))*0.85;'+
+    'gl_FragColor=vec4(uCol*(0.8+0.45*d),o);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'});
+[[0.55,1.5,50],[1.1,3.6,44]].forEach(function(q){
+  var c=new THREE.CylinderGeometry(q[1],q[0],q[2],20,14,true);c.translate(0,q[2]/2+1,0);
+  var m=new THREE.Mesh(c,jetMat);m.position.set(FOUNTAIN.x,0,FOUNTAIN.z);m.frustumCulled=false;m.renderOrder=3;scene.add(m);
+});
+var foamMat=new THREE.MeshBasicMaterial({map:softTex,color:0xffffff,transparent:true,opacity:0.34,depthWrite:false});
+[[0,0,17]].concat(Array.from({length:JETS},function(_,i){var a=i/JETS*Math.PI*2;return [Math.cos(a)*13,Math.sin(a)*13,6];})).forEach(function(q){
+  var m=new THREE.Mesh(new THREE.PlaneGeometry(q[2],q[2]),foamMat);m.rotation.x=-Math.PI/2;m.position.set(FOUNTAIN.x+q[0],0.2,FOUNTAIN.z+q[1]);scene.add(m);});
+var F_COUNT=1500,fPos=new Float32Array(F_COUNT*3),fVel=[],fTime=0;
 for(var fi=0;fi<F_COUNT;fi++){fVel.push({x:0,y:0,z:0});fPos[fi*3+1]=-10;}
 var fGeo=new THREE.BufferGeometry();
 fGeo.setAttribute('position',new THREE.BufferAttribute(fPos,3));
-var fountainMat=new THREE.PointsMaterial({color:0xffe3c2,size:2.3,map:softTex,
-  transparent:true,opacity:0.92,depthWrite:false});
+var fountainMat=new THREE.PointsMaterial({color:0xffe3c2,size:1.25,map:softTex,
+  transparent:true,opacity:0.7,depthWrite:false});
 var fountainPts=new THREE.Points(fGeo,fountainMat);
 fountainPts.position.set(FOUNTAIN.x,0,FOUNTAIN.z);
 fountainPts.frustumCulled=false;scene.add(fountainPts);
 function resetDrop(i,randomAge){
-  var a=Math.random()*Math.PI*2,sp=Math.random()*3.2;
-  fVel[i].x=Math.cos(a)*sp;fVel[i].z=Math.sin(a)*sp;
-  fVel[i].y=25+Math.random()*10;
-  fPos[i*3]=0;fPos[i*3+1]=1.8;fPos[i*3+2]=0;
-  if(randomAge){var t=Math.random()*2.6;
-    fPos[i*3]+=fVel[i].x*t;fPos[i*3+2]+=fVel[i].z*t;
-    fPos[i*3+1]+=fVel[i].y*t-9.5*t*t;
-    if(fPos[i*3+1]<0.5)fPos[i*3+1]=0.5;}
+  var a=Math.random()*Math.PI*2,o=fVel[i];
+  if(i%5<2){ /* 가운데 큰 물줄기: 50m */
+    var sp=Math.random()*2.1;
+    o.x=Math.cos(a)*sp+1.1;o.z=Math.sin(a)*sp;o.y=43.2*(0.62+0.38*Math.sqrt(Math.random()));
+    fPos[i*3]=0;fPos[i*3+1]=1.8;fPos[i*3+2]=0;
+  }else{ /* 둘레 물줄기: 박자에 맞춰 높낮이가 바뀌는 음악분수 */
+    var j=i%JETS,ja=j/JETS*Math.PI*2,beat=0.62+0.38*Math.sin(fTime*1.7+(Math.floor(fTime/9)%2?j*0.7:(j%2)*Math.PI));
+    var v=11+9.5*beat,inn=JET_R*0.42/(2*v/19);
+    fPos[i*3]=Math.cos(ja)*JET_R;fPos[i*3+1]=1.3;fPos[i*3+2]=Math.sin(ja)*JET_R;
+    o.x=-Math.cos(ja)*inn+(Math.random()-0.5)*0.9;o.z=-Math.sin(ja)*inn+(Math.random()-0.5)*0.9;o.y=v*(0.94+Math.random()*0.08);
+  }
+  if(randomAge){var t=Math.random()*2*o.y/19;
+    fPos[i*3]+=o.x*t;fPos[i*3+2]+=o.z*t;o.y-=19*t;
+    fPos[i*3+1]=Math.max(0.5,fPos[i*3+1]+(o.y+19*t)*t-9.5*t*t);}
 }
 for(var fj=0;fj<F_COUNT;fj++)resetDrop(fj,true);
 
+var _fc=new THREE.Color();
 var PINWHEEL={x:480,z:-40}; /* 바람개비언덕 (호수 서쪽 잔디 언덕, 근사 위치) */
 var pinwheel,smallPinwheels=[];
 (function(){
-  var hill=sph(36,0x7fbc66,PINWHEEL.x,-29,PINWHEEL.z);
-  hill.receiveShadow=true;
-  cyl(0.55,0.8,17,0xf3ede0,PINWHEEL.x,13,PINWHEEL.z);
-  pinwheel=new THREE.Group();
-  pinwheel.position.set(PINWHEEL.x,21.5,PINWHEEL.z);
-  pinwheel.rotation.y=Math.PI/2;scene.add(pinwheel);
-  var cols=[0xff5d5d,0xffa53d,0xffd93d,0x6fce62,0x3db8e8,0x7a6ff0,0xf06fc0,0x2ee6c8];
-  for(var i=0;i<8;i++){
-    var holder=new THREE.Group();holder.rotation.z=i/8*Math.PI*2;
-    var blade=box(3.2,11,0.4,cols[i],1.5,6.8,0,holder);
-    blade.rotation.y=0.5;
-    pinwheel.add(holder);
+  var HR=19,HH=6.2;
+  function hillY(d){var t=Math.min(1,d/HR);return HH*Math.pow(Math.cos(t*Math.PI/2),1.5);}
+  var pg=new THREE.CircleGeometry(HR+0.6,72),seg=24,pos=[],ix=[];
+  for(var r=0;r<=seg;r++)for(var q=0;q<48;q++){
+    var d=r/seg*(HR+0.5),an=q/48*Math.PI*2;
+    pos.push(Math.cos(an)*d,hillY(d)+(d<HR?0.16:-0.1),Math.sin(an)*d);
+    if(r<seg){var k=r*48+q,k2=r*48+(q+1)%48;ix.push(k,k2,k+48,k2,k2+48,k+48);}
   }
-  sph(1.9,0xffffff,0,0,0.5,pinwheel);
-  for(var k=0;k<10;k++){
-    var px=PINWHEEL.x-30+rng()*60,pz=PINWHEEL.z-26+rng()*52;
-    cyl(0.09,0.09,3.2,0xffffff,px,2.6,pz);
-    var pw=new THREE.Group();pw.position.set(px,4.5,pz);pw.rotation.y=rng()*3;scene.add(pw);
-    for(var b2=0;b2<4;b2++){
-      var hd=new THREE.Group();hd.rotation.z=b2*Math.PI/2;
-      box(0.7,1.5,0.1,cols[(k+b2)%8],0,0.8,0,hd);
-      pw.add(hd);
-    }
-    pw.userData.spin=1.6+k*0.23;smallPinwheels.push(pw);
+  pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));pg.setIndex(ix);pg.computeVertexNormals();
+  var hill=new THREE.Mesh(pg,groundMat(new THREE.MeshStandardMaterial({color:0x8cc76b,roughness:1}),0.28));
+  hill.position.set(PINWHEEL.x,0,PINWHEEL.z);hill.receiveShadow=true;scene.add(hill);
+  /* 종이 바람개비 날개: 모서리를 가운데로 말아 접은 네 장 */
+  function vane(R,cols){
+    var p=[],c=[],col=new THREE.Color(),N=9;
+    cols.forEach(function(hex,b){
+      var a0=b*Math.PI/2;
+      function pt(i,j){
+        var t=i/N,u=j/N,rr=R*t,a=a0+u*1.28*(0.35+0.65*t),z=Math.sin(u*Math.PI*0.82)*R*0.26*t,w=rr*(1-0.34*u*u);
+        return [Math.cos(a)*w,Math.sin(a)*w,z+0.02*R];
+      }
+      for(var i=0;i<N;i++)for(var j=0;j<N;j++){
+        var A=pt(i,j),B=pt(i+1,j),C=pt(i,j+1),D=pt(i+1,j+1);
+        col.setHex(hex).multiplyScalar(0.72+0.28*(j/N));
+        [A,B,C,B,D,C].forEach(function(v){p.push(v[0],v[1],v[2]);c.push(col.r,col.g,col.b);});
+      }
+    });
+    var g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));
+    g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));
+    g=THREE.BufferGeometryUtils.mergeVertices(g,0.0001);g.computeVertexNormals();return g;
   }
+  var vm=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.42,side:THREE.DoubleSide});
+  var steel=mat(0xe9ecec,0.35,0.3),dark=mat(0x4a545c,0.4,0.6);
+  function mast(x,z,h,r){
+    var y=hillY(Math.hypot(x-PINWHEEL.x,z-PINWHEEL.z));
+    var m=cyl(r*0.55,r,h,steel,x,y+h/2,z);m.castShadow=true;return y+h;
+  }
+  var SETS=[[0xd9443f,0xf0b23a,0x3f9a5c,0x2f78b8],[0xe06a9a,0xf4f1ea,0xe06a9a,0xf4f1ea],[0x2f78b8,0xf4f1ea,0x2f78b8,0xf4f1ea],[0xf0b23a,0xe07a34,0xf0b23a,0xe07a34],[0x3f9a5c,0xcfe07a,0x3f9a5c,0xcfe07a]];
+  var geos=SETS.map(function(c){return vane(1,c);});
+  function spinner(x,y,z,R,g,ang){
+    var o=new THREE.Group();o.position.set(x,y,z);o.rotation.y=ang;scene.add(o);
+    var m=new THREE.Mesh(g,vm);m.scale.setScalar(R);m.castShadow=true;o.add(m);
+    var hub=new THREE.Mesh(new THREE.SphereGeometry(R*0.075,14,10),dark);hub.scale.z=1.5;hub.position.z=R*0.1;o.add(hub);
+    return o;
+  }
+  /* 가운데 대형 바람개비 */
+  var top=mast(PINWHEEL.x,PINWHEEL.z,17,0.62);
+  cyl(1.7,2,0.5,0xb9b4a8,PINWHEEL.x,HH+0.3,PINWHEEL.z);
+  pinwheel=spinner(PINWHEEL.x+1.1,top-0.5,PINWHEEL.z,8.2,vane(1,[0xd9443f,0xf0b23a,0x3f9a5c,0x2f78b8]),Math.PI/2);
+  /* 언덕을 두르는 작은 바람개비 */
+  for(var k=0;k<22;k++){
+    var a=k*2.39996,dd=5.5+Math.sqrt(k/22)*12.5,px=PINWHEEL.x+Math.cos(a)*dd,pz=PINWHEEL.z+Math.sin(a)*dd,h=2.6+(k*37%10)*0.16;
+    var ty=mast(px,pz,h,0.09);
+    var pw=spinner(px+0.16,ty-0.1,pz,1.15+(k%3)*0.16,geos[k%5],Math.PI/2+((k*53)%10-5)*0.05);
+    pw.userData.spin=1.6+k*0.13;smallPinwheels.push(pw);
+  }
+  /* 언덕의 꽃 */
+  var fg=new THREE.IcosahedronGeometry(0.17,0),fm=new THREE.InstancedMesh(fg,new THREE.MeshStandardMaterial({roughness:0.8}),520),
+    M4=new THREE.Matrix4(),fc=new THREE.Color(),FC=[0xe2677f,0xf0c24a,0xf3eee2,0xb277c9];
+  for(k=0;k<520;k++){
+    var fa=rng2()*6.283,band=Math.floor(rng2()*3),fd=6.5+band*4+rng2()*1.7;
+    M4.makeScale(1,0.7,1);M4.setPosition(PINWHEEL.x+Math.cos(fa)*fd,hillY(fd)+0.42,PINWHEEL.z+Math.sin(fa)*fd);
+    fm.setMatrixAt(k,M4);fm.setColorAt(k,fc.setHex(FC[(band+Math.floor(fa*1.6))%4]));
+  }
+  scene.add(fm);
 })();
 
-/* 파주놀이구름 구름 돔 (실제 건물 위) */
+/* 파주놀이구름 (위치는 실제, 모양은 이름에 맞춘 상상 디자인): 막 구조 구름 지붕 */
 (function(){
-  var g=new THREE.Group();g.position.set(857,0,-458);scene.add(g);
-  var domeCols=[0xffffff,0xffd9e2,0xcdeffd,0xfff3c4];
-  [[0,17,0,19],[-15,14,5,11],[15,14,4,12],[0,13,-14,10],[6,22,-3,10]].forEach(function(s,i){
-    var d=sph(s[3],domeCols[i%4],s[0],s[1],s[2],g);
-    d.scale.y=0.68;d.castShadow=true;
-  });
-  var sgn=textSign(30,6,'#ff8a3d','#ffffff','파주놀이구름','어린이 체험관');
-  sgn.position.set(0,12,20);g.add(sgn);
+  var g=new THREE.Group();g.position.set(861,0,-460);scene.add(g);
+  /* [건물 긴 방향, 높이, 짧은 방향, 반지름] */
+  var B=[[0,16,0,17],[-20,15,1,14],[20,15,-1,14],[-37,14,0,11],[37,14,0,11],[4,26,-1,11],[-13,22,2,11],[17,22,-2,10],[-28,19,-2,8],[-5,15,-9,11],[9,15,8,11]]
+    .map(function(b){return [b[0]*0.65+b[2]*0.76,b[1],-b[0]*0.76+b[2]*0.65,b[3]];});
+  function field(x,y,z){ /* 공들을 부드럽게 이어 붙인 거리 */
+    var s=0;for(var i=0;i<B.length;i++){var b=B[i],dy=(y-b[1])*1.12;s+=Math.exp(-(Math.sqrt((x-b[0])*(x-b[0])+dy*dy+(z-b[2])*(z-b[2]))-b[3])*0.62);}
+    return -Math.log(s)/0.62;
+  }
+  var U=128,V=52,pos=[],uv=[],ix=[],c0=[0,15,0],yaw=Math.atan2(0.76,0.65);
+  for(var j=0;j<=V;j++)for(var i=0;i<=U;i++){
+    var th=i/U*Math.PI*2,ph=j/V*Math.PI*0.60,dx=Math.sin(ph)*Math.cos(th)*2.2,dy=Math.cos(ph),dz=Math.sin(ph)*Math.sin(th);
+    var X=dx*Math.cos(yaw)+dz*Math.sin(yaw),Z=-dx*Math.sin(yaw)+dz*Math.cos(yaw),L=Math.hypot(X,dy,Z);X/=L;dy/=L;Z/=L;
+    var t=60;for(var k=0;k<60;k++){var f=field(X*t,c0[1]+dy*t,Z*t);if(f<0.03)break;t-=f*0.8;if(t<2)break;}
+    pos.push(X*t,Math.max(12.2,c0[1]+dy*t),Z*t);uv.push(i/U*26,j/V*11);
+    if(i<U&&j<V){var q=j*(U+1)+i;ix.push(q,q+1,q+U+1,q+1,q+U+2,q+U+1);}
+  }
+  var cg=new THREE.BufferGeometry();cg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  cg.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));cg.setIndex(ix);cg.computeVertexNormals();
+  var seam=canvasTex(128,128,function(x){x.fillStyle='#ffffff';x.fillRect(0,0,128,128);
+    x.strokeStyle='rgba(120,140,158,.55)';x.lineWidth=2.5;x.strokeRect(0,0,128,128);
+    x.strokeStyle='rgba(150,166,180,.35)';x.lineWidth=1.5;x.beginPath();x.moveTo(0,0);x.lineTo(128,128);x.moveTo(128,0);x.lineTo(0,128);x.stroke();});
+  seam.wrapS=seam.wrapT=THREE.RepeatWrapping;seam.anisotropy=4;
+  var cm=new THREE.MeshStandardMaterial({color:0xf3f5f7,map:seam,roughness:0.38,emissive:0xbfd8ff,emissiveIntensity:0,side:THREE.DoubleSide});
+  nightMats.push({m:cm,k:0.32});
+  var cl=new THREE.Mesh(cg,cm);cl.castShadow=cl.receiveShadow=true;g.add(cl);
+  /* 입구: 둥근 유리 현관과 무지개 띠 */
+  var ent=new THREE.Group();ent.position.set(884-861-0.5,0,-458.5+460-0.5);ent.rotation.y=Math.atan2(0.713,0.701);g.add(ent);
+  [0xd9534f,0xe8913a,0xefc94c,0x5aa86a,0x3f86c4,0x7a5fb0].forEach(function(c,i){
+    var a=new THREE.Mesh(new THREE.TorusGeometry(8.6-i*0.62,0.33,10,40,Math.PI),mat(c,0.45));a.position.z=1.2;a.castShadow=true;ent.add(a);});
+  var gl=new THREE.MeshStandardMaterial({color:0x223643,roughness:0.06,metalness:0.55,emissive:0xffd59a,emissiveIntensity:0});nightMats.push({m:gl,k:0.55});
+  var door=new THREE.Mesh(new THREE.CircleGeometry(5.3,32,0,Math.PI),gl);door.position.z=1.1;ent.add(door);
+  [-3.4,-1.15,1.15,3.4].forEach(function(x){box(0.14,Math.sqrt(28-x*x),0.14,0xe8ecee,x,Math.sqrt(28-x*x)/2,1.2,ent);});
+  var sgn=textSign(17,3.6,'#ffffff','#2f6fa8','파주놀이구름','어린이 체험관');
+  sgn.position.set(0,10.9,1.3);ent.add(sgn);
 })();
 
 var LABELS=[
@@ -1687,12 +1786,45 @@ var train=null;
   });
   if(!best)return;
   var cars=[];
+  /* 경의중앙선 전동차: 은색 차체, 청록 띠, 문 네 쌍 */
+  function side(lit){return canvasTex(1024,192,function(c,W,H){
+    c.fillStyle=lit?'#000':'#c9d0d4';c.fillRect(0,0,W,H);
+    if(!lit){c.fillStyle='rgba(90,104,114,.35)';for(var y=130;y<186;y+=9)c.fillRect(0,y,W,2);
+      c.fillStyle='#3fa58a';c.fillRect(0,24,W,13);c.fillRect(0,116,W,9);c.fillStyle='#24566b';c.fillRect(0,37,W,4);}
+    function win(x,w){c.fillStyle=lit?'#ffe9bd':'#1b2932';c.beginPath();c.roundRect(x,50,w,56,7);c.fill();
+      if(!lit){c.fillStyle='rgba(170,200,215,.22)';c.fillRect(x+5,54,w-10,16);}}
+    for(var d=0;d<4;d++){var x=92+d*256;
+      if(!lit){c.fillStyle='#dfe4e6';c.fillRect(x-36,30,72,150);c.strokeStyle='#59666e';c.lineWidth=3;c.strokeRect(x-36,30,72,150);c.beginPath();c.moveTo(x,30);c.lineTo(x,180);c.stroke();}
+      win(x-29,24);win(x+5,24);if(d<3){win(x+54,68);win(x+128,68);}}
+    win(4,34);win(W-62,54);
+  });}
+  var sm=new THREE.MeshStandardMaterial({map:side(false),emissiveMap:side(true),emissive:0xffffff,emissiveIntensity:0,roughness:0.36,metalness:0.35});
+  nightMats.push({m:sm,k:1});
+  var steelM=mat(0xc2c9cd,0.34,0.5),dk=mat(0x23292e,0.7,0.2),faceM=mat(0x0d1419,0.08,0.5),
+    hullG=rbox(3.1,3.75,19.4,0.38,5),planeG=new THREE.PlaneGeometry(18.7,3.05),MG=THREE.BufferGeometryUtils.mergeGeometries;
+  var under=[];
+  function add(q,x,y,z){q.translate(x,y,z);under.push(q.index?q.toNonIndexed():q);}
+  add(new THREE.BoxGeometry(2.5,0.55,15),0,0.75,0);
+  [-6.6,6.6].forEach(function(z){add(new THREE.BoxGeometry(2.5,0.4,3.4),0,0.5,z);
+    [-1.1,1.1].forEach(function(q){[-1.05,1.05].forEach(function(x){var w=new THREE.CylinderGeometry(0.46,0.46,0.16,16);w.rotateZ(Math.PI/2);add(w,x,0.42,z+q);});});});
+  [-5.6,0,5.6].forEach(function(z){add(rbox(1.9,0.42,3.2,0.12,2),0,4.78,z);});
+  var underG=MG(under);
   for(var i=0;i<4;i++){
     var g=new THREE.Group();scene.add(g);
-    var body=box(3.1,3.6,19.5,0xe8f0f4,0,2.6,0,g);body.castShadow=true;
-    box(3.16,1.15,19.6,0x2ea88f,0,3.55,0,g);
-    box(3.16,0.95,19.6,0x39536b,0,2.75,0,g);
-    box(2.9,0.5,19.2,0x9aa5ae,0,4.65,0,g);
+    var hull=new THREE.Mesh(hullG,steelM);hull.position.y=2.75;hull.castShadow=true;g.add(hull);
+    g.add(new THREE.Mesh(underG,dk));
+    [-1,1].forEach(function(x){var p=new THREE.Mesh(planeG,sm);p.position.set(x*1.565,2.72,0);p.rotation.y=x*Math.PI/2;g.add(p);});
+    if(i===0||i===3){ /* 운전실 앞면 */
+      var f=i===0?1:-1,face=new THREE.Group();face.position.z=f*9.62;if(f<0)face.rotation.y=Math.PI;g.add(face);
+      var fm=new THREE.Mesh(rbox(2.72,2.2,0.3,0.14,3),faceM);fm.position.set(0,3.2,0);face.add(fm);
+      box(2.72,0.26,0.24,0x3fa58a,0,1.95,0.03,face);
+      var ds=textSign(1.5,0.36,'#0d1419','#ffb35c','문산');ds.position.set(0,4.05,0.17);face.add(ds);
+      [-0.98,0.98].forEach(function(x){var l=new THREE.Mesh(rbox(0.46,0.2,0.12,0.05,2),f>0?headlightMat:mat(0xa31712,0.4));l.position.set(x,1.62,0.08);face.add(l);});
+    }
+    if(i===1||i===2){ /* 집전 장치 */
+      [-1,1].forEach(function(x){tube(new THREE.Vector3(x*0.6,4.7,2.8),new THREE.Vector3(x*0.6,5.5,1.7),0.05,0x23292e,g);tube(new THREE.Vector3(x*0.6,5.5,1.7),new THREE.Vector3(x*0.5,6.1,2.7),0.05,0x23292e,g);});
+      box(1.9,0.07,0.16,0x23292e,0,6.12,2.7,g);
+    }
     cars.push(g);
   }
   train={path:best,cars:cars,d:bl*0.35,dir:1,speed:23};
@@ -1919,22 +2051,31 @@ function addStroller(g){
 function addDog(g){
   var d=new THREE.Group();d.position.set(0.95,0,0.75);g.add(d);
   var col=pick([0xf2e3c2,0xc98d64,0xffffff,0x8d6e63,0x4a4a4a]);
-  var bd=nmesh(new THREE.SphereGeometry(0.34,11,9),col,0,0.52,0,d);bd.scale.set(0.85,0.8,1.45);
-  nmesh(new THREE.SphereGeometry(0.26,11,9),col,0,0.78,0.52,d);
-  nmesh(new THREE.BoxGeometry(0.2,0.16,0.3),col,0,0.68,0.8,d);
-  var earL=nmesh(new THREE.BoxGeometry(0.1,0.3,0.16),0x6b4a2f,-0.2,0.95,0.42,d);
-  var earR=nmesh(new THREE.BoxGeometry(0.1,0.3,0.16),0x6b4a2f,0.2,0.95,0.42,d);
-  earL.rotation.z=0.35;earR.rotation.z=-0.35;
-  var tail=new THREE.Group();tail.position.set(0,0.72,-0.48);d.add(tail);
-  var tm=nmesh(new THREE.CylinderGeometry(0.05,0.07,0.45,7),col,0,0.2,0,tail);
+  function lump(list,c){ /* 덩어리들을 하나로 합침 */
+    var m=nmesh(THREE.BufferGeometryUtils.mergeGeometries(list.map(function(q){
+      var s=new THREE.SphereGeometry(1,14,10);s.scale(q[3],q[4],q[5]);if(q[6])s.rotateX(q[6]);s.translate(q[0],q[1],q[2]);return s;})),c,0,0,0,d);
+    m.castShadow=true;return m;
+  }
+  var trunk=[];
+  for(var q=0;q<9;q++){var f=q/8,w=0.165-0.035*Math.sin(f*Math.PI*0.9)*f*1.3;trunk.push([0,0.575-0.02*Math.sin(f*3.1),0.13-f*0.35,w*0.95,w*1.12+0.02*(1-f),0.25]);}
+  for(q=0;q<5;q++){f=q/4;trunk.push([0,0.62+f*0.2,0.27+f*0.17,0.125-f*0.025,0.13-f*0.02,0.11]);}
+  trunk.push([0,0.86,0.47,0.125,0.12,0.145],[0,0.835,0.57,0.085,0.075,0.11],[0,0.815,0.65,0.062,0.052,0.09]);
+  [-1,1].forEach(function(x){trunk.push([x*0.09,0.5,0.22,0.075,0.15,0.09],[x*0.09,0.5,-0.27,0.08,0.16,0.11]);});
+  lump(trunk,col);
+  lump([[0,0.83,0.745,0.032,0.026,0.026],[-0.062,0.895,0.59,0.02,0.022,0.018],[0.062,0.895,0.59,0.02,0.022,0.018]],0x15120f);
+  var earC=new THREE.Color(col).multiplyScalar(0.62).getHex();
+  lump([[-0.13,0.86,0.44,0.03,0.12,0.075,0.15],[0.13,0.86,0.44,0.03,0.12,0.075,0.15]],earC);
+  var collar=nmesh(new THREE.TorusGeometry(0.115,0.02,6,18),0xb33a36,0,0.735,0.385,d);collar.rotation.x=1.05;
+  var tail=new THREE.Group();tail.position.set(0,0.66,-0.4);d.add(tail);
+  var tg=new THREE.ConeGeometry(0.05,0.36,8);tg.translate(0,0.17,0);nmesh(tg,col,0,0,0,tail);
   tail.rotation.x=-0.7;
-  var legs=[];
-  [[-0.17,0.32],[0.17,0.32],[-0.17,-0.32],[0.17,-0.32]].forEach(function(p){
-    var lg=new THREE.Group();lg.position.set(p[0],0.42,p[1]);d.add(lg);
-    nmesh(new THREE.CylinderGeometry(0.06,0.05,0.42,7),col,0,-0.21,0,lg);
-    legs.push(lg);
+  var legs=[],lgG=THREE.BufferGeometryUtils.mergeGeometries([
+    (function(){var q=new THREE.CylinderGeometry(0.062,0.036,0.46,9);q.translate(0,-0.2,0);return q;})(),
+    (function(){var q=new THREE.SphereGeometry(0.05,9,7);q.scale(0.9,0.6,1.35);q.translate(0,-0.43,0.022);return q;})()]);
+  [[-0.1,0.24],[0.1,0.24],[-0.1,-0.27],[0.1,-0.27]].forEach(function(p){
+    var lg=new THREE.Group();lg.position.set(p[0],0.47,p[1]);d.add(lg);nmesh(lgG,col,0,0,0,lg);legs.push(lg);
   });
-  tube(new THREE.Vector3(0.54,1.5,0.3),new THREE.Vector3(0.95,0.95,0.95),0.022,0xff6b6b,g);
+  tube(new THREE.Vector3(0.54,1.5,0.3),new THREE.Vector3(0.95,0.75,1.1),0.014,0xb33a36,g);
   return {g:d,tail:tail,legs:legs};
 }
 function addCarrier(g){
@@ -2744,9 +2885,9 @@ bikeGroup.visible=false;busGroup.visible=false;
 var STAMPS=[
   {name:'하늘분수',sub:'운정호수공원',x:970,z:-70,r:30,
    desc:'호수 한가운데서 50m 높이까지 솟아오르는 하늘분수예요. 동쪽 산책로에서 보는 노을빛 분수가 제일 예뻐요.'},
-  {name:'바람개비언덕',sub:'운정호수공원 서쪽',x:480,z:-40,r:34,
+  {name:'바람개비언덕',sub:'운정호수공원 서쪽',x:480,z:-40,r:34,mx:506,mz:-39,
    desc:'알록달록한 대형 바람개비가 도는 잔디 언덕이에요. 호수와 아파트 스카이라인이 한눈에 들어와요.'},
-  {name:'파주놀이구름',sub:'어린이 체험관',x:857,z:-445,r:38,
+  {name:'파주놀이구름',sub:'어린이 체험관',x:857,z:-445,r:38,mx:891,mz:-451,
    desc:'구름 모양 돔이 귀여운 어린이 체험관이에요. 호수 북동쪽, 와석순환로 옆에 있어요.'},
   {name:'야당역',sub:'경의중앙선',x:1102,z:614,r:42,
    desc:'상가와 맛집이 모인 야당역 일대예요. 소리천과 경의선이 나란히 지나는 운정의 번화가죠.'},
@@ -2760,7 +2901,7 @@ var STAMPS=[
    desc:'경의선을 따라 흐르는 소리천 자전거길이에요. 야당역에서 운정역까지 쭉 이어져요.'}
 ];
 STAMPS.forEach(function(s){
-  var g=new THREE.Group();g.position.set(s.x,0,s.z);scene.add(g);
+  var g=new THREE.Group();g.position.set(s.mx||s.x,0,s.mz||s.z);scene.add(g); /* 표시는 다가갈 수 있는 산책로 쪽 */
   var ringMat=new THREE.MeshStandardMaterial({color:0xff8a3d,emissive:0xff8a3d,emissiveIntensity:0.55,roughness:0.5});
   var ring=new THREE.Mesh(new THREE.TorusGeometry(6.2,0.45,10,40),ringMat);
   ring.rotation.x=Math.PI/2;ring.position.y=0.5;g.add(ring);
@@ -2846,6 +2987,7 @@ function renderTime(t){
   poolMat.opacity=t.pool;pools.visible=t.pool>0.01;
   wallMats.forEach(function(m){m.emissiveIntensity=t.win*m.userData.win;});
   fountainMat.color.copy(t.fountain);
+  nightMats.forEach(function(q){q.m.emissiveIntensity=q.k*t.win;});
   fountainLight.intensity=t.fLight*(sunK>1?0.35:1);fountainLight.color.copy(t.fLightCol);
   headlightMat.emissiveIntensity=t.head;
   busSpot.intensity=t.spot;
@@ -3299,9 +3441,9 @@ function resolveCollisions(){
   state.x=p.x;state.z=p.z;
   /* 바람개비언덕 중심 */
   var hd=Math.hypot(state.x-PINWHEEL.x,state.z-PINWHEEL.z);
-  if(hd<7&&hd>0.01){
-    state.x=PINWHEEL.x+(state.x-PINWHEEL.x)/hd*7;
-    state.z=PINWHEEL.z+(state.z-PINWHEEL.z)/hd*7;
+  if(hd<18&&hd>0.01){
+    state.x=PINWHEEL.x+(state.x-PINWHEEL.x)/hd*18;
+    state.z=PINWHEEL.z+(state.z-PINWHEEL.z)/hd*18;
   }
 }
 
@@ -4047,6 +4189,13 @@ function animate(){
     });
 
     /* 환경 애니메이션 */
+    fTime+=dt;
+    if(timeCur){ /* 밤에는 조명 색이 천천히 바뀜 */
+      fountainMat.color.copy(timeCur.fountain);
+      if(timeCur.dark>0.5)fountainMat.color.lerp(_fc.setHSL(fTime*0.045%1,0.75,0.68),0.65);
+      jetU.uCol.value.copy(fountainMat.color);jetU.uH.value=0.95+0.05*Math.sin(fTime*3.1);
+      if(timeCur.dark>0.5)fountainLight.color.copy(fountainMat.color);
+    }
     for(var fi2=0;fi2<F_COUNT;fi2++){
       fVel[fi2].y-=19*dt;
       fPos[fi2*3]+=fVel[fi2].x*dt;
@@ -4055,8 +4204,8 @@ function animate(){
       if(fPos[fi2*3+1]<0.4)resetDrop(fi2,false);
     }
     fGeo.attributes.position.needsUpdate=true;
-    if(pinwheel)pinwheel.rotation.z+=dt*1.4;
-    smallPinwheels.forEach(function(pw){pw.rotation.z+=dt*pw.userData.spin;});
+    if(pinwheel)pinwheel.rotation.z-=dt*(0.5+0.45*uWind.value);
+    smallPinwheels.forEach(function(pw){pw.rotation.z-=dt*pw.userData.spin*(0.5+0.7*uWind.value);});
     clouds.forEach(function(c,i){
       c.position.x+=dt*(2.2+i*0.25);
       if(c.position.x>2700)c.position.x=-2700;
