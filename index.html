@@ -6616,14 +6616,17 @@ function updateTraffic(dt){
   traffic.forEach(function(c){c.g.visible=c.on&&c.size>0.02;});
   drawCars();
 }
-/* 차에 부딪히면 차 옆이나 뒤로 밀려남 */
+/* 차에 부딪히면 밀려나면서, 보고 있는 쪽으로 차를 따라 미끄러져 비켜 감 (똑바로 박으면 가까운 끝 쪽으로) */
 function pushOffCars(body){
+  var hs=Math.sin(state.heading),hc=Math.cos(state.heading);
+  function side(look,at){return (Math.abs(look)>0.2?look:at)<0?-1:1;}
   function test(x,z,ang,hl,hw){
     var dx=state.x-x,dz=state.z-z;if(dx*dx+dz*dz>64)return;
     var s=Math.sin(ang),c=Math.cos(ang),f=dx*s+dz*c,t=dx*c-dz*s,a=hl+body-Math.abs(f),b=hw+body-Math.abs(t);
     if(a<=0||b<=0)return;
-    if(b<=a){b=Math.min(b,0.45)*(t<0?-1:1);state.x+=c*b;state.z-=s*b;}
-    else{a=Math.min(a,0.45)*(f<0?-1:1);state.x+=s*a;state.z+=c*a;state.speed*=0.8;}
+    var k;
+    if(b<=a){b=Math.min(b,0.45);k=side(hs*s+hc*c,f)*Math.min(0.1,b*0.7);b*=t<0?-1:1;state.x+=c*b+s*k;state.z+=c*k-s*b;}
+    else{a=Math.min(a,0.45);k=side(hs*c-hc*s,t)*Math.min(0.1,a*0.7);a*=f<0?-1:1;state.x+=s*a+c*k;state.z+=c*a-s*k;state.speed*=0.94;}
   }
   traffic.forEach(function(c){if(c.on)test(c.x,c.z,c.ang,c.half,c.bus?1.35:1.0);});
   autoBuses.forEach(function(b){if(b.g.visible)test(b.x,b.z,b.ang,3.3,1.35);});
