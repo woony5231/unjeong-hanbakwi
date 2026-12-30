@@ -168,7 +168,10 @@
   #hdBtn{top:calc(154px + env(safe-area-inset-top,0px));right:10px;min-width:44px;height:40px;padding:0 10px;border-radius:14px;border:1.5px solid rgba(255,255,255,.35);background:rgba(22,38,66,.82);color:#cfe0f5;font-family:inherit;cursor:pointer;line-height:1.05}
   #hdBtn b{display:block;font-size:14px}#hdBtn small{font-size:9.5px;font-weight:700;opacity:.85}#hdBtn small:empty{display:none}
   #hdBtn.on{border-color:#2ee6c8;color:#d8fff4}
-  @media (max-width:640px) and (orientation:portrait){#hdBtn{top:calc(118px + env(safe-area-inset-top,0px))}}
+  #filmBtn{top:calc(200px + env(safe-area-inset-top,0px));right:10px;min-width:44px;height:40px;padding:0 8px;border-radius:14px;border:1.5px solid rgba(255,255,255,.35);background:rgba(22,38,66,.82);color:#cfe0f5;font-family:inherit;cursor:pointer;line-height:1.1}
+  #filmBtn b{display:block;font-size:12.5px}#filmBtn small{font-size:9.5px;font-weight:700;opacity:.85}
+  #filmBtn.on{border-color:#ffb35c;color:#ffeed8}
+  @media (max-width:640px) and (orientation:portrait){#hdBtn{top:calc(118px + env(safe-area-inset-top,0px))}#filmBtn{top:calc(164px + env(safe-area-inset-top,0px))}}
   /* 속도 막대 */
   .gauge{width:96px;height:5px;margin:4px auto 0;border-radius:9px;background:rgba(10,20,50,.45);overflow:hidden}
   .gauge i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#2ee6c8,#ffd28a 70%,#ff8a3d);transform:scaleX(0);transform-origin:left}
@@ -278,6 +281,7 @@
 </div>
 
 <button class="hud" id="hdBtn" aria-label="HD 그래픽 켜기/끄기"><b>HD</b><small id="hdFps"></small></button>
+<button class="hud" id="filmBtn"><b>영화</b><small></small></button>
 
 <div class="hud" id="objective">
   <div class="arr" id="objArrow"><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M12 3l6 9h-4v9h-4v-9H6z" fill="#0d3b33"/></svg></div>
@@ -6380,17 +6384,19 @@ var TIMES={
   day:{label:'낮',sky:['#3f97e0','#8ec9f2','#cdeaff'],fog:0xc6e4f5,fogNear:520,fogFar:2500,
     sun:0xfff2d8,sunI:2.45,sunPos:[420,640,210],hemi:1.35,fill:0.4,exposure:1.05,
     lamp:0.12,glow:0,win:0.06,fountain:0xeaf7ff,fLight:0,spot:0,star:0,pool:0,head:0.25,water:0x5aa7d6,
-    disc:0xfff3c4,discO:0.95,cloud:0xffffff},
-  sunset:{label:'노을',sky:['#3f6db4','#cf7f63','#ffd9a8'],fog:0xf4b183,fogNear:380,fogFar:1950,
+    disc:0xfff3c4,discO:0.95,cloud:0xffffff,film:[-0.006,0.004,0.022, 0.03,0.012,-0.02, 1.06,0.16,0.17]}, /* film: 그늘 색, 밝은 곳 색, 채도, 대비, 가장자리 어둡기 */
+  sunset:{label:'노을',sky:['#34599f','#cc6f55','#ffd0a0'],fog:0xf0a880,fogNear:380,fogFar:1950,
     sun:0xffb37a,sunI:2.35,sunPos:[-640,210,-240],hemi:1.12,fill:0.52,exposure:1.1,
     lamp:0.9,glow:0.34,win:0.6,fountain:0xffe3c2,fLight:900,spot:900,star:0.12,pool:0.16,head:0.9,water:0x6a9cc4,
-    disc:0xffc98a,discO:0.97,cloud:0xffd9c4},
+    disc:0xffc98a,discO:0.97,cloud:0xffcdb4,film:[-0.004,0.008,0.04, 0.05,0.0,-0.02, 1.06,0.18,0.22]},
   night:{label:'야경',sky:['#070f2a','#16264e','#2b3a66'],fog:0x141f3d,fogNear:300,fogFar:1550,
     sun:0x9db8ff,sunI:0.8,sunPos:[440,580,-300],hemi:0.6,fill:0.16,exposure:1.04,
-    lamp:2.6,glow:0.85,win:1.25,fountain:0x7ce8ff,fLight:2200,spot:2600,star:1,pool:0.5,head:2.4,water:0x2a5a86,
-    disc:0xe8efff,discO:0.92,cloud:0x5a6d96}
+    lamp:2.6,glow:0.85,win:1.25,fountain:0x7ce8ff,fLight:2200,spot:1500,star:1,pool:0.5,head:2.4,water:0x2a5a86,
+    disc:0xe8efff,discO:0.92,cloud:0x5a6d96,film:[0.014,0.023,0.046, 0.1,0.05,0.0, 1.05,0.0,0.16]}
 };
 var timeMode='sunset',wxMode='live'; /* 시간과 날씨를 따로 고름 */
+/* 영화 느낌: 마지막 화면에 한 번만 더하는 색감과 속도감 */
+var filmU={uFilmA:{value:new THREE.Vector3()},uFilmB:{value:new THREE.Vector3()},uFilmC:{value:new THREE.Vector3(1,0,0)},uFilmOn:{value:1},uBlur:{value:0},uBlurC:{value:new THREE.Vector2(0.5,0.5)},uAsp:{value:1}};
 var hemiK=1,sunK=1,timeCur=null,timeFrom=null,timeTo=null,timeT=1;
 function timeParams(mode){
   var t=TIMES[mode],o={};
@@ -6402,7 +6408,7 @@ function timeParams(mode){
   });
   o.fLightCol=new THREE.Color(mode==='night'?0x4fc8ff:0xffc98a);
   o.discGlow=mode==='night'?0.14:0.3;
-  o.dark=mode==='night'?1:0;o.rain=0;o.snow=0;o.hail=0;o.wind=1;o.cover=0.5;
+  o.dark=mode==='night'?1:0;o.mist=0;o.rain=0;o.snow=0;o.hail=0;o.wind=1;o.cover=0.5;
   return o;
 }
 function mixVal(a,b,t){
@@ -6434,6 +6440,7 @@ function renderTime(t){
   cloudMat.color.copy(t.cloud);
   clouds.forEach(function(c,i){c.visible=!uHd.value&&i<Math.round(t.cover*clouds.length);});
   syncHdSky(t);
+  filmU.uFilmA.value.fromArray(t.film,0);filmU.uFilmB.value.fromArray(t.film,3);filmU.uFilmC.value.fromArray(t.film,6);
   uSnow.value=t.snow>0?Math.min(0.85,0.45+t.snow*0.4)*Math.min(1,t.snow*4):0.2*t.hail;uWind.value=t.wind;
 }
 
@@ -6501,6 +6508,7 @@ function withWeather(o){
   o.fogNear*=1-g*0.25-k*0.35;o.fogFar*=1-g*0.15-k*0.35;
   if(w.fog){o.fogNear=18;o.fogFar=310;}
   if(g>0.7){o.lamp=Math.max(o.lamp,0.5+k);o.head=Math.max(o.head,1);o.win=Math.max(o.win,0.22+k*0.25);}
+  o.mist=Math.max(w.fog||0,(w.snow||0)*0.6,(w.rain||0)*0.55);o.film=o.film.slice();o.film[6]-=g*0.1;o.film[5]+=g*0.02;o.film[3]-=g*0.02; /* 흐린 날은 차분하게 */
   o.cover=c;o.rain=w.rain||0;o.snow=w.snow||0;o.hail=w.hail||0;
   o.wind=Math.max(0.4,Math.min(3,0.4+W.wind/4));
   return o;
@@ -7888,6 +7896,8 @@ var hdSkyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,unif
   'vec3 c=mix(uHor,uMid,smoothstep(0.0,0.34,h));c=mix(c,uTop,smoothstep(0.22,0.85,h));\n'+
   'float s=max(dot(d,uSunD),0.0);\n'+
   'c+=uSunC*uDisc*uSunOn*(pow(s,7.0)*0.16+pow(s,90.0)*0.5);\n'+
+  'float low=1.0-smoothstep(0.22,0.6,uSunD.y),wd=max(0.0,dot(normalize(d.xz+1e-4),normalize(uSunD.xz+1e-4)));\n'+
+  'c+=uSunC*vec3(1.0,0.62,0.42)*uDisc*uSunOn*low*(0.03+0.17*pow(wd,3.0))*exp(-h*7.0);\n'+
   'vec2 p=d.xz/(h+0.17)*0.085+vec2(uTime*0.0009,uTime*0.0004);\n'+
   'float n=F(p),th=mix(0.70,0.24,uCover),a=smoothstep(th,th+0.20,n);\n'+
   'float lit=clamp(0.62+(n-F(p+uSunD.xz*0.018))*3.2,0.0,1.25);\n'+
@@ -7979,6 +7989,50 @@ function setAo(){
   if(on!==hd.ao){[composer.renderTarget1,composer.renderTarget2].forEach(function(t){t.samples=on?0:4;t.dispose();});}
   hd.ao=on;uAo.value=on?1:0;scenePass.enabled=!on;if(aoPass)aoPass.enabled=on;
 }
+/* 속도감(가장자리만 바깥으로 번짐)과 색감을 마지막 단계에 끼워 넣음. 따로 화면을 한 번 더 그리지 않아 가벼움 */
+function filmPass(p){
+  var f=p.material.fragmentShader,a=/gl_FragColor\s*=\s*texture2D\(\s*tDiffuse,\s*vUv\s*\);/,e=f.lastIndexOf('}');
+  if(!a.test(f)||e<0){console.warn('영화 느낌을 켤 수 없음');return p;}
+  f=f.slice(0,e)+
+    'if(uFilmOn>0.5){vec3 c=clamp(gl_FragColor.rgb,0.0,1.0);float l=dot(c,vec3(0.3,0.59,0.11));\n'+
+    'c=mix(vec3(l),c,uFilmC.x);c=mix(c,c*c*(3.0-2.0*c),uFilmC.y);\n'+
+    'c+=uFilmA*(1.0-l)*(1.0-l);c*=1.0+uFilmB*smoothstep(0.15,0.9,l);\n'+
+    'vec2 q=(vUv-0.5)*vec2(min(uAsp,1.5),1.0/max(0.8,min(1.0,uAsp)));c*=1.0-uFilmC.z*smoothstep(0.32,0.98,length(q));\n'+
+    'c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-0.5)/170.0;\n'+ /* 하늘에 색 띠가 생기지 않게 아주 고운 알갱이 */
+    'gl_FragColor.rgb=c;}\n}';
+  f=f.replace(a,'gl_FragColor=texture2D(tDiffuse,vUv);\n'+
+    'if(uBlur>0.002){vec2 v=vUv-uBlurC,w=v*vec2(uAsp,1.0);float k=smoothstep(0.24,0.85,length(w)/max(0.75,min(1.0,uAsp)));\n'+
+    ' if(k>0.0){float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715))));vec3 t=vec3(0.0);\n'+
+    '  for(int i=0;i<8;i++){vec2 u=vUv-v*uBlur*k*((float(i)+j)/8.0);t+=min(texture2D(tDiffuse,clamp(u,0.001,0.999)).rgb,vec3(8.0));}\n'+
+    '  gl_FragColor.rgb=t/8.0;}}')
+   .replace('void main','uniform vec3 uFilmA,uFilmB,uFilmC;uniform float uFilmOn,uBlur,uAsp;uniform vec2 uBlurC;\nvoid main');
+  p.material.fragmentShader=f;p.material.needsUpdate=true;Object.keys(filmU).forEach(function(k){p.uniforms[k]=p.material.uniforms[k]=filmU[k];});
+  return p;
+}
+var film={mode:calmMotion?1:2},_bv=new THREE.Vector3(); /* 2=색감+속도감, 1=색감만, 0=끔 */
+try{var fm0=localStorage.getItem('unjeong-film');if(/^[012]$/.test(fm0||''))film.mode=+fm0;}catch(e){}
+function updateFilm(dt){
+  filmU.uFilmOn.value=film.mode>0?1:0;filmU.uAsp.value=camera.aspect;
+  /* 달리는 쪽이 화면의 어디인지 찾아 그 점에서 바깥으로 번지게 함 */
+  var want=0;
+  if(film.mode===2&&!ride&&state.started&&!state.cardOpen&&!state.mapOpen){
+    var v=state.speed/33,k=Math.max(0,Math.min(1,(v-0.2)/0.65)),s=Math.sin(state.heading),c=Math.cos(state.heading);
+    camera.updateMatrixWorld();_bv.set(s,0,c).transformDirection(camera.matrixWorldInverse);
+    if(_bv.z<-0.35){
+      want=k*0.13*Math.min(1,(-_bv.z-0.35)*3);
+      _bv.set(camera.position.x+s*400,camera.position.y,camera.position.z+c*400).project(camera);
+      filmU.uBlurC.value.set(Math.max(0,Math.min(1,_bv.x*0.5+0.5)),Math.max(0.2,Math.min(0.8,_bv.y*0.5+0.5)));
+    }
+  }
+  filmU.uBlur.value+=(want-filmU.uBlur.value)*Math.min(1,dt*4);
+}
+function filmBtn(){var b=$('filmBtn');b.classList.toggle('on',film.mode>0);b.querySelector('small').textContent=['끔','색감만','전부'][film.mode];b.setAttribute('aria-label','영화 느낌: '+['끔','색감만','색감과 속도감'][film.mode]);}
+$('filmBtn').addEventListener('click',function(){
+  film.mode=(film.mode+2)%3;sfxClick();filmBtn();
+  try{localStorage.setItem('unjeong-film',film.mode);}catch(e){}
+  toast(!hd.bloom?'영화 느낌은 HD 높은 화질에서만 보여요':['영화 느낌을 껐어요','속도감 번짐을 끄고 색감만 남겼어요','영화 색감과 속도감을 켰어요'][film.mode],2200);
+});
+filmBtn();
 function sizeHd(){
   if(!hd.on)return;
   var pr=renderer.getPixelRatio(),w=Math.max(64,Math.round(innerWidth*pr*hd.reflScale)),h=Math.max(64,Math.round(innerHeight*pr*hd.reflScale));
@@ -7992,7 +8046,7 @@ function sizeHd(){
       composer=new THREE.EffectComposer(renderer,rt);
       composer.addPass(scenePass=new THREE.RenderPass(scene,camera));
       bloomPass=new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),0.2,0.55,1.15);
-      composer.addPass(bloomPass);composer.addPass(new THREE.OutputPass());
+      composer.addPass(bloomPass);composer.addPass(filmPass(new THREE.OutputPass()));
     }
     setAo();composer.setPixelRatio(pr);composer.setSize(innerWidth,innerHeight);
   }
@@ -8065,6 +8119,7 @@ function applyHd(){
   $('hdBtn').classList.toggle('on',on);
 }
 function updateHd(dt){
+  updateFilm(dt);
   if(!hd.on)return;
   refreshEnv();
   hd.nearT-=dt;
@@ -8502,6 +8557,39 @@ var beam=(function(){
   var m=new THREE.InstancedMesh(g,new THREE.MeshBasicMaterial({map:t,color:0xffe9bd,transparent:true,opacity:0.4,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-8}),TRAFFIC_N[0]+BUS_N[0]);
   m.frustumCulled=false;m.count=0;m.visible=false;m.userData.up=true;m.renderOrder=1;m.layers.set(1);scene.add(m);return m;
 })();
+/* 전조등에서 뻗는 빛줄기: 속이 빈 원뿔 두 개를 옅게 겹쳐 그림. 밤에는 옅게, 눈·비·안개에는 진하게 */
+var shaft=(function(){
+  var pos=[],nor=[],along=[],idx=[],L=15,N=14;
+  [-0.68,0.68].forEach(function(x0){
+    var b=pos.length/3;
+    for(var j=0;j<=4;j++)for(var i=0;i<=N;i++){
+      var t=j/4,a=i/N*Math.PI*2,r=0.11+t*1.75,c=Math.cos(a),s=Math.sin(a);
+      pos.push(x0*(1+t*0.45)+c*r,0.68+t*0.06+s*r*0.36,2.15+t*L);nor.push(c*0.75,s*1.5,-0.08);along.push(t);
+      if(j<4&&i<N){var k=b+j*(N+1)+i;idx.push(k,k+1,k+N+1,k+1,k+N+2,k+N+1);}
+    }});
+  var g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));g.setAttribute('aT',new THREE.Float32BufferAttribute(along,1));g.setIndex(idx);
+  var m=new THREE.InstancedMesh(g,new THREE.ShaderMaterial({uniforms:{uK:{value:0}},transparent:true,depthWrite:false,side:THREE.DoubleSide,
+    blending:THREE.CustomBlending,blendEquation:THREE.AddEquation,blendSrc:THREE.OneFactor,blendDst:THREE.OneFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor,
+    vertexShader:'attribute float aT;varying float vT;varying vec3 vN,vV;void main(){vec4 p=modelViewMatrix*instanceMatrix*vec4(position,1.0);vV=-p.xyz;vN=normalMatrix*mat3(instanceMatrix)*normal;vT=aT;gl_Position=projectionMatrix*p;}',
+    fragmentShader:'uniform float uK;varying float vT;varying vec3 vN,vV;void main(){float d=length(vV),f=abs(dot(normalize(vN),vV/d));'+
+      'float a=uK*f*f*pow(1.0-vT,1.6)*(0.45+0.55*exp(-vT*5.0))*smoothstep(3.0,15.0,d)*(1.0-smoothstep(70.0,120.0,d));'+
+      'gl_FragColor=vec4(vec3(1.0,0.89,0.66)*a,0.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'})
+    ,TRAFFIC_N[0]+BUS_N[0]+autoBuses.length+1);
+  m.frustumCulled=false;m.count=0;m.visible=false;m.userData.up=true;m.renderOrder=3;m.layers.set(1);scene.add(m);return m;
+})();
+var _shBus=new THREE.Matrix4().makeScale(2.25,2,2).setPosition(0,0.4,1.2),_shM=new THREE.Matrix4();
+function drawShafts(){
+  var k=timeCur?Math.max(0,Math.min(1,(timeCur.head-0.85)/1.5))*0.24+(timeCur.head>0.95?timeCur.mist*(0.25+0.33*timeCur.dark):0):0,n=0;
+  if(k>0.01&&quality.level<3){
+    var put=function(g,bus,x,z){
+      if(Math.hypot(x-camera.position.x,z-camera.position.z)>115||outOfView(x,z,45))return;
+      g.updateMatrix();_shM.copy(g.matrix);if(bus)_shM.multiply(_shBus);shaft.setMatrixAt(n++,_shM);};
+    traffic.forEach(function(c){if(c.on&&c.size>0.5&&c.g.visible)put(c.g,c.bus,c.x,c.z);});
+    autoBuses.forEach(function(b){if(b.g.visible&&!(ride&&ride.b===b))put(b.g,true,b.x,b.z);});
+    if(state.mode==='bus'&&!ride&&player.visible)put(player,true,state.x,state.z);
+  }
+  shaft.count=n;shaft.visible=n>0;shaft.material.uniforms.uK.value=k;if(n)shaft.instanceMatrix.needsUpdate=true;
+}
 var CAR_NEAR=52;
 function drawCars(){
   var lit=timeCur&&timeCur.head>1.2,bn=0;
@@ -9486,7 +9574,7 @@ function animate(frameT){
     updateWalkers(dt);updateNPCs(dt);
     updateGrass(state.x,state.z);
     heroNear.forEach(function(q){q.m.visible=Math.hypot(camera.position.x-q.x,camera.position.z-q.z)<HERO_R[quality.level];});
-    updateSnowRoad(dt,braking);
+    updateSnowRoad(dt,braking);drawShafts();
     updateDust(dt,state.sink>0.05?0:(onGrass&&state.speed>5?state.speed*1.3:0)+(braking?34:0),onGrass);
     if(confLife>0){
       confLife-=dt;
