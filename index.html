@@ -3481,17 +3481,13 @@ function addRail(ax,az,bx,bz){var q=[ax,az,bx,bz],s={};for(var i=0;i<=4;i++)for(
     geo.setAttribute('color',new THREE.BufferAttribute(c,3));
     return geo;
   }
-  function blob(r,x,y,z,sy){var g=new THREE.IcosahedronGeometry(r,0);g.rotateY(x*2+z);g.scale(1,sy||0.9,1);g.translate(x,y,z);return g;}
-  function cone(r,h,y){var g=new THREE.ConeGeometry(r,h,7);g.rotateY(y);g.translate(0,y,0);return g;}
   function merged(list,lo,hi,y0,y1){
     return THREE.BufferGeometryUtils.mergeGeometries(list.map(function(g){return shade(g,lo,hi,y0,y1);}));
   }
-  var trunkGeo=new THREE.CylinderGeometry(0.2,0.38,3.8,6);trunkGeo.translate(0,1.9,0);
+  var trunkGeo=new THREE.CylinderGeometry(0.12,0.34,5.4,5);trunkGeo.translate(0,2.7,0);
   var KINDS=[
-    {geo:merged([blob(2.25,0,6.3,0),blob(1.75,1.5,5.0,0.5),blob(1.7,-1.3,5.1,0.8),blob(1.6,-0.1,4.8,-1.5)],0.62,1.1,3.6,8.2),
-     cols:[0x4e9a4e,0x63b45a,0x3f8f52,0x7cbc5e,0x57a86b,0x8fbf4d],wind:0.028},
-    {geo:merged([cone(2.3,3.4,3.9),cone(1.85,3.1,5.7),cone(1.25,2.7,7.4)],0.6,1.05,2.4,8.8),
-     cols:[0x2f7a55,0x3a8560,0x2c6e4c],wind:0.014}
+    {cols:[0x4e9a4e,0x63b45a,0x3f8f52,0x7cbc5e,0x57a86b,0x8fbf4d]},
+    {cols:[0x2f7a55,0x3a8560,0x2c6e4c]}
   ];
   var GINKGO=[0xf2c53d,0xe8b52e],CHERRY=[0xffb7cf,0xffc9da];
   /* 구역별로 나눠 두면 화면 밖 나무는 그리지 않아 가벼움 */
@@ -3510,7 +3506,7 @@ function addRail(ax,az,bx,bz){var q=[ax,az,bx,bz],s={};for(var i=0;i<=4;i++)for(
     addTrunk(p[0],p[1],0.42*sc);
     (groups[k]=groups[k]||{kind:kind,list:[]}).list.push([p[0],p[1],hex,sc,g1,g2]);
   });
-  var trunkMat=mat(0x7a5a3d,1);
+  var trunkMat=mat(0x54432f,1);
   /* HD 나무: 줄기와 가지 + 잎 뭉치 그림을 붙인 판 수십 장 */
   function leafTex(needle){
     return canvasTex(256,256,function(g,W){
@@ -3570,15 +3566,22 @@ function addRail(ax,az,bx,bz){var q=[ax,az,bx,bz],s={};for(var i=0;i<=4;i++)for(
   SR_LEAF={cards:leafCards,mat:HDK[0].mat};
   var blobGeo=new THREE.PlaneGeometry(9,9);blobGeo.rotateX(-Math.PI/2);
   var blobMat=new THREE.MeshBasicMaterial({color:0x000000,map:softTex,transparent:true,opacity:0.42,depthWrite:false});
-  var leafMats=KINDS.map(function(k){
-    return windMat(new THREE.MeshStandardMaterial({roughness:0.95,flatShading:true,vertexColors:true}),k.wind,2);});
+  /* 먼 나무: 가까운 나무와 같은 잎 그림·색·크기로, 판만 크고 적게 (바뀌는 순간이 눈에 덜 띄게) */
+  var rngKeep=rng2;rng2=seededRand(606);
+  /* 판이 커진 만큼 자리를 안쪽으로 모아 전체 크기를 맞춤 */
+  function farAt(f,cy,kx,ky,top){return function(i,n){var c=f(i,n);c.x*=kx;c.z*=kx;c.y=cy+(c.y-cy)*ky;c.s=Math.min(top,c.s);return c;};}
+  var farGeo=[leafCards(26,farAt(broadAt,6.3,0.84,0.76,0.92),3.3),leafCards(24,farAt(pineAt,6.2,0.72,0.86,0.95),2.9)];
+  rng2=rngKeep;
+  var leafMats=HDK.map(function(k,i){
+    return cardMat(windMat(new THREE.MeshStandardMaterial({map:k.tex,alphaTest:0.42,roughness:0.8,vertexColors:true,side:THREE.DoubleSide,envMapIntensity:0.5}),k.wind,2,'leaf'),'far'+i);});
+  function leafCol(hex){return new THREE.Color(hex).lerp(new THREE.Color(0x7f9a55),hex===0xffb7cf||hex===0xffc9da||SR_MAPLE[hex]?0.05:0.3);}
   Object.keys(groups).forEach(function(k){
     var gr=groups[k],n=gr.list.length;
     /* 먼 나무(가벼운 모양)는 넓은 구역 하나로 합쳐 그리기 명령을 줄임 */
     var ck=k.split(','),zk=gr.kind+','+Math.floor(ck[1]/4)+','+Math.floor(ck[2]/4),lowM=[],lowC=[];
     gr.list.forEach(function(t){
-      dummy.position.set(t[0],groundY(t[0],t[1])-0.05,t[1]);dummy.scale.set(t[3],t[3]*t[4],t[3]);
-      dummy.rotation.y=t[5];dummy.updateMatrix();lowM.push(dummy.matrix.clone());lowC.push(new THREE.Color(t[2]));
+      dummy.position.set(t[0],groundY(t[0],t[1])-0.05,t[1]);dummy.scale.set(t[3]*1.22,t[3]*1.22*t[4],t[3]*1.22);
+      dummy.rotation.y=t[5];dummy.updateMatrix();lowM.push(dummy.matrix.clone());lowC.push(leafCol(t[2]));
     });
     var zone=treeZones[zk]=treeZones[zk]||{kind:gr.kind,n:0,cells:[]};zone.n+=n;
     var K=HDK[gr.kind],wood=new THREE.InstancedMesh(K.wood,barkMat,n),lf=new THREE.InstancedMesh(K.geo,K.mat,n),
@@ -3587,7 +3590,7 @@ function addRail(ax,az,bx,bz){var q=[ax,az,bx,bz],s={};for(var i=0;i<=4;i++)for(
       var sc=t[3]*1.22;
       dummy.position.set(t[0],groundY(t[0],t[1])-0.05,t[1]);dummy.scale.set(sc,sc*t[4],sc);dummy.rotation.y=t[5];dummy.updateMatrix();
       wood.setMatrixAt(i,dummy.matrix);lf.setMatrixAt(i,dummy.matrix);
-      lf.setColorAt(i,col.setHex(t[2]).lerp(new THREE.Color(0x7f9a55),t[2]===0xffb7cf||t[2]===0xffc9da||SR_MAPLE[t[2]]?0.05:0.3));
+      lf.setColorAt(i,leafCol(t[2]));
       dummy.position.y=0.19+groundY(t[0],t[1]);dummy.scale.set(sc,1,sc);dummy.updateMatrix();bl.setMatrixAt(i,dummy.matrix);
     });
     wood.castShadow=lf.castShadow=true;wood.receiveShadow=lf.receiveShadow=true;
@@ -3599,7 +3602,7 @@ function addRail(ax,az,bx,bz){var q=[ax,az,bx,bz],s={};for(var i=0;i<=4;i++)for(
   });
   Object.keys(treeZones).forEach(function(k){
     var z=treeZones[k];
-    z.trunks=new THREE.InstancedMesh(trunkGeo,trunkMat,z.n);z.leaves=new THREE.InstancedMesh(KINDS[z.kind].geo,leafMats[z.kind],z.n);
+    z.trunks=new THREE.InstancedMesh(trunkGeo,trunkMat,z.n);z.leaves=new THREE.InstancedMesh(farGeo[z.kind],leafMats[z.kind],z.n);
     z.leaves.setColorAt(0,col.setHex(0xffffff));z.leaves.castShadow=true;
     fillZone(z);scene.add(z.trunks);scene.add(z.leaves);
   });
@@ -3706,6 +3709,62 @@ function bladeGeo(n,spread,hMin,hMax,w,lowHex,highHex,tipHex){
   g.setAttribute('color',new THREE.Float32BufferAttribute(b.col,3));
   g.setIndex(b.idx);return g;
 }
+/* 잎 그림을 붙인 판이 멀어져도 성글어지지 않게 투명 기준을 보정. near>0이면 카메라 바로 앞은 점점이 비움 */
+function cardMat(m,key,near){
+  var ob=m.onBeforeCompile;
+  m.onBeforeCompile=function(sh){ob(sh);
+    if(near)sh.vertexShader=sh.vertexShader.replace('uSnow/0.8)*0.72;','uSnow/0.8)*(0.08+0.42*smoothstep(1.2,3.3,position.y));'); /* 눈은 이삭 쪽에만 */
+    sh.fragmentShader=sh.fragmentShader.replace('#include <alphatest_fragment>',
+      '{vec2 cT=vMapUv*vec2(textureSize(map,0)),cX=dFdx(cT),cY=dFdy(cT);diffuseColor.a*=1.0+0.32*max(0.0,0.5*log2(max(1e-6,max(dot(cX,cX),dot(cY,cY)))));}\n#include <alphatest_fragment>'+
+      (near?'\n{float cD=length(vViewPosition);if(cD<'+near.toFixed(1)+'&&fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(0.06711056,0.00583715))))>=smoothstep('+(near*0.4).toFixed(1)+','+near.toFixed(1)+',cD))discard;}':''));};
+  m.customProgramCacheKey=function(){return 'card'+key;};
+  return m;
+}
+/* 갈대·억새: 줄기, 늘어진 잎, 깃털 같은 이삭을 그린 그림. 비어 있는 점도 가까운 색으로 채워 가장자리가 검어지지 않게 함 */
+function reedTex(seed,c){
+  var W=512,H=512,cv=document.createElement('canvas'),g=cv.getContext('2d'),r=seededRand(seed);cv.width=W;cv.height=H;
+  function mix(a,b,t){var A=new THREE.Color(a).lerp(new THREE.Color(b),t);return '#'+A.getHexString();}
+  g.lineCap='round';
+  function leaf(x,y,dir,len,w,col){ /* 위로 솟았다가 늘어지는 잎 */
+    var ex=x+dir*len*(0.55+r()*0.3),ey=y-len*(0.25+r()*0.45),mx=x+dir*len*0.22,my=y-len*(0.62+r()*0.2);
+    g.fillStyle=col;g.beginPath();g.moveTo(x-w/2,y);g.quadraticCurveTo(mx-w/2,my-w/2,ex,ey);g.quadraticCurveTo(mx+w/2,my+w,x+w/2,y);g.fill();
+  }
+  for(var i=0;i<c.n;i++){
+    var u=(i+r())/c.n*2-1,x0=W*(0.5+0.24*u),lean=(u*0.62+(r()-0.5)*0.5)*W*0.27,top=H*(0.15+0.2*u*u+r()*0.3),k,t;
+    var P=function(t){return [x0+lean*t*t,H+(top-H)*t];};
+    for(k=0;k<c.leaves;k++){t=0.04+r()*0.66;var p=P(t);leaf(p[0],p[1],r()<0.5?-1:1,H*(0.16+r()*0.2),5+r()*4,mix(c.low,c.high,Math.min(1,t*0.9+r()*0.35)));}
+    for(k=0;k<10;k++){var a=P(k/10),b=P((k+1)/10);g.strokeStyle=mix(c.low,c.stem,k/9);g.lineWidth=4.6-k*0.2;g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke();}
+    var e=P(1),side=lean>=0?1:-1,L=H*c.plume*(0.8+r()*0.4);
+    for(k=0;k<c.hair;k++){ /* 이삭: 한쪽으로 휘는 가는 털 */
+      t=k/c.hair;var sx=e[0]+side*t*t*L*0.3,sy=e[1]+L*0.35-t*L,sp=(1-t*0.75)*L*0.3,d=r()<0.62?side:-side;
+      g.strokeStyle=mix(c.seed,c.tip,r());g.lineWidth=2.4+r()*1.8;g.beginPath();g.moveTo(sx,sy);
+      g.quadraticCurveTo(sx+d*sp*0.6,sy-sp*0.35,sx+d*sp*(0.75+r()*0.5),sy+sp*(0.1+r()*0.5));g.stroke();
+    }
+  }
+  var im=g.getImageData(0,0,W,H),q=im.data,lo=new THREE.Color(c.low),hi=new THREE.Color(c.seed),m=new THREE.Color();
+  for(var y=0;y<H;y++){m.copy(hi).lerp(lo,Math.max(0,Math.min(1,(y/H-0.3)*2))).convertLinearToSRGB();
+    for(var x=0;x<W;x++){k=(y*W+x)*4;if(q[k+3]<24){q[k]=m.r*255;q[k+1]=m.g*255;q[k+2]=m.b*255;}}}
+  var T=new THREE.DataTexture(new Uint8Array(q.buffer),W,H);T.colorSpace=THREE.SRGBColorSpace;T.generateMipmaps=true;
+  T.minFilter=THREE.LinearMipmapLinearFilter;T.magFilter=THREE.LinearFilter;T.anisotropy=4;T.needsUpdate=true;return T;
+}
+function reedGeo(seed,n,spread,w,h){
+  var r=seededRand(seed),pos=[],nor=[],uv=[],col=[],ix=[];
+  for(var i=0;i<n;i++){
+    var a=(i+r()*0.6)/n*Math.PI,d=(r()-0.5)*spread,cx=Math.cos(a+1.57)*d,cz=Math.sin(a+1.57)*d,W=w*(0.85+r()*0.3)/2,H=h*(0.82+r()*0.3),tx=(r()-0.5)*0.5,tz=(r()-0.5)*0.5,f=r()<0.5?1:0,sh=0.82+r()*0.3,b=i*4;
+    [[-1,0],[1,0],[1,1],[-1,1]].forEach(function(k){pos.push(cx+Math.cos(a)*W*k[0]+tx*k[1],H*k[1],cz+Math.sin(a)*W*k[0]+tz*k[1]);nor.push(0,1,0);
+      uv.push(f?(1-k[0])/2:(k[0]+1)/2,1-k[1]);var s=sh*(k[1]?1:0.62);col.push(s,s,s);});
+    ix.push(b,b+1,b+2,b,b+2,b+3);
+  }
+  var g=new THREE.BufferGeometry();
+  [['position',pos,3],['normal',nor,3],['uv',uv,2],['color',col,3]].forEach(function(q){g.setAttribute(q[0],new THREE.Float32BufferAttribute(q[1],q[2]));});
+  g.setIndex(ix);return g;
+}
+function reedMat(seed,c,wind){
+  return cardMat(windMat(new THREE.MeshStandardMaterial({map:reedTex(seed,c),alphaTest:0.4,vertexColors:true,roughness:1,side:THREE.DoubleSide}),wind,0,true),'reed'+wind,6);
+}
+var REED={n:11,leaves:5,hair:46,plume:0.2,low:0x55703a,high:0xa3a45e,stem:0xb5a46c,seed:0x8f7350,tip:0xc9ae84};
+var SILVER={n:13,leaves:5,hair:54,plume:0.24,low:0x7f8a4c,high:0xc4b67a,stem:0xcbb98a,seed:0xd6c7a6,tip:0xf6eedd};
+function skipRng2(n){while(n--)rng2();} /* 뒤에 놓이는 것들의 자리가 바뀌지 않게, 예전 모양이 쓰던 만큼 난수를 넘김 */
 function plantMat(wind){
   return windMat(new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,side:THREE.DoubleSide}),wind,0,true);
 }
@@ -3780,7 +3839,8 @@ var updateGrass=(function(){
     }
   });
   if(!pts.length)return;
-  var m=new THREE.InstancedMesh(bladeGeo(16,1.3,1.5,3.1,0.1,0x5d8a45,0xa9b765,0xa57b4c),plantMat(0.07),pts.length);
+  skipRng2(96);
+  var m=new THREE.InstancedMesh(reedGeo(71,5,1.5,2.7,3.3),reedMat(72,REED,0.07),pts.length);
   var d=new THREE.Object3D();
   pts.forEach(function(p,i){d.position.set(p[0],0.05,p[1]);d.rotation.y=rng2()*6.283;
     d.scale.setScalar(0.8+rng2()*0.5);d.updateMatrix();m.setMatrixAt(i,d.matrix);});
@@ -4837,8 +4897,9 @@ var HERO_R=[190,150,110,80],heroNear=[]; /* 가까울 때만 보이는 창살·�
     var x=SR.cx(z)+sd*(SR.edge(z,sd)-0.35+R()*1.0);if(roadClearance(x,z).any>1.5)reeds.push([x,z,R()*6.28,0.5+R()*0.32]);}});
   for(i=0;i<150;i++){z=SR.Z0+10+R()*(SR.Z1-SR.Z0-20);var s2=R()<0.6?-1:1,x2=SR.cx(z)+s2*(SR.edge(z,s2)+1.2+R()*(s2<0?8:2.6));
     if(Math.sin(z*0.13+s2)>0.1&&ok(x2,z,1,1.7))silver.push([x2,z,R()*6.28,0.45+R()*0.25]);}
-  put(bladeGeo(22,0.9,1.5,3.0,0.055,0x6d8a48,0xb8b478,0xa58a68),plantMat(0.07),reeds);
-  put(bladeGeo(26,0.75,1.5,2.7,0.04,0x8d9455,0xcdbd84,0xeadfc6),plantMat(0.09),silver);
+  skipRng2(288);
+  put(reedGeo(73,4,1.1,2.4,3.2),reedMat(72,REED,0.07),reeds);
+  put(reedGeo(74,5,0.8,2.2,3.0),reedMat(75,SILVER,0.09),silver);
 
   /* 관목: 둥근 잎 뭉치 */
   var bush=[];
