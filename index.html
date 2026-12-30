@@ -1678,7 +1678,7 @@ function loadBench(){
     function take(C,n){var a=new C(b,o,n);o+=Math.ceil(n*C.BYTES_PER_ELEMENT/4)*4;return a;}
     function tex(im,srgb){var t=new THREE.Texture(im);t.flipY=false;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.needsUpdate=true;return t;}
     var M={wood:new THREE.MeshStandardMaterial({map:tex(q[1],true),normalMap:tex(q[2]),roughness:0.78,color:0xffffff}),iron:new THREE.MeshStandardMaterial({color:0x24282c,roughness:0.55,metalness:0.4})};
-    M.wood.color.setRGB(1.5,1.5,1.5);
+    M.wood.color.setRGB(2.3,2.2,2.0);
     BENCH.near=['wood','iron'].map(function(k){
       var n=h[k].v,p=take(Int16Array,n*3),nn=take(Int8Array,n*3),u=take(Uint16Array,n*2),ix=take(Uint16Array,h[k].i),g=new THREE.BufferGeometry(),i;
       var pf=new Float32Array(n*3),nf=new Float32Array(n*3),uf=new Float32Array(n*2);for(i=0;i<n*3;i++){pf[i]=p[i]/8192;nf[i]=nn[i]/127;}for(i=0;i<n*2;i++)uf[i]=u[i]/16384;
