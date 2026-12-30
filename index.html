@@ -7186,12 +7186,56 @@ function updateHd(dt){
   var tg=hd.refl&&hd.near?1:0;
   uRefl.value+=(tg-uRefl.value)*Math.min(1,dt*3);
 }
+/* 물이 화면 안에 있을 때만 반사를 그림 */
+var waterBoxes=null,_wF=new THREE.Frustum(),_wM=new THREE.Matrix4();
+function waterInView(){
+  if(!waterBoxes){
+    waterBoxes=[];
+    var add=function(x0,z0,x1,z1){
+      var y=[landY(x0,z0),landY(x1,z1),landY(x0,z1),landY(x1,z0),landY((x0+x1)/2,(z0+z1)/2)];
+      waterBoxes.push(new THREE.Box3(new THREE.Vector3(x0,Math.min.apply(0,y)-4,z0),new THREE.Vector3(x1,Math.max.apply(0,y)+4,z1)));};
+    MAPDATA.w.forEach(function(w){var f=w[1],a=[1e9,1e9,-1e9,-1e9];
+      for(var i=0;i+1<f.length;i+=2)a=[Math.min(a[0],f[i]),Math.min(a[1],f[i+1]),Math.max(a[2],f[i]),Math.max(a[3],f[i+1])];
+      add(a[0],a[1],a[2],a[3]);});
+    streamSegs.forEach(function(q){add(Math.min(q.ax,q.bx)-9,Math.min(q.az,q.bz)-9,Math.max(q.ax,q.bx)+9,Math.max(q.az,q.bz)+9);});
+  }
+  camera.updateMatrixWorld();_wF.setFromProjectionMatrix(_wM.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+  return waterBoxes.some(function(b){return _wF.intersectsBox(b);});
+}
+/* 처음 가는 곳에서 멈칫하지 않게, 시작 화면에서 재질과 그림을 안 보이는 작은 화면에 미리 그려 둠 */
+var warmQ=null,warmRT=null,warmCam=null,WARM=7;
+function warmUp(){
+  if(!hd.on||(warmQ&&!warmQ.length)||!sun.shadow.map||!envRT)return;
+  if(!warmQ){
+    var seen={};warmQ=[];
+    warmRT=new THREE.WebGLRenderTarget(8,8,{type:THREE.HalfFloatType});
+    warmCam=new THREE.PerspectiveCamera(60,1,0.1,10);warmCam.layers.set(WARM);
+    scene.traverse(function(o){
+      if(o.isLight)o.layers.enable(WARM);
+      if(!(o.isMesh||o.isPoints||o.isSprite)||!o.material)return;
+      var k=[].concat(o.material).map(function(m){return m.uuid;}).join()+(o.isInstancedMesh?'i':'')+(o.instanceColor?'c':'')+(o.isSkinnedMesh?'s':'')+(o.receiveShadow?'r':'');
+      if(!seen[k]){seen[k]=1;warmQ.push(o);}
+    });
+  }
+  var t=performance.now(),limit=state.started?3:14,au=renderer.shadowMap.autoUpdate,nu=renderer.shadowMap.needsUpdate;
+  renderer.shadowMap.autoUpdate=renderer.shadowMap.needsUpdate=false;renderer.setRenderTarget(warmRT);
+  do{
+    var o=warmQ.pop(),hid=[],fc=o.frustumCulled,mk=o.layers.mask;
+    for(var p=o;p;p=p.parent)if(!p.visible){hid.push(p);p.visible=true;}
+    o.frustumCulled=false;o.layers.enable(WARM);
+    renderer.render(scene,warmCam);
+    o.frustumCulled=fc;o.layers.mask=mk;hid.forEach(function(q){q.visible=false;});
+  }while(warmQ.length&&performance.now()-t<limit);
+  renderer.setRenderTarget(null);renderer.shadowMap.autoUpdate=au;renderer.shadowMap.needsUpdate=nu;
+  if(!warmQ.length)warmRT.dispose();
+}
 function renderFrame(){
   cullSmall(1/60);
+  warmUp();
   scene.updateMatrixWorld(); /* 위치 계산은 한 장면에 한 번만 (반사와 본화면이 함께 씀) */
   if(hd.on){
     hdSky.position.copy(camera.position);hdSky.updateMatrixWorld();
-    if(hd.refl&&hd.near&&sun.shadow.map&&(hd.n++%2===0))renderReflection();
+    if(hd.refl&&hd.near&&sun.shadow.map&&waterInView()){if(hd.n++%2===0)renderReflection();}else hd.n=0;
     if(hd.bloom){composer.render();renderCabin();return;}
   }
   renderer.render(scene,camera);renderCabin();
