@@ -88,7 +88,7 @@ https://www.openstreetmap.org/copyright
 - 호수공원의 가까운 벤치(`assets/props`)는 [Poly Haven modular_street_seating](https://polyhaven.com/a/modular_street_seating)(CC0, Stuart Attenborrow)을 `tools/build_bench.mjs`로 줄인 것입니다. 줄이는 도구는 [meshoptimizer](https://github.com/zeux/meshoptimizer)(MIT). 못 불러오면 코드로 만든 벤치가 나옵니다.
 - 자동차, 버스, 나무, 산은 코드로 직접 만든 모양입니다.
 - 사람 데이터를 다시 만들 때는 `tools/build_humans.py`를 사용합니다.
-- 하늘분수는 소개 자료에 맞춰 약 50m로 솟습니다. 파주놀이구름의 외관은 자료를 찾지 못해 이름에 맞춘 상상 디자인입니다.
+- 하늘분수는 소개 자료에 맞춰 약 50m로 솟습니다.
 
 - 눈길: 눈 오는 날씨에 땅·나무에 눈이 쌓이고, 바퀴 자국(플레이어 둘레 80m, 약 4분 뒤 다시 덮임)과 빙판, 바퀴 뒤로 튀는 눈이 보임
 - 영화 느낌: 시간대별 색감, 빠를 때 가장자리 번짐, 전조등 빛줄기, 노을빛 지평선. `영화` 버튼으로 전부 → 색감만 → 끔을 고름. 색감과 번짐은 HD 높은 화질에서만 보임
