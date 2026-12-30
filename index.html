@@ -16,7 +16,7 @@
   #minimapWrap{top:calc(10px + env(safe-area-inset-top,0px));left:10px;width:184px;height:124px;border-radius:16px;border:2.5px solid rgba(255,255,255,.9);box-shadow:0 6px 20px rgba(10,20,50,.45);overflow:hidden;background:#cfe0bd}
   #minimap{width:100%;height:100%;display:block}
   #minimapWrap .n{position:absolute;top:3px;right:7px;font-weight:900;font-size:12px;color:#23406b;text-shadow:0 1px 0 #fff}
-  #attrib{top:calc(140px + env(safe-area-inset-top,0px));left:12px;font-size:10px;font-weight:600;color:rgba(255,255,255,.92);text-shadow:0 1px 4px rgba(10,20,50,.85);pointer-events:none}
+  #attrib{top:calc(140px + env(safe-area-inset-top,0px));left:12px;font-size:10px;font-weight:600;color:rgba(255,255,255,.92);background:rgba(20,32,56,.62);border-radius:7px;padding:2px 7px;pointer-events:none}
   /* place pill */
   #placePill{top:calc(12px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:9px;background:rgba(22,38,66,.82);border:1.5px solid rgba(255,255,255,.35);border-radius:999px;padding:7px 18px 7px 9px;backdrop-filter:blur(6px);box-shadow:0 6px 18px rgba(10,20,50,.4);max-width:44vw}
   #placePill .pin{width:34px;height:34px;border-radius:50%;background:linear-gradient(145deg,#2ee6c8,#18b795);display:grid;place-items:center;flex:none}
@@ -57,7 +57,7 @@
   .vbtn span{font-size:11px;font-weight:700}
   .vbtn.on{background:rgba(255,255,255,.95);color:#173a5e;border-color:#2ee6c8;box-shadow:0 0 0 3px rgba(46,230,200,.55),0 8px 20px rgba(10,20,50,.45)}
   /* toast */
-  #toast{left:50%;transform:translate(-50%,16px);bottom:calc(160px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));background:rgba(20,32,56,.92);border:1.5px solid rgba(46,230,200,.6);color:#fff;border-radius:14px;padding:11px 18px;font-size:14.5px;font-weight:700;opacity:0;pointer-events:none;transition:.25s;max-width:88vw;text-align:center;z-index:30}
+  #toast{left:50%;transform:translate(-50%,16px);bottom:calc(160px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));background:rgb(20,32,56);border:1.5px solid rgba(46,230,200,.75);color:#fff;border-radius:14px;padding:11px 18px;font-size:14.5px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .14s,transform .25s;max-width:88vw;text-align:center;z-index:30}
   #toast.show{opacity:1;transform:translate(-50%,0)}
   /* stamp card */
   #stampCard{left:50%;top:50%;transform:translate(-50%,-46%) scale(.92);width:min(340px,88vw);background:linear-gradient(160deg,#fffdf6,#fff3dd);color:#23406b;border-radius:22px;padding:22px 22px 18px;text-align:center;box-shadow:0 24px 60px rgba(5,15,40,.55);opacity:0;visibility:hidden;pointer-events:none;transition:.28s cubic-bezier(.2,1.4,.4,1);z-index:40;border:2px dashed rgba(255,138,61,.55)}
@@ -93,6 +93,9 @@
   .bubble b{display:block;font-size:11px;letter-spacing:.02em;color:#c96a1e;margin-bottom:1px}
   .bubble span{font-size:13.5px;font-weight:700;line-height:1.4;display:block}
   .bubble::after{content:"";position:absolute;left:50%;bottom:-7px;transform:translateX(-50%);border:8px solid transparent;border-top-color:rgba(255,253,247,.97);border-bottom:0}
+  #goalTag{position:fixed;left:0;top:0;z-index:9;background:rgba(20,32,56,.9);border:1.5px solid #ff8a3d;color:#fff;border-radius:12px;padding:5px 11px 6px;text-align:center;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .2s}
+  #goalTag b{display:block;font-size:13.5px;font-weight:800;line-height:1.3}
+  #goalTag span{display:block;font-size:11px;font-weight:700;color:#ffc48f}
   .bubble.guide{border:2px solid #ff8a3d}
   /* full map overlay */
   #mapOverlay{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(10,18,38,.62);backdrop-filter:blur(3px);opacity:0;visibility:hidden;transition:opacity .25s;padding:14px}
@@ -346,6 +349,7 @@
   <button id="dexReset">기록 지우기</button>
 </div></div>
 <div class="hud" id="toast"></div>
+<div id="goalTag"></div>
 <div class="bubble" id="bubble0"><b></b><span></span></div>
 <div class="bubble" id="bubble1"><b></b><span></span></div>
 
@@ -5064,22 +5068,33 @@ var HERO_R=[190,150,110,80],heroNear=[]; /* 가까울 때만 보이는 창살·�
   inst(new THREE.BoxGeometry(0.75,0.04,3.6),mat(0xf4f4ee,0.95),zebra,false,true);
 })();
 
+/* 역·공원·마을 이름 표지판: 길가에 두 기둥으로 세움. 가장 가까운 찻길을 달리며 읽히는 방향 */
 var LABELS=[
-  {x:1102,z:614,y:36,w:52,t:'야당역',s:'경의중앙선',bg:'#1f5f6e'},
-  {x:1590,z:-758,y:36,w:52,t:'운정역',s:'경의중앙선',bg:'#1f5f6e'},
-  {x:-1824,z:261,y:38,w:64,t:'GTX-A 운정중앙역',s:'Unjeong Jungang',bg:'#173a5e'},
-  {x:640,z:-210,y:42,w:64,t:'운정호수공원',s:'Unjeong Lake Park',bg:'#2e7d5b'},
-  {x:197,z:-622,y:56,w:52,t:'운정행복센터',s:'도서관 · 체육시설',bg:'#1f5f6e'},
-  {x:350,z:520,y:66,w:44,t:'한빛마을',s:'',bg:'#3d5a80'},
-  {x:520,z:-880,y:66,w:44,t:'가람마을',s:'',bg:'#3d5a80'},
-  {x:-80,z:-720,y:66,w:44,t:'해솔마을',s:'',bg:'#3d5a80'},
-  {x:-720,z:280,y:66,w:44,t:'한울마을',s:'',bg:'#3d5a80'},
-  {x:-1180,z:-780,y:66,w:44,t:'산내마을',s:'',bg:'#3d5a80'}
+  {x:1119,z:597,t:'야당역',s:'경의중앙선',bg:'#1f5f6e'},
+  {x:1602,z:-731,t:'운정역',s:'경의중앙선',bg:'#1f5f6e'},
+  {x:-1785,z:245,t:'GTX-A 운정중앙역',s:'Unjeong Jungang',bg:'#173a5e'},
+  {x:425,z:-286,t:'운정호수공원',s:'Unjeong Lake Park',bg:'#2e7d5b'},
+  {x:203,z:-574,t:'운정행복센터',s:'도서관 · 체육시설',bg:'#1f5f6e'},
+  {x:339,z:515,t:'한빛마을',s:'',bg:'#3d5a80'},
+  {x:525,z:-877,t:'가람마을',s:'',bg:'#3d5a80'},
+  {x:-81,z:-714,t:'해솔마을',s:'',bg:'#3d5a80'},
+  {x:-736,z:255,t:'한울마을',s:'',bg:'#3d5a80'},
+  {x:-1203,z:-760,t:'산내마을',s:'',bg:'#3d5a80'}
 ];
-var labelMeshes=LABELS.map(function(L){
-  var m=textSign(L.w,L.w*0.24,L.bg,'#ffffff',L.t,L.s||null);
-  m.position.set(L.x,L.y,L.z);scene.add(m);return m; /* 땅 높이는 아래 raiseWorld에서 더함 */
-});
+(function(){
+  var W=7.2,H=W*0.24,Y=4,post=[],back=[];
+  LABELS.forEach(function(L){
+    var q=roadClearance(L.x,L.z).bestDrive.seg,ry=Math.atan2(q.bx-q.ax,q.bz-q.az),c=Math.cos(ry),n=Math.sin(ry);
+    var face;L.ry=ry;
+    [-1,1].forEach(function(k){var x=L.x+c*k*2.5,z=L.z-n*k*2.5;post.push([x,1,z]);addTrunk(x,z,0.16);
+      var m=k<0?(face=textSign(W,H,L.bg,'#ffffff',L.t,L.s||null)):face.clone();m.material.side=THREE.FrontSide;
+      m.position.set(L.x+n*k*0.12,Y,L.z+c*k*0.12);m.rotation.y=k>0?ry:ry+Math.PI;scene.add(m);}); /* 땅 높이는 아래에서 더함 */
+    back.push([L.x,Y,L.z,ry]);
+  });
+  function put(g,m,a){var o=new THREE.InstancedMesh(g,m,a.length),M=new THREE.Matrix4();a.forEach(function(p,i){o.setMatrixAt(i,M.makeRotationY(p[3]||0).setPosition(p[0],p[1],p[2]));});o.castShadow=o.receiveShadow=true;scene.add(o);}
+  put(new THREE.CylinderGeometry(0.11,0.13,4.2,10),mat(0x8d979c,0.5),post);
+  put(new THREE.BoxGeometry(W+0.24,H+0.24,0.08),mat(0xe9ede8,0.6),back);
+})();
 
 /* 지금까지 놓은 풍경을 저마다 놓인 자리의 땅 높이만큼 올림. 이미 맞춘 것(userData.up)은 건너뜀 */
 (function(){
@@ -6529,11 +6544,29 @@ var bubbleShown=[null,null];
 var _bv=new THREE.Vector3(),_bh=[],_bhT=0;
 function bubbleHud(){ /* 말풍선이 가리면 안 되는 안내판 자리. 위에서부터 차례로 */
   if(performance.now()-_bhT>500){_bhT=performance.now();
-    _bh=['placePill','timeBar','stampBadge','minimapWrap','objective'].map(function(i){var e=document.getElementById(i);return e?e.getBoundingClientRect():null;})
+    _bh=['placePill','timeBar','stampBadge','minimapWrap','objective','attrib','wx'].map(function(i){var e=document.getElementById(i);return e?e.getBoundingClientRect():null;})
       .filter(function(r){return r&&r.width&&r.top<innerHeight*0.45;}).sort(function(a,b){return a.bottom-b.bottom;});}
   return _bh;
 }
+/* 지금 목표 스탬프: 가는 빛줄기와 이름표(이름·거리). 버스 탑승과 산책 코스 중에는 숨김 */
+var deepSaid=false;
+var goalEl=document.getElementById('goalTag'),goalTxt='';
+function updateGoal(){
+  var ns=state.started&&!ride&&!walk?nearestStamp():null,s=ns&&ns.s;
+  STAMPS.forEach(function(q){q.pillar.visible=q===s;});
+  if(s)s.pillar.material.opacity=0.42-0.28*(timeCur?timeCur.dark:0); /* 밤에는 은은하게 */
+  if(!s||state.cardOpen||state.mapOpen){goalEl.style.opacity='0';return;}
+  var g=s.marker.position;_bv.set(g.x,g.y+s.pin.position.y+5.5,g.z).project(camera);
+  if(_bv.z>1||Math.abs(_bv.x)>0.96||Math.abs(_bv.y)>1){goalEl.style.opacity='0';return;}
+  var t=s.name+'|'+fmtDist(ns.d);
+  if(t!==goalTxt){goalTxt=t;goalEl.innerHTML='<b></b><span></span>';goalEl.firstChild.textContent=s.name;goalEl.lastChild.textContent='스탬프 · '+fmtDist(ns.d);}
+  var x=(_bv.x*0.5+0.5)*innerWidth,y=(-_bv.y*0.5+0.5)*innerHeight-6,w=goalEl.offsetWidth/2,h=goalEl.offsetHeight,was=y;
+  bubbleHud().forEach(function(q){if(x+w>q.left&&x-w<q.right&&y-h<q.bottom+6&&y+6>q.top)y=q.bottom+h+10;});
+  if(y-was>120){goalEl.style.opacity='0';return;}
+  goalEl.style.transform='translate(-50%,-100%) translate('+x.toFixed(1)+'px,'+y.toFixed(1)+'px)';goalEl.style.opacity='1';
+}
 function updateBubbles(){
+  updateGoal();
   var show=state.started&&!state.cardOpen&&!state.mapOpen;
   var cand=[];
   if(show){
@@ -6621,12 +6654,12 @@ function poseRider(ch,mode,o){
 }
 var kickGroup=new THREE.Group();
 (function(){
-  var deck=box(0.95,0.22,2.9,0x2b3440,0,0.42,0,kickGroup);deck.castShadow=true;
+  var deck=box(0.95,0.22,2.9,0xff7a2e,0,0.42,0,kickGroup);deck.castShadow=true;
   var glowMat2=new THREE.MeshStandardMaterial({color:0x2ee6c8,emissive:0x2ee6c8,emissiveIntensity:1.4});
   box(0.1,0.1,2.7,glowMat2,-0.5,0.36,0,kickGroup);
   box(0.1,0.1,2.7,glowMat2,0.5,0.36,0,kickGroup);
   var nose=sph(0.48,0xf6f3ec,0,0.45,1.45,kickGroup);nose.scale.set(1,0.5,1);
-  tube(new THREE.Vector3(0,0.5,1.25),new THREE.Vector3(0,2.95,0.8),0.09,0x3d4a57,kickGroup);
+  tube(new THREE.Vector3(0,0.5,1.25),new THREE.Vector3(0,2.95,0.8),0.1,0xf2efe6,kickGroup);
   var bar=cyl(0.09,0.09,1.5,0x2b3440,0,2.98,0.79,kickGroup);bar.rotation.z=Math.PI/2;
   [[1.35],[-1.35]].forEach(function(p){
     var wh=cyl(0.36,0.36,0.24,0x22262d,0,0.36,p[0],kickGroup,18);wh.rotation.z=Math.PI/2;
@@ -6737,9 +6770,9 @@ STAMPS.forEach(function(s){
   var ringMat=new THREE.MeshStandardMaterial({color:0xff8a3d,emissive:0xff8a3d,emissiveIntensity:0.55,roughness:0.5});
   var ring=new THREE.Mesh(new THREE.TorusGeometry(6.2,0.45,10,40),ringMat);
   ring.rotation.x=Math.PI/2;ring.position.y=0.5;g.add(ring);
-  var pillarMat=new THREE.MeshBasicMaterial({color:0xffb35c,transparent:true,opacity:0.15,
+  var pillarMat=new THREE.MeshBasicMaterial({color:0xff9a45,transparent:true,opacity:0.42,
     depthWrite:false,side:THREE.DoubleSide});
-  var pillar=new THREE.Mesh(new THREE.CylinderGeometry(5,5,64,20,1,true),pillarMat);
+  var pillar=new THREE.Mesh(new THREE.CylinderGeometry(0.7,0.7,64,14,1,true),pillarMat);pillar.visible=false; /* 지금 목표일 때만 updateGoal에서 켬 */
   pillar.position.y=32;g.add(pillar);
   var pin=new THREE.Group();pin.position.y=14;g.add(pin);
   sph(3.1,ringMat,0,1.2,0,pin);
@@ -7056,11 +7089,11 @@ function mixVal2(a,b,t){var o={};Object.keys(b).forEach(function(k){o[k]=mixVal(
 
 /* ============ 게임 상태 ============ */
 var MODES={
-  kick:{label:'킥보드',max:15.5,acc:11,brake:20,coast:4.5,lean:1,turn:2.9,radius:1,camDist:12.5,camH:5.4,
+  kick:{label:'킥보드',max:15.5,acc:11,brake:20,coast:4.5,lean:1,turn:2.9,radius:1,camDist:9.6,camH:4.4,
         tip:'킥보드! 호수 산책로 어디든 달릴 수 있어요'},
-  bike:{label:'자전거',max:19,acc:7.5,brake:17,coast:2.6,lean:1.2,turn:2.6,radius:1.05,camDist:13.5,camH:5.8,
+  bike:{label:'자전거',max:19,acc:7.5,brake:17,coast:2.6,lean:1.2,turn:2.6,radius:1.05,camDist:10.4,camH:4.8,
         tip:'자전거! 산책로·자전거길에서 속도 보너스'},
-  bus:{label:'버스',max:33,acc:8,brake:19,coast:5,lean:0.3,turn:1.85,radius:2,camDist:23,camH:10.5,
+  bus:{label:'버스',max:33,acc:8,brake:19,coast:5,lean:0.3,turn:1.85,radius:2,camDist:19.5,camH:9.2,
         tip:'버스 출발! 실제 도로만 달려요. 아래 버튼으로 목표 근처 정류장까지 점프할 수 있어요'}
 };
 var state={
@@ -7245,7 +7278,7 @@ $('freeBtn').addEventListener('click',function(){
 });
 $('againBtn').addEventListener('click',function(){
   STAMPS.forEach(function(s){
-    s.got=false;s.pillar.visible=true;
+    s.got=false;
     s.ringMat.color.setHex(0xff8a3d);s.ringMat.emissive.setHex(0xff8a3d);
     s.pin.visible=true;
   });
@@ -7376,7 +7409,7 @@ function tunnelPass(T,flat){
   state.x=x;state.z=z;state.tunnel=T;
   return true;
 }
-/* 물 깊이 0~1: 다리·길 위와 섬은 0, 물가에서 안쪽으로 갈수록 깊어짐 */
+/* 물 깊이 0~1.3(1이 허리, 1.3이 가슴): 다리·길 위와 섬은 0, 물가에서 안쪽으로 갈수록 깊어짐 */
 function waterDepth(x,z,onPath){
   if(brAt(x,z)){if(!state.low)return 0;onPath=9;}
   if(onPath<0.5)return 0;
@@ -7386,7 +7419,7 @@ function waterDepth(x,z,onPath){
     if(!pip(x,z,w[1]))continue;
     var e=nearestEdge(x,z,w[1]).d,isle=false;
     for(var h=2;h<w.length;h++){if(pip(x,z,w[h])){isle=true;break;}e=Math.min(e,nearestEdge(x,z,w[h]).d);}
-    if(!isle)d=Math.max(d,Math.min(1,e/7));
+    if(!isle)d=Math.max(d,Math.min(1,e/7)+Math.min(0.3,Math.max(0,e-7)/40));
   }
   if(SR.has(x,z))d=Math.max(d,SR.depth(x,z));
   else if(d<1)streamSegs.forEach(function(g){var q=segDist(x,z,g).d;if(q<STREAM_HW)d=Math.max(d,Math.min(0.6,(STREAM_HW-q)/4));});
@@ -7753,11 +7786,16 @@ function drawFullMap(){
     g.fillStyle='#ffffff';
     g.font='900 '+(sel?16:14)+'px "UJ Sans","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
     g.fillText(st.got?'✓':'★',p[0],p[1]+1);
-    var dir=PIN_LABEL_DIR[i];
+  });
+  /* 이름은 핀을 다 그린 뒤 맨 위에 */
+  STAMPS.forEach(function(st,i){
+    var p=worldToMap(st.x,st.z,s),sel=mapSel===st,dir=PIN_LABEL_DIR[i];
+    if(p[0]<-70||p[0]>s.w+70||p[1]<-50||p[1]>s.h+50)return;
     g.font='800 '+(sel?14:12.5)+'px "UJ Sans","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
     g.textAlign=dir[2];
-    g.lineWidth=4;g.strokeStyle='rgba(255,255,255,.92)';
-    g.strokeText(st.name,p[0]+dir[0],p[1]+dir[1]);
+    var tw=g.measureText(st.name).width,th=sel?21:19,lx=p[0]+dir[0]-(dir[2]==='right'?tw:dir[2]==='center'?tw/2:0)-6,ly=p[1]+dir[1]-th/2;
+    g.beginPath();if(g.roundRect)g.roundRect(lx,ly,tw+12,th,6);else g.rect(lx,ly,tw+12,th);
+    g.fillStyle='rgba(255,255,255,.94)';g.fill();g.lineWidth=1.5;g.strokeStyle=st.got?'#18b795':'#ff8a3d';g.stroke();
     g.fillStyle='#23406b';
     g.fillText(st.name,p[0]+dir[0],p[1]+dir[1]);
     g.textAlign='center';
@@ -9904,7 +9942,7 @@ function animate(frameT){
       var align=Math.max(0.15,Math.cos(diff));
       var surf=1;
       if(rc.any>3){onGrass=inGreen(state.x,state.z);surf=onGrass?0.82:0.55;}
-      if(wade>0){onGrass=false;surf=Math.min(surf,1-0.52*wade);}
+      if(wade>0){onGrass=false;surf=Math.min(surf,1-0.52*wade);if(wade>1.12&&!deepSaid){deepSaid=true;toast('물이 깊어 느려졌어요. 물가로 나가면 다시 빨라져요');}}
       var maxSp=mode.max*input.m*align*surf;
       if(state.mode==='bike'&&rc.path<2.5)maxSp*=1.45;
       if(state.mode==='kick'&&rc.path<2.5)maxSp*=1.12;
@@ -10013,10 +10051,6 @@ function animate(frameT){
     clouds.forEach(function(c,i){
       c.position.x+=dt*(2.2+i*0.25);
       if(c.position.x>2700)c.position.x=-6400;
-    });
-    labelMeshes.forEach(function(m){
-      m.rotation.y=Math.atan2(camera.position.x-m.position.x,
-                              camera.position.z-m.position.z);
     });
     trains.forEach(function(q){
       if(!ride||ride.b!==q)stepTrain(q,dt);
