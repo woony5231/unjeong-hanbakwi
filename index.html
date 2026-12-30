@@ -1767,10 +1767,71 @@ var LAND_S=40,LAND_W=242,LAND_D=107,LAND_X=-6600,LAND_Z=-2120,landH=new Float32A
     v+=d;landH[k]=v/10;}}
 })();
 /* 화면에 그리는 삼각형과 똑같은 면의 높이 */
-function landY(x,z){
+function landRaw(x,z){
   var u=Math.max(0,Math.min(LAND_W-1.001,(x-LAND_X)/LAND_S)),v=Math.max(0,Math.min(LAND_D-1.001,(z-LAND_Z)/LAND_S)),i=Math.floor(u),j=Math.floor(v),k=j*LAND_W+i;
   u-=i;v-=j;var a=landH[k],c=landH[k+LAND_W+1];
   return u>=v?a+(landH[k+1]-a)*u+(c-landH[k+1])*v:a+(landH[k+LAND_W]-a)*v+(c-landH[k+LAND_W])*u;
+}
+/* ---- 출판단지 하천: 40m 격자로는 둑이 뭉개져서 이 구역만 5m로 나눔. 멀리 퍼진 비탈을 물가 쪽으로 당겨 둑을 세운 것으로 어림 ----
+   v: 물길 한가운데에서 잰 거리(남쪽이 +), u: 물길 방향 거리 */
+var RIV={x:-4960,z:-47,tx:0.9578,tz:0.2875,s:20.5,n:-25.5};
+function rivU(x,z){return (x-RIV.x)*RIV.tx+(z-RIV.z)*RIV.tz;}
+function rivV(x,z){return (z-RIV.z)*RIV.tx-(x-RIV.x)*RIV.tz;}
+function rivP(u,v){return [RIV.x+u*RIV.tx-v*RIV.tz,RIV.z+u*RIV.tz+v*RIV.tx];}
+var FINE={x:-5120,z:-200,w:81,d:73,s:5},fineH=new Float32Array(81*73);
+(function(){
+  for(var j=0,k=0;j<FINE.d;j++)for(var i=0;i<FINE.w;i++,k++){
+    var x=FINE.x+i*FINE.s,z=FINE.z+j*FINE.s,h=landRaw(x,z),u=rivU(x,z),v=rivV(x,z),a=Math.abs(v),q,t;
+    var e=Math.max(0,Math.min(1,(u+130)/46,(236-u)/46));e=e*e*(3-2*e);fineH[k]=h;
+    if(!e||a>=130)continue;
+    var top=v>0?RIV.s:-RIV.n,foot=v>0?9:15,far=Math.max(a,top);
+    q=rivP(u,(v>0?1:-1)*(82+(far-top)*48/(130-top)));t=landRaw(q[0],q[1]);
+    if(a<top){q=rivP(u,0);var b=landRaw(q[0],q[1]);t=b+(t-b)*Math.max(0,(a-foot)/(top-foot));}
+    fineH[k]=h+(t-h)*e;
+  }
+})();
+function inFine(x,z){return x>=FINE.x&&z>=FINE.z&&x<FINE.x+400&&z<FINE.z+360;}
+/* 다리를 뺀 땅 높이 */
+function terY(x,z){
+  if(!inFine(x,z))return landRaw(x,z);
+  var u=Math.min(FINE.w-1.0001,(x-FINE.x)/FINE.s),v=Math.min(FINE.d-1.0001,(z-FINE.z)/FINE.s),i=Math.floor(u),j=Math.floor(v),k=j*FINE.w+i;
+  u-=i;v-=j;var a=fineH[k],c=fineH[k+FINE.w+1];
+  return u>=v?a+(fineH[k+1]-a)*u+(c-fineH[k+1])*v:a+(fineH[k+FINE.w]-a)*v+(c-fineH[k+FINE.w])*u;
+}
+/* 다리 {w 찻길 너비, hw 바깥 반너비, up 가운데가 솟은 높이}. 양 끝은 둑 위 땅과 이어짐 */
+var BRG=[[-4874,5,-4855,-55,10,8,0],[-5029,-42,-5011,-103,15,10.5,0],[-4969,-15,-4948,-84,0,4.5,0],[-4911,4,-4889,-68,0,4.5,3.2]].map(function(q){
+  var dx=q[2]-q[0],dz=q[3]-q[1],L=Math.hypot(dx,dz);dx/=L;dz/=L;
+  var v0=rivV(q[0],q[1]),dv=dz*RIV.tx-dx*RIV.tz,a0=(26.3-v0)/dv;
+  return {x:q[0]+dx*a0,z:q[1]+dz*a0,dx:dx,dz:dz,L:(-31.2-26.3)/dv,w:q[4],hw:q[5],up:q[6]};});
+function brP(b,a,l){return [b.x+b.dx*a-b.dz*l,b.z+b.dz*a+b.dx*l];}
+function brY(b,a,l){if(!b.w)l=0;var p=brP(b,0,l),q=brP(b,b.L,l),y=terY(p[0],p[1]);return y+(terY(q[0],q[1])-y)*a/b.L+(b.up?b.up*Math.max(0,Math.min(1,a/11,(b.L-a)/11)):0);}
+/* 이 자리를 덮은 다리. pad: 옆으로 더 넓게 봄 */
+function brAt(x,z,pad){
+  pad=pad||0;if(x<-5060-pad||x>-4830+pad||z<-125-pad||z>40+pad)return null;
+  for(var i=0;i<BRG.length;i++){var b=BRG[i],X=x-b.x,Z=z-b.z,a=X*b.dx+Z*b.dz,l=Z*b.dx-X*b.dz;
+    if(a>=0&&a<=b.L&&Math.abs(l)<=b.hw+pad)return {b:b,a:a,l:l,y:brY(b,a,Math.max(-b.hw,Math.min(b.hw,l)))};}
+  return null;
+}
+function landY(x,z){var b=brAt(x,z);return b?b.y:terY(x,z);}
+/* 플레이어가 선 높이. state.low: 다리 아래에 있음 */
+function baseY(x,z){return state.low?terY(x,z):landY(x,z);}
+/* 볼록한 조각들에서 다리 자리를 오려 냄 (길 면은 다리에 따로 깔기 때문) */
+function brCut(polys,pi){
+  BRG.forEach(function(b){
+    var out=[];
+    polys.forEach(function(p){
+      var rest=[],cur=p,F=[function(X,Z){return X*b.dx+Z*b.dz;},function(X,Z){return b.L-X*b.dx-Z*b.dz;},function(X,Z){return b.hw-Z*b.dx+X*b.dz;},function(X,Z){return b.hw+Z*b.dx-X*b.dz;}];
+      if(F.some(function(f){return p.every(function(r){return f(r[pi]-b.x,r[pi+2]-b.z)<=1e-4;});})){out.push(p);return;}
+      F.forEach(function(f){
+        if(cur.length<3)return;var I=[],O=[];
+        cur.forEach(function(A,i){var B=cur[(i+1)%cur.length],u=f(A[pi]-b.x,A[pi+2]-b.z),v=f(B[pi]-b.x,B[pi+2]-b.z);
+          (u>0?I:O).push(A);if(u>0!==v>0){var t=u/(u-v),M=A.map(function(w,e){return w+(B[e]-w)*t;});I.push(M);O.push(M);}});
+        if(O.length>2)rest.push(O);cur=I;});
+      out=out.concat(rest);
+    });
+    polys=out;
+  });
+  return polys;
 }
 /* ============ 운정지하차도 ============
    x -2031 ~ -1640 사이를 파 내려간 길. 가운데 x -1888 ~ -1772는 역 광장 아래(뚜껑). landY는 땅 위 높이 그대로 두고, 길바닥은 landY에서 깊이 ugD(x)만큼 내림.
@@ -1793,7 +1854,7 @@ function ugTop(x,z){return ugLid(x)&&ugIn(x,z);}
 /* 차가 다니는 길 높이: 지하차도 안에서는 파인 바닥 */
 function roadY(x,z){return ugIn(x,z)?landY(x,z)-ugD(x):landY(x,z);}
 /* 플레이어·카메라가 보는 땅 높이. state.under: 지하차도 바닥에 있음 */
-function footY(x,z){return state.under&&ugIn(x,z)?landY(x,z)-ugD(x):groundY(x,z);}
+function footY(x,z){return state.under&&ugIn(x,z)?landY(x,z)-ugD(x):state.low?moundY(x,z)+terY(x,z):groundY(x,z);}
 function footClear(x,z){return state.under&&ugIn(x,z)?{drive:-1,path:1e9,any:-1,bestDrive:null}:roadClearance(x,z);}
 /* 땅에 붙은 면에서 지하차도 뚫린 자리를 오려 냄 */
 function ugCut(mesh){
@@ -1839,7 +1900,7 @@ function ugCut(mesh){
   g.setIndex(keep);g.computeBoundingSphere();return true;
 }
 /* 매끈한 음영용 기울기 */
-function landNormal(x,z,out){return out.set(landY(x-28,z)-landY(x+28,z),56,landY(x,z-28)-landY(x,z+28)).normalize();}
+function landNormal(x,z,out){var e=28;if(inFine(x,z))e=Math.max(5,28-Math.min(x-FINE.x,z-FINE.z,FINE.x+400-x,FINE.z+360-z)*0.4);return out.set(terY(x-e,z)-terY(x+e,z),2*e,terY(x,z-e)-terY(x,z+e)).normalize();}
 /* 세계 좌표로 만든 면을 땅 격자 모양대로 잘라 땅에 붙임. cut=false면 자르지 않고 높이만 맞춤 */
 function drape(mesh,cut,tol){ /* tol: 이만큼(m)까지 꺾이는 곳은 자르지 않음. 클수록 가볍지만 이음매 틈이 보임 */
   tol=tol||0.02;
@@ -1851,7 +1912,7 @@ function drape(mesh,cut,tol){ /* tol: 이만큼(m)까지 꺾이는 곳은 자르
   function emit(r,src){
     var key=src!=null?src:null;
     if(key!=null&&seen.has(key))return seen.get(key);
-    var x=r[pi],z=r[pi+2],o=r.slice();o[pi+1]+=landY(x,z);
+    var x=r[pi],z=r[pi+2],o=r.slice();o[pi+1]+=terY(x,z);
     if(ni!=null&&o[ni+1]>0.6){landNormal(x,z,N);var nx=o[ni]+N.x,ny=N.y*o[ni+1],nz=o[ni+2]+N.z,l=Math.hypot(nx,ny,nz);o[ni]=nx/l;o[ni+1]=ny/l;o[ni+2]=nz/l;}
     for(var j=0;j<W;j++)out.push(o[j]);
     if(key!=null)seen.set(key,cnt);
@@ -1868,7 +1929,7 @@ function drape(mesh,cut,tol){ /* tol: 이만큼(m)까지 꺾이는 곳은 자르
         for(var i=0;i<m;i++){
           var A=rest[i],B=rest[(i+1)%m],x=rv[i]-c,y=rv[(i+1)%m]-c;
           if(x<=0)a.push(A);if(x>=0){b.push(A);bv.push(rv[i]);}
-          if((x<0&&y>0)||(x>0&&y<0)){var t=x/(x-y),M=new Array(W);for(var j=0;j<W;j++)M[j]=A[j]+(B[j]-A[j])*t;var ha=landY(A[pi],A[pi+2]),hb=landY(B[pi],B[pi+2]);off=Math.max(off,Math.abs(landY(M[pi],M[pi+2])-ha-(hb-ha)*t));a.push(M);b.push(M);bv.push(c);}
+          if((x<0&&y>0)||(x>0&&y<0)){var t=x/(x-y),M=new Array(W);for(var j=0;j<W;j++)M[j]=A[j]+(B[j]-A[j])*t;var ha=terY(A[pi],A[pi+2]),hb=terY(B[pi],B[pi+2]);off=Math.max(off,Math.abs(terY(M[pi],M[pi+2])-ha-(hb-ha)*t));a.push(M);b.push(M);bv.push(c);}
         }
         if(small&&off<tol)continue; /* 거의 평평하면 자르지 않음 (삼각형 줄이기) */
         if(a.length>2)res.push(a);rest=b;rv=bv;if(b.length<3)break;
@@ -1878,12 +1939,16 @@ function drape(mesh,cut,tol){ /* tol: 이만큼(m)까지 꺾이는 곳은 자르
     return res;
   }
   function fx(r){return (r[pi]-LAND_X)/LAND_S;}function fz(r){return (r[pi+2]-LAND_Z)/LAND_S;}function fd(r){return fx(r)-fz(r);}
+  function gx(r){return (r[pi]-FINE.x)/FINE.s;}function gz(r){return (r[pi+2]-FINE.z)/FINE.s;}function gd(r){return gx(r)-gz(r);}
+  function fine(p){return p.some(function(r){return r[pi]>FINE.x;})&&p.some(function(r){return r[pi]<FINE.x+400;})&&p.some(function(r){return r[pi+2]>FINE.z;})&&p.some(function(r){return r[pi+2]<FINE.z+360;});}
   for(var t=0;t<n;t+=3){
     var a=ix?ix[t]:t,b=ix?ix[t+1]:t+1,c=ix?ix[t+2]:t+2,A=read(a),B=read(b),C=read(c);
-    var one=!cut||(function(){var x0=Math.floor(fx(A)),z0=Math.floor(fz(A)),d0=Math.floor(fd(A));
+    var one=!cut||(function(){if(fine([A,B,C]))return false;var x0=Math.floor(fx(A)),z0=Math.floor(fz(A)),d0=Math.floor(fd(A));
       return Math.floor(fx(B))===x0&&Math.floor(fx(C))===x0&&Math.floor(fz(B))===z0&&Math.floor(fz(C))===z0&&Math.floor(fd(B))===d0&&Math.floor(fd(C))===d0;})();
     if(one){idx.push(emit(A,a),emit(B,b),emit(C,c));continue;}
-    split(split(split([[A,B,C]],fx),fz),fd).forEach(function(p){
+    var parts=split(split(split([[A,B,C]],fx),fz),fd);
+    if(fine([A,B,C])){var F1=[],F0=[];parts.forEach(function(p){(fine(p)?F1:F0).push(p);});parts=F0.concat(split(split(split(F1,gx),gz),gd));if(mesh.userData.road)parts=brCut(parts,pi);}
+    parts.forEach(function(p){
       var f=p.map(function(r){return emit(r,r===A?a:(r===B?b:(r===C?c:null)));});
       for(var i=1;i<f.length-1;i++)idx.push(f[0],f[i],f[i+1]);
     });
@@ -2228,7 +2293,7 @@ var HUMAN=(function(){
 /* 바닥에 깔리는 면은 높이가 거의 같아 서로 다투며 깜박이므로, 높이 대신 정해진 순서(order)로 덧칠함.
    하늘(-10) 다음, 일반 물체(0) 이전에 그려야 함 */
 function flatLayer(mesh,order){
-  var m=mesh.material;mesh.renderOrder=order;
+  var m=mesh.material;mesh.renderOrder=order;mesh.userData.road=order>=-5&&order!==-4.55;
   m.depthWrite=false;m.polygonOffset=true;m.polygonOffsetFactor=-2;m.polygonOffsetUnits=-4;
   mesh.receiveShadow=true;return drape(mesh,true,0.0002);
 }
@@ -2270,6 +2335,8 @@ var landTex=canvasTex(3451,1290,function(g,W0,H){
     g.restore();});
   WEST.l.forEach(function(q){path(q[1]);g.closePath();g.fillStyle=q[0]===0?'#d2cdbd':'#d3cfc4';g.fill();});
   WEST.b.forEach(function(b){path(b.slice(2));g.closePath();g.strokeStyle=b[0]>25?'#94b36c':'#cdc7b7';g.lineWidth=(b[0]>25?18:9)*k;g.stroke();});
+  /* 출판단지 하천 둔치는 풀밭 */
+  (function(){var f=[];for(var u=-90;u<=240;u+=30)f=f.concat(rivP(u,RIV.s));for(u=240;u>=-90;u-=30)f=f.concat(rivP(u,RIV.n));path(f);g.closePath();g.fillStyle='#8fae63';g.fill();})();
   WEST.r.forEach(function(q){if(q[0]>3)return;path(q.slice(2));g.strokeStyle='#cbc5b5';g.lineWidth=(q[1]+(q[0]>1?3:7))*k;g.stroke();});
   g.restore();g.restore();
 });
@@ -2294,7 +2361,9 @@ function westPart(key,flatOf,make){
 var baseGround=(function(){
   var B=new GeoBuilder(false),c=new THREE.Color(0xffffff),n=new THREE.Vector3(),i,j;
   for(j=0;j<LAND_D;j++)for(i=0;i<LAND_W;i++){var x=LAND_X+i*LAND_S,z=LAND_Z+j*LAND_S;landNormal(x,z,n);B.vert(x,landH[j*LAND_W+i],z,n.x,n.y,n.z,c);}
-  for(j=0;j<LAND_D-1;j++)for(i=0;i<LAND_W-1;i++){var k=j*LAND_W+i;B.quad(k,k+LAND_W,k+LAND_W+1,k+1);}
+  for(j=0;j<LAND_D-1;j++)for(i=0;i<LAND_W-1;i++){if(inFine(LAND_X+i*LAND_S+1,LAND_Z+j*LAND_S+1))continue;var k=j*LAND_W+i;B.quad(k,k+LAND_W,k+LAND_W+1,k+1);}
+  var k0=B.n;for(j=0;j<FINE.d;j++)for(i=0;i<FINE.w;i++){x=FINE.x+i*FINE.s;z=FINE.z+j*FINE.s;landNormal(x,z,n);B.vert(x,fineH[j*FINE.w+i],z,n.x,n.y,n.z,c);}
+  for(j=0;j<FINE.d-1;j++)for(i=0;i<FINE.w-1;i++){k=k0+j*FINE.w+i;B.quad(k,k+FINE.w,k+FINE.w+1,k+1);}
   /* 지도 가장자리는 아래로 내려 끝이 뜨지 않게 */
   function edge(k0,k1){function lo(k){return B.vert(B.pos[k*3],-16,B.pos[k*3+2],0,1,0,c);}B.quad(k0,k1,lo(k1),lo(k0));}
   for(i=0;i<LAND_W-1;i++){edge(i,i+1);edge((LAND_D-1)*LAND_W+i+1,(LAND_D-1)*LAND_W+i);}
@@ -5275,6 +5344,90 @@ var labelMeshes=LABELS.map(function(L){
     [[YARD,0.35,0.4],[YARD,0.65,0.4],[YARD,0.35,0.72],[YARD,0.65,0.72],[YARD2,0.4,0.6],[YARD2,0.6,0.6]].forEach(function(q){var p=at(q[0],q[1],q[2]),y=Y(p);
       slab(g,[p[0]-ux*1.1,p[1]-uz*1.1],[p[0]+ux*1.1,p[1]+uz*1.1],y+0.48,y+0.48,0.08,0.5,0xa8845c);[-0.9,0.9].forEach(function(m){slab(g,[p[0]+ux*m-0.05,p[1]+uz*m],[p[0]+ux*m+0.05,p[1]+uz*m],y+0.4,y+0.4,0.6,0.42,0x4b5257);});addTrunk(p[0],p[1],0.6);});
   })();
+  /* ---- 9) 출판단지 하천: 다리 넷, 둑 위 나무 바닥길과 난간, 둔치 계단, 쌍등 가로등 ---- */
+  (function(){
+    var K=54000,r=seededRand(6262),STEEL=0x9aa1a6,PIPE=0x6e4236,BLK=0x26282b;
+    function box(k,p,q,y0,y1,yb0,yb1,wd,c){slab(R(k,K),p,q,y0,y1,yb0,wd,c);}
+    function tube(k,A,B,rad,c){ /* A,B: [x,y,z] */
+      var g=R(k,K),d=new THREE.Vector3(B[0]-A[0],B[1]-A[1],B[2]-A[2]).normalize(),u=new THREE.Vector3(0,1,0).cross(d).normalize(),v=d.clone().cross(u),C=col(c),n=7,pr=null;
+      for(var i=0;i<=n;i++){var t=i/n*2*Math.PI,x=u.x*Math.cos(t)+v.x*Math.sin(t),y=u.y*Math.cos(t)+v.y*Math.sin(t),z=u.z*Math.cos(t)+v.z*Math.sin(t);
+        var a=g.vert(A[0]+x*rad,A[1]+y*rad,A[2]+z*rad,x,y,z,C),b=g.vert(B[0]+x*rad,B[1]+y*rad,B[2]+z*rad,x,y,z,C);if(pr)g.quad(pr[0],pr[1],b,a);pr=[a,b];}}
+    function up(k,p,y0,y1,s,c){slab(R(k,K),[p[0]-s/2,p[1]],[p[0]+s/2,p[1]],y1,y1,y1-y0,s,c);}
+    function xyz(b,a,l,h){var p=brP(b,a,l);return [p[0],brY(b,a,l)+h,p[1]];}
+    function beam(k,b,a0,a1,l,h,th,wd,c){var p=brP(b,a0,l),q=brP(b,a1,l);slab(R(k,K),p,q,brY(b,a0,l)+h,brY(b,a1,l)+h,th,wd,c);}
+    function cuts(b){return b.up?[0,11,b.L-11,b.L]:[0,b.L];}
+    BRG.forEach(function(b,bi){
+      var cu=cuts(b),i,j,a,l,n,N=Math.round(b.hw*2/2.6),dl=b.hw*2/N,road=b.w>0;
+      /* 상판과 옆면 */
+      for(j=0;j+1<cu.length;j++){
+        for(i=0;i<N;i++)beam('w',b,cu[j],cu[j+1],-b.hw+dl*(i+0.5),0.05,road?1.1:0.7,dl,road?0xb9b8b2:0x8f979c);
+        [-1,1].forEach(function(s){beam('w',b,cu[j],cu[j+1],s*(b.hw-0.12),road?0.36:0.2,road?1.5:1.0,0.24,road?0xc9c7c0:0x7f888e);});}
+      /* 기둥 */
+      b.piers=[];
+      (road?[0.29,0.7]:[0.5]).forEach(function(t){a=b.L*t;var W=road?b.hw-1.6:1.5,cy=brY(b,a,0)-(road?1.0:0.6);
+        slab(R('w',K),brP(b,a,-b.hw+0.6),brP(b,a,b.hw-0.6),cy,cy,0.9,1.5,0xa9a8a2);
+        (road?[-W,0,W]:[0]).forEach(function(l){var p=brP(b,a,l),y=terY(p[0],p[1]);if(road)tube('w',[p[0],y-0.8,p[1]],[p[0]+0.001,cy-0.6,p[1]],0.75,0xb0afa9);else slab(R('w',K),brP(b,a,l-1.3),brP(b,a,l+1.3),cy-0.6,cy-0.6,cy-0.6-y+0.8,1.1,0xa9a8a2);b.piers.push([p[0],p[1],road?0.85:1.4]);});});
+      if(road){
+        /* 찻길 면, 보도, 흰 가드레일, 물결 모양 굵은 파이프 */
+        var g=parts['d'+bi]=parts['d'+bi]||{k:'d',b:new GeoBuilder(true)},C=col(b.w>12?0xffffff:0xb8bcc2);g=g.b;n=6;
+        for(i=0;i<n;i++){var l0=-b.w/2+b.w*i/n,l1=l0+b.w/n,v=[[0,l0],[0,l1],[b.L,l1],[b.L,l0]].map(function(q){var p=xyz(b,q[0],q[1],0.155);return g.vert(p[0],p[1],p[2],0,1,0,C,q[1]/b.w+0.5,q[0]/15);});g.quad(v[0],v[1],v[2],v[3]);}
+        [-1,1].forEach(function(s){
+          var m=(b.w/2+b.hw)/2,wl=s*(b.w/2+0.28),pl=s*(b.hw-0.3);
+          beam('p',b,0,b.L,s*(m+0.02),0.2,0.16,b.hw-b.w/2-0.1,0xc9c4b8);
+          n=Math.round(b.L/2);for(i=0;i<=n;i++){a=b.L*i/n;a=Math.max(0.1,Math.min(b.L-0.1,a));beam('s',b,a-0.07,a+0.07,wl,0.98,0.85,0.14,0xe9ebeb);}
+          beam('s',b,0,b.L,wl-s*0.09,0.96,0.24,0.09,0xf4f5f4);beam('s',b,0,b.L,wl-s*0.09,0.58,0.2,0.09,0xf4f5f4);
+          var p=brP(b,0,wl),q=brP(b,b.L,wl);for(i=0;i<8;i++)addRail(p[0]+(q[0]-p[0])*i/8,p[1]+(q[1]-p[1])*i/8,p[0]+(q[0]-p[0])*(i+1)/8,p[1]+(q[1]-p[1])*(i+1)/8);
+          function wave(a){return 1.0+0.42*Math.sin(a/b.L*Math.PI*3-0.6)*Math.min(1,a/6,(b.L-a)/6);}
+          n=30;for(i=0;i<n;i++){var a0=b.L*i/n,a1=b.L*(i+1)/n;tube('w',xyz(b,a0,pl,wave(a0)),xyz(b,a1,pl,wave(a1)),0.27,PIPE);
+            if(i%2===0)beam('s',b,a0+0.1,a0+0.2,pl,wave(a0),wave(a0),0.1,0x4a322b);}
+          [0.45,0.72].forEach(function(h){beam('s',b,0,b.L,pl,h,0.05,0.05,0x5d3a30);});
+        });
+      }else{
+        /* 나무 널판 */
+        n=Math.round(b.L/0.9);for(i=0;i<n;i++){var u0=b.L*i/n,u1=b.L*(i+1)/n;if(b.up&&(u0<11||u1>b.L-11))continue;beam('w',b,u0+0.02,u1-0.02,0,0.13,0.1,b.hw*2-0.5,[0x8d5b48,0x97644f,0x845342][Math.floor(r()*3)]);}
+        if(b.up)[0,1].forEach(function(e){for(i=0;i<20;i++){var c=(i+0.5)*0.55,ac=e?b.L-c:c;var P0=brP(b,ac-0.275,0),P1=brP(b,ac+0.275,0),y=brY(b,ac,0)+0.13;slab(R('w',K),P0,P1,y,y,0.3,b.hw*2-0.5,i%2?0xa9a79f:0xb8b6ae);}
+          for(var h=0;h<2;h++){var ah=e?b.L-9.5:9.5,ph=brP(b,ah,h?2.6:-2.6),yh=brY(b,ah,0)-0.6;slab(R('w',K),[ph[0]-0.3,ph[1]],[ph[0]+0.3,ph[1]],yh,yh,yh-terY(ph[0],ph[1])+0.6,0.6,0xa9a8a2);b.piers.push([ph[0],ph[1],0.4]);}});
+        [-1,1].forEach(function(s){
+          var pl=s*(b.hw-0.3);n=Math.round(b.L/2);
+          for(i=0;i<=n;i++){a=Math.max(0.1,Math.min(b.L-0.1,b.L*i/n));
+            if(b.up)beam('s',b,a-0.04,a+0.04,pl,1.2,1.2,0.08,STEEL);else tube('s',xyz(b,a,pl,0),xyz(b,a+0.02,pl+s*0.28,1.22),0.05,STEEL);} /* 나무다리 난간은 바깥으로 기울어짐 */
+          for(j=0;j+1<cu.length;j++){beam('s',b,cu[j],cu[j+1],b.up?pl:pl+s*0.26,1.24,0.09,0.12,b.up?0xb9bfc3:0x7a4a3b);
+            if(b.up){var A=xyz(b,cu[j],pl,0.15),B1=xyz(b,cu[j+1],pl,0.15),gl=R('g',K),nx=-b.dz*s,nz=b.dx*s,w=col(0xffffff);gl.quad(gl.vert(A[0],A[1],A[2],nx,0,nz,w),gl.vert(B1[0],B1[1],B1[2],nx,0,nz,w),gl.vert(B1[0],B1[1]+0.95,B1[2],nx,0,nz,w),gl.vert(A[0],A[1]+0.95,A[2],nx,0,nz,w));}
+            else [0.3,0.52,0.74,0.96].forEach(function(h){beam('s',b,cu[j],cu[j+1],pl+s*h*0.23,h,0.03,0.03,0xb4babd);});}
+        });
+        if(b.up)[0.32,0.5,0.68].forEach(function(t,i){var l=i%2?-3.3:3.3,p=brP(b,b.L*t,l),y=brY(b,b.L*t,l);
+          up('s',p,y,y+2.75,0.08,0xd5d8d8);up('w',p,y+0.1,y+0.8,1.0,0x3e4447);
+          for(var k=0;k<8;k++){var t0=k*Math.PI/4,t1=t0+Math.PI/4,g=R('w',K),c=col(k%2?0x1f5a45:0x27694f),nn=[Math.sin(t0+0.39)*0.5,0.86,Math.cos(t0+0.39)*0.5];
+            g.tri(g.vert(p[0]+Math.sin(t0)*1.55,y+2.35,p[1]+Math.cos(t0)*1.55,nn[0],nn[1],nn[2],c),g.vert(p[0]+Math.sin(t1)*1.55,y+2.35,p[1]+Math.cos(t1)*1.55,nn[0],nn[1],nn[2],c),g.vert(p[0],y+3.0,p[1],nn[0],nn[1],nn[2],c));}
+          addTrunk(p[0],p[1],0.55);});
+      }
+    });
+    /* 둑 위 나무 바닥길, 난간. 다리와 계단 앞은 비움 */
+    var UB=BRG.map(function(b){return [[b.L*0.02,1],[b.L*0.98,-1]].map(function(q){var p=brP(b,q[0],0);return [rivU(p[0],p[1]),b.hw+0.7,q[1]];});}).reduce(function(a,b){return a.concat(b);},[]),ST=[31,70+66];
+    [[1,23.4,4.0],[-1,-28.4,-4.0]].forEach(function(S){
+      var s=S[0],v0=S[1];
+      function clear(u,pad){return !UB.some(function(q){return q[2]===s&&Math.abs(q[0]-u)<q[1]+pad;});}
+      for(var u=-54;u<86;u+=1.25){var m=rivP(u+0.6,v0+S[2]/2),e=rivP(u+0.6,v0+S[2]);if(!clear(u+0.6,0)||roadClearance(e[0],e[1]).drive<0.1)continue;
+        flat(R('m',K),[rivP(u,v0),rivP(u+1.18,v0),rivP(u+1.18,v0+S[2]),rivP(u,v0+S[2])],[0x8d5b48,0x97644f,0x845342][Math.floor(r()*3)]);}
+      var from=null,runs=[];for(u=-56;u<=206;u+=0.5){var ok=u<206&&clear(u,0)&&!ST.some(function(t){return Math.abs(t-u)<1.9;});if(ok&&from===null)from=u;if(!ok&&from!==null){if(u-from>2)runs.push([from,u-0.5]);from=null;}}
+      runs.forEach(function(q){var n=Math.max(1,Math.round((q[1]-q[0])/2.2));
+        for(var i=0;i<n;i++){var A=rivP(q[0]+(q[1]-q[0])*i/n,v0),B=rivP(q[0]+(q[1]-q[0])*(i+1)/n,v0),ya=terY(A[0],A[1]),yb=terY(B[0],B[1]);
+          up('s',A,ya-0.3,ya+1.1,0.09,STEEL);if(i===n-1)up('s',B,yb-0.3,yb+1.1,0.09,STEEL);
+          [[1.12,0.09,0x7a4a3b],[0.82,0.035,0xb4babd],[0.58,0.035,0xb4babd],[0.34,0.035,0xb4babd]].forEach(function(h){slab(R('s',K),A,B,ya+h[0],yb+h[0],h[1],h[1],h[2]);});
+          addRail(A[0],A[1],B[0],B[1]);}});
+      /* 둔치로 내려가는 계단 */
+      ST.forEach(function(u){var foot=s>0?9:-15,n=16;for(var i=0;i<n;i++){var va=v0+(foot-v0)*i/n,vb=v0+(foot-v0)*(i+1)/n,A=rivP(u,va),B=rivP(u,vb),M=rivP(u,(va+vb)/2),y=terY(M[0],M[1])+0.16;slab(R('w',K),A,B,y,y,0.7,3.2,i%2?0xc3c0b6:0xb3b0a6);}});
+      /* 검은 고전 쌍등 가로등 */
+      [-38,-19,18,46,84,118,160].forEach(function(u){var v=v0+s*0.55;if(!clear(u,0.6))return;var p=rivP(u,v),y=terY(p[0],p[1]);
+        up('s',p,y-0.3,y+0.5,0.42,BLK);up('s',p,y,y+3.9,0.13,BLK);var A=rivP(u-0.55,v),B=rivP(u+0.55,v);slab(R('s',K),A,B,y+3.75,y+3.75,0.08,0.08,BLK);
+        [A,B].forEach(function(q){up('s',q,y+3.7,y+3.95,0.16,BLK);up('q',q,y+3.95,y+4.4,0.3,0xffffff);up('s',q,y+4.4,y+4.52,0.4,BLK);});addTrunk(p[0],p[1],0.24);});
+      /* 물가 갈대 포기 */
+      for(var i=0;i<110;i++){u=-60+r()*250;var v=s>0?6.2+r()*2.2:-(12.2+r()*2.4),p=rivP(u,v);if(brAt(p[0],p[1],0.5)||inWaterAt(p[0],p[1],0.2))continue;
+        var y=terY(p[0],p[1])-0.1,g=R('w',K);
+        for(var k=0;k<7;k++){var t0=r()*6.28,o=r()*0.45,x=p[0]+Math.sin(t0)*o,z=p[1]+Math.cos(t0)*o,h=0.9+r()*0.9,w=0.05+r()*0.03,lx=(r()-0.5)*0.5,lz=(r()-0.5)*0.5,cx=Math.cos(t0)*w,cz=-Math.sin(t0)*w,c0=col(0x6d7f3a),c1=col(k%3?0x9aa556:0xc2ad78);
+          g.tri(g.vert(x-cx,y,z-cz,0,1,0,c0),g.vert(x+cx,y,z+cz,0,1,0,c0),g.vert(x+lx,y+h,z+lz,0,1,0,c1));}}
+    });
+  })();
   SIMBR.info={mid:mid,gaps:gaps,zeb:zeb.length,houses:HOUSES,w:w,P:P,br:BR};
 
   /* 면의 앞뒤를 적어 둔 방향에 맞춤 (뒤집히면 햇빛을 받는 면이 그늘로 보임) */
@@ -5288,7 +5441,9 @@ var labelMeshes=LABELS.map(function(L){
     g:new THREE.MeshStandardMaterial({vertexColors:true,color:0xa9cdd2,roughness:0.12,metalness:0.2,transparent:true,opacity:0.3,side:THREE.DoubleSide,depthWrite:false})};
   Object.keys(parts).forEach(function(k){
     var q=parts[k],b=q.b,m;if(!b.n)return;
-    if(q.k==='r'||q.k==='z'||q.k==='m')m=flatLayer(b.build(groundMat(new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.92}),0.06,q.k==='z'?'road':'pave')),q.k==='r'?-4.5:q.k==='m'?-4.2:-3.6);
+    if(q.k==='d'||q.k==='p'){m=b.build(groundMat(new THREE.MeshStandardMaterial({map:q.k==='d'?roadTex:null,vertexColors:true,roughness:0.95}),0.06,q.k==='d'?'road':'pave'));m.userData.up=true;m.receiveShadow=true;} /* 다리 위 길 */
+    else if(q.k==='q'){m=b.build(lampHeadMat);m.userData.up=true;}
+    else if(q.k==='r'||q.k==='z'||q.k==='m')m=flatLayer(b.build(groundMat(new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.92}),0.06,q.k==='z'?'road':'pave')),q.k==='r'?-4.5:q.k==='m'?-4.2:-3.6);
     else{m=b.build(M[q.k],q.k==='w'||q.k==='v');m.userData.up=true;if(q.k==='s')m.receiveShadow=true;}
     m.geometry.computeBoundingBox();var o=m.geometry.boundingBox,c=westCell((o.min.x+o.max.x)/2,(o.min.z+o.max.z)/2);
     c.m.push(m);c.b=[Math.min(c.b[0],o.min.x),Math.min(c.b[1],o.min.z),Math.max(c.b[2],o.max.x),Math.max(c.b[3],o.max.z)];
@@ -7132,6 +7287,7 @@ function tunnelPass(T,flat){
 }
 /* 물 깊이 0~1: 다리·길 위와 섬은 0, 물가에서 안쪽으로 갈수록 깊어짐 */
 function waterDepth(x,z,onPath){
+  if(brAt(x,z)){if(!state.low)return 0;onPath=9;}
   if(onPath<0.5)return 0;
   var ids=waterGrid[gridKey(Math.floor(x/CELL),Math.floor(z/CELL))]||[],d=0;
   for(var i=0;i<ids.length;i++){
@@ -7163,6 +7319,7 @@ var safePos={x:1e9,z:1e9};
 /* 울타리와 방음벽: 지나온 쪽을 기억했다가 넘어가지 못하게 막음. 벽을 따라서는 미끄러짐 */
 function railStep(body){
   var ox=state.rx,oz=state.rz,m=body+0.12,turn,hit=false;
+  if(state.low&&brAt(state.x,state.z)){state.rx=state.x;state.rz=state.z;return false;}
   if(ox==null||Math.hypot(state.x-ox,state.z-oz)>5){ox=state.x;oz=state.z;}
   var L=railGrid[gridKey(Math.floor(state.x/TRUNK_CELL),Math.floor(state.z/TRUNK_CELL))]||[];
   for(turn=0;turn<2;turn++)L.forEach(function(q){
@@ -7175,6 +7332,27 @@ function railStep(body){
   });
   state.rx=state.x;state.rz=state.z;return hit;
 }
+/* 하천 다리: 위에서는 난간, 아래에서는 기둥과 낮은 천장에 막힘. 위로 오르는 것은 양 끝으로만 */
+function brStep(r){
+  var q=brAt(state.x,state.z,12),b=q&&q.b,in1=q&&Math.abs(q.l)<=b.hw;
+  if(!q)state.low=false;
+  else if(state.bx===undefined)state.low=false;
+  else{
+    var X=state.bx-b.x,Z=state.bz-b.z,pa=X*b.dx+Z*b.dz,pl=Z*b.dx-X*b.dz,was=pa>=0&&pa<=b.L&&Math.abs(pl)<=b.hw,l=q.l;
+    if(!in1)state.low=q.y-terY(state.x,state.z)>1.2;
+    if(state.low){
+      if(in1){
+        if(q.y-terY(state.x,state.z)<2.7&&!(was&&Math.hypot(state.x-state.bx,state.z-state.bz)<1e-4)){state.x=state.bx;state.z=state.bz;}
+        else (b.piers||[]).forEach(function(p){var dx=state.x-p[0],dz=state.z-p[1],d=Math.hypot(dx,dz),m=p[2]+r;if(d<m){if(d<0.01){dx=d=1;}state.x=p[0]+dx/d*m;state.z=p[1]+dz/d*m;}});
+      }
+    }else if(in1||was){
+      if(was||(pa<0||pa>b.L)){var lim=b.hw-0.35-r;l=Math.max(-lim,Math.min(lim,l));}
+      else l=(pl<0?-1:1)*(b.hw+0.05+r);
+      if(l!==q.l){var p=brP(b,q.a,l);state.x=p[0];state.z=p[1];}
+    }
+  }
+  state.bx=state.x;state.bz=state.z;
+}
 function resolveCollisions(){
   var r=MODES[state.mode].radius;
   state.x=Math.max(-BOUND.w,Math.min(BOUND.x,state.x));
@@ -7183,7 +7361,7 @@ function resolveCollisions(){
   var body=state.mode==='bus'?1.4:0.45;
   (trunkGrid[gridKey(Math.floor(state.x/TRUNK_CELL),Math.floor(state.z/TRUNK_CELL))]||[]).forEach(function(t){
     var dx=state.x-t[0],dz=state.z-t[1],d=Math.hypot(dx,dz),m=t[2]+body;
-    if(d>=m||(t[3]?!state.under:state.under&&ugLid(t[0])))return; /* 지하차도 안의 것과 광장 위의 것은 따로 */
+    if(d>=m||(state.low&&brAt(t[0],t[1]))||(t[3]?!state.under:state.under&&ugLid(t[0])))return; /* 지하차도 안의 것과 광장 위의 것은 따로 */
     if(d<0.01){dx=1;dz=0;d=1;}
     var ux=dx/d,uz=dz/d,sd=ux*Math.cos(state.heading)-uz*Math.sin(state.heading)<0?-1:1,over=Math.min(0.3,m-d)*0.5;
     state.x=t[0]+ux*m+Math.cos(state.heading)*sd*over;state.z=t[1]+uz*m-Math.sin(state.heading)*sd*over;
@@ -7199,6 +7377,7 @@ function resolveCollisions(){
     state.x=p.x;state.z=p.z;
   }
   ugStep(body+0.15);
+  brStep(body);
   railStep(body);
   /* 바람개비언덕 중심 */
   var hd=Math.hypot(state.x-PINWHEEL.x,state.z-PINWHEEL.z);
@@ -7734,10 +7913,10 @@ function teleportTo(x,z,label){
     state.heading=Math.abs(diff)>Math.PI/2?spot.ang+Math.PI:spot.ang;
   }
   state.camYaw=state.heading;
-  state.under=!ugLid(state.x)&&ugIn(state.x,state.z);state.ugx=undefined;
+  state.under=!ugLid(state.x)&&ugIn(state.x,state.z);state.ugx=state.bx=undefined;
   resolveCollisions(); /* 건물·나무·바람개비언덕 중심에서 밀어냄 */
   safePos.x=state.x;safePos.z=state.z;
-  groundCur=footY(state.x,state.z);moundCur=groundCur-landY(state.x,state.z); /* 잔디 둔덕 높이에 바로 맞춤 */
+  groundCur=footY(state.x,state.z);moundCur=groundCur-baseY(state.x,state.z); /* 잔디 둔덕 높이에 바로 맞춤 */
   var md=MODES[state.mode];
   camPos.set(state.x-Math.sin(state.heading)*md.camDist,md.camH,
              state.z-Math.cos(state.heading)*md.camDist);
@@ -7958,8 +8137,8 @@ function throughGap(id,e,u,y){
   var T=TUN[id],g=T&&T.gaps[e];
   return !!g&&y<T.H-0.3&&g.some(function(q){return u>q[0]&&u<q[1];});
 }
-function ugCamY(x,z){return state.under?(ugIn(x,z)?footY(x,z):-1e9):groundY(x,z);}
-function ugCeil(){var c=camera.position;if(state.under&&c.x>UG.lid0-1&&c.x<UG.lid1+1)c.y=Math.min(c.y,UG.ceil-0.35);}
+function ugCamY(x,z){return state.under?(ugIn(x,z)?footY(x,z):-1e9):state.low?terY(x,z)+moundY(x,z):groundY(x,z);}
+function ugCeil(){var c=camera.position;if(state.under&&c.x>UG.lid0-1&&c.x<UG.lid1+1)c.y=Math.min(c.y,UG.ceil-0.35);if(state.low){var b=brAt(c.x,c.z,1);if(b)c.y=Math.min(c.y,b.y-1.7);}}
 function cameraClear(px,py,pz,cx,cy,cz){
   var best=1,Tn=state.tunnel;
   if(state.under&&ugIn(px,pz)){ /* 지하차도 안: 벽과 천장 앞에서 멈춤 */
@@ -7975,7 +8154,7 @@ function cameraClear(px,py,pz,cx,cy,cz){
       if(t>0&&t<best&&u>=0&&u<=1)best=t;
     });
   }
-  var seen={},dx=cx-px,dz=cz-pz,g0=state.under?footY(px,pz):landY(px,pz); /* 높이는 발밑 땅에서 잰 값 */
+  var seen={},dx=cx-px,dz=cz-pz,g0=state.under?footY(px,pz):baseY(px,pz); /* 높이는 발밑 땅에서 잰 값 */
   for(var oid in OVER){ /* 선로 위 역 건물: 밑에서는 천장 아래로, 옆에서는 벽 앞으로 */
     var F=buildingFlat[oid],lo=OVER[oid][0]-0.6-g0,hi=OVER[oid][1]+1.5-g0;
     if(Math.hypot(F[0]-px,F[1]-pz)>260)continue;
@@ -8307,7 +8486,7 @@ function updateHd(dt){
   hd.nearT-=dt;
   if(hd.nearT<0){hd.nearT=0.4;lodTrees();
     var wd=1e9,wy=0;
-    MAPDATA.w.forEach(function(w){var e=nearestEdge(state.x,state.z,w[1]),d=pip(state.x,state.z,w[1])?0:e.d;if(d<wd){wd=d;wy=landY(e.x,e.z);}});
+    MAPDATA.w.forEach(function(w){var e=nearestEdge(state.x,state.z,w[1]),d=pip(state.x,state.z,w[1])?0:e.d;if(d<wd){wd=d;wy=terY(e.x,e.z);}});
     hd.near=wd<320;
     streamSegs.forEach(function(q){var e=segDist(state.x,state.z,q);if(e.d<200)hd.near=true;if(e.d<wd){wd=e.d;wy=landY(e.d<9?state.x:e.x,e.d<9?state.z:e.z);}});
     uReflY.value=wy+0.14;}
@@ -8320,7 +8499,7 @@ function waterInView(){
   if(!waterBoxes){
     waterBoxes=[];
     var add=function(x0,z0,x1,z1){
-      var y=[landY(x0,z0),landY(x1,z1),landY(x0,z1),landY(x1,z0),landY((x0+x1)/2,(z0+z1)/2)];
+      var y=[terY(x0,z0),terY(x1,z1),terY(x0,z1),terY(x1,z0),terY((x0+x1)/2,(z0+z1)/2)];
       waterBoxes.push(new THREE.Box3(new THREE.Vector3(x0,Math.min.apply(0,y)-4,z0),new THREE.Vector3(x1,Math.max.apply(0,y)+4,z1)));};
     MAPDATA.w.forEach(function(w){var f=w[1],a=[1e9,1e9,-1e9,-1e9];
       for(var i=0;i+1<f.length;i+=2)a=[Math.min(a[0],f[i]),Math.min(a[1],f[i+1]),Math.max(a[2],f[i]),Math.max(a[3],f[i+1])];
@@ -8807,12 +8986,12 @@ function gapAhead(c,look){
   c.block=null;return best;
 }
 /* 교차로 안에서 두 차가 지나갈 길이 서로 닿는지 */
-function crossing(c,g,o){
+function crossing(c,g,o,body){ /* body: 상대가 지금 서 있는 자리만 봄 */
   var h=null,i,j,P=[];
   for(i=0;i<o.gates.length;i++)if(o.gates[i].j===g.j){h=o.gates[i];break;}
   if(!h)return false;
   if(h.from===g.from&&h.in)return false; /* 같은 길에서 앞서 간 차는 뒤따르면 됨 */
-  for(var d=Math.max(h.s0,o.s-o.half);d<=h.s1+o.half;d+=2.4){trackAt(o,d,_tq);P.push(_tq.x,_tq.z);}
+  for(var d=Math.max(h.s0,o.s-o.half);d<=(body?o.s:h.s1)+o.half;d+=2.4){trackAt(o,d,_tq);P.push(_tq.x,_tq.z);}
   var m=o.r+c.r+0.5;m*=m;
   for(d=g.s0;d<=g.s1+c.half;d+=2.4){trackAt(c,d,_tq);
     for(j=0;j<P.length;j+=2){var x=P[j]-_tq.x,z=P[j+1]-_tq.z;if(x*x+z*z<m)return true;}}
@@ -8820,7 +8999,7 @@ function crossing(c,g,o){
 }
 function canEnter(c,g){
   var J=g.j,H=J.hold,i;
-  for(i=0;i<H.length;i++)if(H[i]!==c&&crossing(c,g,H[i]))return false;
+  for(i=0;i<H.length;i++)if(H[i]!==c&&crossing(c,g,H[i],H[i].block===c&&H[i].jam>1.5))return false; /* 나 때문에 멈춘 차는 기다리지 않고 먼저 빠져 줌 */
   if(J.by&&J.by!==c&&J.by.on&&H.length&&J.late>4&&crossing(c,g,J.by))return false; /* 다른 길에서 오래 기다린 차에 양보 */
   for(i=0;i<autoBuses.length;i++){var b=autoBuses[i];
     if(b.wait>0||b.jam>0.4||Math.hypot(b.x-g.x,b.z-g.z)>26)continue;
@@ -8848,7 +9027,7 @@ function updateTraffic(dt){
   function put(o,x,z,ang,off,r){for(var i=0;i<off.length;i++)_ob.push({own:o,x:x+Math.sin(ang)*off[i],z:z+Math.cos(ang)*off[i],r:r});}
   traffic.forEach(function(c){if(c.on)put(c,c.x,c.z,c.ang,c.bus?[-2.2,0,2.2]:[-1.4,0,1.4],c.r);});
   autoBuses.forEach(function(b){if(b.g.visible||(ride&&ride.b===b))put(null,b.x,b.z,b.ang,[-2.2,0,2.2],1.3);});
-  if(state.started&&!ride&&(state.under||!ugTop(state.x,state.z)))put(null,state.x,state.z,state.heading,state.mode==='bus'?[-2.2,0,2.2]:[0],state.mode==='bus'?1.3:0.7);
+  if(state.started&&!ride&&!state.low&&(state.under||!ugTop(state.x,state.z)))put(null,state.x,state.z,state.heading,state.mode==='bus'?[-2.2,0,2.2]:[0],state.mode==='bus'?1.3:0.7);
   npcs.forEach(function(n){if(n.path&&n.dist<TRAFFIC_R&&!ugTop(n.x,n.z))_ob.push({own:null,x:n.x,z:n.z,r:0.35,soft:true});});
   traffic.forEach(function(c){
     if(!c.on)return;
@@ -8891,7 +9070,7 @@ function updateTraffic(dt){
 function pushOffCars(body){
   var hs=Math.sin(state.heading),hc=Math.cos(state.heading);
   function side(look,at){return (Math.abs(look)>0.2?look:at)<0?-1:1;}
-  if(!state.under&&ugTop(state.x,state.z))return; /* 차는 광장 아래로 지나감 */
+  if(state.low||(!state.under&&ugTop(state.x,state.z)))return; /* 차는 광장 아래나 다리 위로 지나감 */
   function test(x,z,ang,hl,hw){
     var dx=state.x-x,dz=state.z-z;if(dx*dx+dz*dz>64)return;
     var s=Math.sin(ang),c=Math.cos(ang),f=dx*s+dz*c,t=dx*c-dz*s,a=hl+body-Math.abs(f),b=hw+body-Math.abs(t);
@@ -9035,7 +9214,7 @@ function stepBus(b,dt,mine){
   traffic.forEach(function(c){if(c.g.visible&&Math.abs(c.g.position.x-b.x)<40)see(c.g.position.x,c.g.position.z,c.bus?10:8);});
   npcs.forEach(function(n){if(n.path&&Math.abs(n.x-b.x)<40&&!ugTop(n.x,n.z))see(n.x,n.z,6,1.7);});
   autoBuses.forEach(function(o){if(o!==b&&o.g.visible)see(o.x,o.z,11);});
-  if(!mine&&!ride&&state.started&&(state.under||!ugTop(state.x,state.z)))see(state.x,state.z,6);
+  if(!mine&&!ride&&state.started&&!state.low&&(state.under||!ugTop(state.x,state.z)))see(state.x,state.z,6);
   if(clear<24&&left>3)want=Math.min(want,Math.max(0,clear*0.7));
   b.jam=want<0.5&&left>3?b.jam+dt:0;
   if(b.jam>14)want=4; /* 서로 양보하다 멈추면 천천히 먼저 지나감 */
@@ -9607,7 +9786,7 @@ function animate(frameT){
   try{
     var mode=MODES[state.mode];
     var input=state.started&&!state.cardOpen&&!state.mapOpen&&!state.rideMenu&&!ride?inputVector():{x:0,y:0,m:0};
-    if(ride)state.under=!ride.b.train&&ugIn(ride.b.x,ride.b.z);
+    if(ride){state.under=!ride.b.train&&ugIn(ride.b.x,ride.b.z);state.low=false;state.bx=undefined;}
     var rc=footClear(state.x,state.z);
 
     var turnVel=0,braking=false,speed0=state.speed,onGrass=false,wade=ride?0:waterDepth(state.x,state.z,rc.any);
@@ -9661,7 +9840,7 @@ function animate(frameT){
     state.sink+=(wade-state.sink)*Math.min(1,dt*4);
     /* 땅 높이를 따라가고 오르막에서는 몸체가 기욺 */
     var gy=ride?0:groundY(state.x,state.z),sh=Math.sin(state.heading),ch0=Math.cos(state.heading),ax0=state.mode==='bus'?2.4:0.7;
-    moundCur+=(footY(state.x,state.z)-landY(state.x,state.z)-moundCur)*Math.min(1,dt*14);groundCur=landY(state.x,state.z)+moundCur; /* 비탈은 바로, 작은 둔덕은 부드럽게 */
+    moundCur+=(footY(state.x,state.z)-baseY(state.x,state.z)-moundCur)*Math.min(1,dt*14);groundCur=baseY(state.x,state.z)+moundCur; /* 비탈은 바로, 작은 둔덕은 부드럽게 */
     player.rotation.order='YXZ';
     player.rotation.x=ride?0:-Math.atan2(footY(state.x+sh*ax0,state.z+ch0*ax0)-footY(state.x-sh*ax0,state.z-ch0*ax0),ax0*2);
     player.position.set(state.x,groundCur-state.sink*(state.mode==='bus'?0.65:1.15)+state.sink*Math.sin(elapsed*1.9)*0.05,state.z);
@@ -9790,7 +9969,7 @@ function animate(frameT){
       var dist=mode.camDist*(aspect<0.75?1.3:1);
       var desired=new THREE.Vector3(
         state.x-Math.sin(ca)*dist,
-        (state.under&&state.x>UG.lid0-18&&state.x<UG.lid1+18)||(Math.abs(state.x-SIMBR.x)<dist+4&&Math.abs(state.z-294)<17)||Math.hypot(state.x+4894,state.z-69.5)<dist+7||Math.hypot(state.x+4841.5,state.z+105)<dist+7?Math.min(3.4,mode.camH):mode.camH, /* 천장 아래에서는 낮게 */
+        state.low||(state.under&&state.x>UG.lid0-18&&state.x<UG.lid1+18)||(Math.abs(state.x-SIMBR.x)<dist+4&&Math.abs(state.z-294)<17)||Math.hypot(state.x+4894,state.z-69.5)<dist+7||Math.hypot(state.x+4841.5,state.z+105)<dist+7?Math.min(3.4,mode.camH):mode.camH, /* 천장 아래에서는 낮게 */
         state.z-Math.cos(ca)*dist);
       camPos.lerp(desired,1-Math.exp(-dt*4.0));
       /* 건물에 가리면 빠르게 당기고, 비켜나면 천천히 물러남 */
