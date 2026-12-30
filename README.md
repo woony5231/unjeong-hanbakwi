@@ -72,6 +72,15 @@ https://www.openstreetmap.org/copyright
 
 - 오른쪽 위 **HD** 버튼으로 물 반사, 하늘, 빛 번짐, 잎이 있는 나무를 켜고 끕니다. 느린 기기에서는 자동으로 단계를 낮춥니다.
 - 사람 모델은 [MakeHuman](https://github.com/makehumancommunity/makehuman)의 CC0(자유 이용) 인체 데이터를 게임용으로 가볍게 변환한 것입니다. 옷, 머리카락, 신발은 이 프로젝트에서 만들었습니다.
+- 바닥과 벽돌 재질 사진(`assets/tx`)은 [Poly Haven](https://polyhaven.com)의 CC0(자유 이용) 자료를 `tools/build_textures.py`로 가공한 것입니다. 못 불러오면 코드로 그린 기본 무늬가 나옵니다.
+  | 쓰는 곳 | 원본 | 만든 사람 |
+  |---|---|---|
+  | 아스팔트 | [asphalt_04](https://polyhaven.com/a/asphalt_04) | Jenelle van Heerden, Sergej Majboroda |
+  | 보도블록 | [rectangular_paving](https://polyhaven.com/a/rectangular_paving) | Dimitrios Savva |
+  | 잔디 | [leafy_grass](https://polyhaven.com/a/leafy_grass) | Charlotte Baglioni |
+  | 나무 데크 | [weathered_brown_planks](https://polyhaven.com/a/weathered_brown_planks) | Dimitrios Savva, Rico Cilliers |
+  | 벽돌 | [red_brick](https://polyhaven.com/a/red_brick) | Rob Tuytel |
+
 - 자동차, 버스, 나무, 산은 코드로 직접 만든 모양입니다.
 - 사람 데이터를 다시 만들 때는 `tools/build_humans.py`를 사용합니다.
 - 하늘분수는 소개 자료에 맞춰 약 50m로 솟습니다. 파주놀이구름의 외관은 자료를 찾지 못해 이름에 맞춘 상상 디자인입니다.
@@ -81,3 +90,4 @@ https://www.openstreetmap.org/copyright
 - 다듬기: 가장자리가 부드러운 그림자, 바람이 약하면 거울처럼 잔잔해지는 호수, 안 보이는 구역은 그리지 않는 속도 개선
 - 출판단지 아울렛 거리: 책마을 사거리, 붉은 벽돌과 옥색 동판 건물 4동(외곽선은 지도 그대로), 회동길 위 연결다리 2개, 안뜰. 사거리 남쪽 건물 2동의 자리와 크기는 어림이고 가게 이름은 모두 지어낸 것
 - 출판단지 하천: 회동길·문발로 다리(물결 모양 파이프 난간), 나무 보행다리, 높은 보행 데크, 풀밭 둔치와 계단. 다리 위와 아래를 모두 지나다닐 수 있음. 이 구역의 둑 모양과 다리 높이는 고도 자료를 바탕으로 어림한 것. 갈림길에서 차끼리 서로 기다리다 멈추는 일을 줄임
+- 재질: 아스팔트, 보도블록, 잔디, 나무 데크, 붉은 벽돌에 사진 재질. HD가 켜져 있고 화질이 높을 때만 보이며, 느린 기기나 데이터 절약 모드에서는 기본 무늬를 씀
