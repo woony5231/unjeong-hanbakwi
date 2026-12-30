@@ -2719,6 +2719,17 @@ function roadClearance(x,z){
   }
   return {drive:drive,path:path,any:any,bestDrive:bestDrive};
 }
+/* 찻길 위라면 가장 가까운 길 바깥 자리로 옮김. max m 안에 자리가 없으면 null */
+function offRoad(x,z,gap,max){
+  if(roadClearance(x,z).drive>=gap)return [x,z];
+  for(var r=0.5;r<=max;r+=0.5)for(var a=0;a<24;a++){
+    var X=x+Math.cos(a*Math.PI/12)*r,Z=z+Math.sin(a*Math.PI/12)*r;
+    if(roadClearance(X,Z).drive<gap)continue;
+    if((buildingGrid[gridKey(Math.floor(X/CELL),Math.floor(Z/CELL))]||[]).some(function(i){return pip(X,Z,buildingFlat[i]);}))continue;
+    return [X,Z];
+  }
+  return null;
+}
 function inGreen(x,z){
   for(var i=0;i<MAPDATA.g.length;i++){
     var bb=greenBBoxes[i];
@@ -3074,7 +3085,8 @@ function addTrunk(x,z,r){
       if(acc>58&&len>2){
         acc=0;side=-side;
         var dx=(bx-ax)/len,dz=(bz-az)/len;
-        lampPts.push([(ax+bx)/2+dz*(hw+1.7)*side,(az+bz)/2-dx*(hw+1.7)*side]);
+        var lp=offRoad((ax+bx)/2+dz*(hw+1.7)*side,(az+bz)/2-dx*(hw+1.7)*side,0.8,9);
+        if(lp&&!lampPts.some(function(q){return Math.hypot(q[0]-lp[0],q[1]-lp[1])<12;}))lampPts.push(lp);
       }
     }
   });
@@ -3111,7 +3123,7 @@ function addTrunk(x,z,r){
     dummy.position.set(p[0],0.24,p[1]);dummy.updateMatrix();pools.setMatrixAt(i,dummy.matrix);});
   pools.userData.tilt=0.12;scene.add(pools);
 
-  var stops=MAPDATA.stops;
+  var stops=MAPDATA.stops.map(function(s){return offRoad(s[0],s[1],0.7,18);}).filter(Boolean);
   var sPoleGeo=new THREE.CylinderGeometry(0.14,0.14,4.6,7);
   sPoleGeo.translate(0,2.3,0);
   var sPoles=new THREE.InstancedMesh(sPoleGeo,mat(0x4a5560,0.7,0.3),stops.length);
@@ -4277,10 +4289,12 @@ var HERO_R=[190,150,110,80],heroNear=[]; /* 가까울 때만 보이는 창살·�
       for(var k=0;k<steps;k++){
         var t=(k+0.5)/steps,px=ax+dx*t,pz=az+dz*t;
         var ox=px-LC[0],oz=pz-LC[1],ol=Math.hypot(ox,oz)||1;ox/=ol;oz/=ol;
-        var gy=groundY(px+ox,pz+oz);
-        if(posts.length<1500)posts.push([px+ox,gy+0.5,pz+oz]);
-        rails.push([px+ox,gy+0.98,pz+oz,yaw,0,0,1,1,L/steps+0.1]);
-        rails.push([px+ox,gy+0.55,pz+oz,yaw,0,0,1,1,L/steps+0.1]);
+        var gy=groundY(px+ox,pz+oz),rc=roadClearance(px+ox,pz+oz);
+        if(rc.drive>=3.5&&rc.path>=0.2&&posts.length<1500){ /* 찻길과 인도, 산책로를 가로막지 않음 */
+          posts.push([px+ox,gy+0.5,pz+oz]);
+          rails.push([px+ox,gy+0.98,pz+oz,yaw,0,0,1,1,L/steps+0.1]);
+          rails.push([px+ox,gy+0.55,pz+oz,yaw,0,0,1,1,L/steps+0.1]);
+        }
         acc+=L/steps;
         if(acc>95&&benches.length<90){acc=0;
           benches.push([px+ox*3.1,groundY(px+ox*3.1,pz+oz*3.1),pz+oz*3.1,Math.atan2(-ox,-oz)]);}
@@ -4401,6 +4415,11 @@ var HERO_R=[190,150,110,80],heroNear=[]; /* 가까울 때만 보이는 창살·�
     var ox=s[0]-best[0],oz=s[1]-best[1],ol=Math.hypot(ox,oz);
     if(ol<0.5)return;ox/=ol;oz/=ol;
     var px=s[0]+ox*1.4,pz=s[1]+oz*1.4;
+    if(roadClearance(px,pz).drive<2.4){ /* 찻길에 걸리면 길 바깥으로 옮기고 길 쪽을 보게 */
+      var sp=offRoad(px,pz,2.4,18);if(!sp)return;
+      px=sp[0];pz=sp[1];var bp=roadClearance(px,pz).bestDrive.pt;
+      ox=px-bp.x;oz=pz-bp.z;ol=Math.hypot(ox,oz)||1;ox/=ol;oz/=ol;
+    }
     var inB=(buildingGrid[gridKey(Math.floor(px/CELL),Math.floor(pz/CELL))]||[]).some(function(i){
       return pip(px,pz,buildingFlat[i]);});
     if(inB)return;
