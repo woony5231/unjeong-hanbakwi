@@ -1609,10 +1609,12 @@ var waveTex=dataTex(function(d,o,x,y){
   d[o]=Math.max(0,Math.min(255,(dx*0.5+0.5)*255));
   d[o+1]=Math.max(0,Math.min(255,(dy*0.5+0.5)*255));d[o+2]=255;d[o+3]=255;
 });
+/* 눈 위 바퀴 자국: 플레이어 둘레 SNOW_W(m) 네모를 위에서 본 그림. R=눌린 깊이, G=옆으로 밀려난 눈 */
+var SNOW_W=80,uTrk={value:null},uTrkC={value:new THREE.Vector4(0,0,0,1/1024)}; /* x,z=네모 가운데, z=켜짐, w=칸 크기 */
 function patchMat(m,key,fn){
   m.onBeforeCompile=function(sh){
     sh.uniforms.uTime=uTime;sh.uniforms.uSkyCol=uSkyCol;sh.uniforms.uSnow=uSnow;sh.uniforms.uWind=uWind;
-    sh.uniforms.uAo=uAo;sh.uniforms.uHd=uHd;sh.uniforms.uRefl=uRefl;sh.uniforms.uReflTex=uReflTex;sh.uniforms.uReflMat=uReflMat;sh.uniforms.uReflY=uReflY;
+    sh.uniforms.uAo=uAo;sh.uniforms.uTrk=uTrk;sh.uniforms.uTrkC=uTrkC;sh.uniforms.uHd=uHd;sh.uniforms.uRefl=uRefl;sh.uniforms.uReflTex=uReflTex;sh.uniforms.uReflMat=uReflMat;sh.uniforms.uReflY=uReflY;
     sh.uniforms.uNoise={value:noiseTex};if(key.indexOf('land')>0)sh.uniforms.uLand={value:landTex};sh.uniforms.uWave={value:waveTex};
     fn(sh);
   };
@@ -1638,6 +1640,42 @@ var GROUND_DETAIL={
     'float bh=fract(sin(dot(bi,vec2(12.9898,78.233)))*43758.5453);\n'+
     'diffuseColor.rgb*=1.0-uHd*bv*(0.34*(1.0-smoothstep(0.008,0.026,be))-(bh-0.5)*0.2);\n'+
     'diffuseColor.rgb*=1.0+uHd*(texture2D(uNoise,vWp.xz/5.0).r-0.5)*0.35;\n'};
+/* 눈길: 쌓인 눈, 다져진 자국, 빙판. road=찻길(차가 다녀 얇고 얼룩짐), pave=보도 */
+function snowGround(kind){
+  var hard=kind==='road'||kind==='pave',W=SNOW_W.toFixed(1);
+  return 'if(uSnow>0.01){\n'+
+    'float sk=min(1.0,uSnow/0.8),sF=texture2D(uNoise,vWp.xz/2.9).r-0.5,sG=texture2D(uNoise,vWp.zx/11.0).r-0.5,sI=texture2D(uNoise,vWp.xz/61.0).r;\n'+
+    'sNear=1.0-smoothstep(0.05,0.5,max(fwidth(vWp.x),fwidth(vWp.z)));\n'+
+    (hard?'snw=clamp((sk*'+(kind==='road'?'1.02':'1.25')+'+sG*0.75+sF*0.45+gN*0.5-0.42)*2.2,0.0,1.0)*'+(kind==='road'?'0.86':'0.95')+';\n'+
+      'ice=smoothstep(0.6,0.72,sI+sF*0.16)*smoothstep(0.35,0.8,sk);\n'
+     :'snw=clamp((sk*1.5+gN*0.9+sF*0.25-0.5)*3.0,0.0,1.0)*0.97;\n')+
+    'if(uTrkC.z>0.5){\n'+
+    'vec2 tdx=dFdx(vWp.xz)/'+W+',tdy=dFdy(vWp.xz)/'+W+';\n'+
+    ' vec2 tq=abs(vWp.xz-uTrkC.xy);float tin=1.0-smoothstep('+(SNOW_W*0.4).toFixed(1)+','+(SNOW_W*0.47).toFixed(1)+',max(tq.x,tq.y));\n'+
+    ' if(tin>0.0){vec2 tu=vWp.xz/'+W+';float te=uTrkC.w*1.2;\n'+
+    '  vec2 t0=textureGrad(uTrk,tu,tdx,tdy).rg*tin,tx=t0,tz=t0;\n'+
+    '  if(sNear>0.0&&t0.r+t0.g>0.004){tx=textureGrad(uTrk,tu+vec2(te,0.0),tdx,tdy).rg*tin;tz=textureGrad(uTrk,tu+vec2(0.0,te),tdx,tdy).rg*tin;}\n'+
+    '  trk=t0.r;sGr=(vec2(tx.g-tx.r,tz.g-tz.r)-(t0.g-t0.r))*'+(hard?'0.8':'1.5')+';snw=min(1.0,snw+t0.g*0.4);}\n'+
+    '}\n'+
+    'ice*=1.0-trk*0.3;\n'+
+    'snw*=1.0-trk*'+(hard?'0.82':'0.3')+';snw*=1.0-ice*0.8;\n'+
+    'sGr+=((texture2D(uWave,vWp.xz/6.5).xy-0.5)*0.5+(texture2D(uWave,vWp.zx/1.7).yx-0.5)*0.42*sNear)*snw;\n'+
+    (hard?'diffuseColor.rgb*=1.0-0.3*sk*(1.0-snw);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.40,0.42,0.45),sk*(1.0-snw)*(1.0-trk*0.75)*'+(kind==='road'?'0.62':'0.4')+');\n':'')+ /* 눈 녹은 물에 젖은 바닥 */
+    'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.34,0.43,0.50),ice*0.6);\n'+
+    'vec3 sC=vec3(0.80,0.845,0.90)*(1.0+sF*0.10+sG*0.08);sC=mix(sC,vec3(0.47,0.55,0.68),trk*0.8);\n'+
+    'diffuseColor.rgb=mix(diffuseColor.rgb,sC,snw);\n'+
+    '}\n';
+}
+var SNOW_ROUGH='#include <roughnessmap_fragment>\nif(uSnow>0.01){roughnessFactor=mix(roughnessFactor,0.9,snw);roughnessFactor=mix(roughnessFactor,0.09,ice*(1.0-snw));}\n';
+var SNOW_NORM='#include <normal_fragment_maps>\nif(uSnow>0.01)normal=normalize(normal-(viewMatrix*vec4(sGr.x,0.0,sGr.y,0.0)).xyz);\n';
+/* 눈 속으로 스민 빛: 그늘에서도 푸르스름하게 밝음. 가까운 눈 알갱이는 햇빛에 반짝임 */
+var SNOW_GLOW='if(uSnow>0.01){\n'+
+  'float sL=dot(reflectedLight.directDiffuse,vec3(0.3,0.6,0.1));\n'+
+  'outgoingLight+=snw*uSkyCol*vec3(0.45,0.72,1.1)*0.13*(1.0-0.75*min(1.0,sL*1.6));\n'+
+  'if(uHd>0.5&&sNear>0.0){vec3 sv=normalize(cameraPosition-vWp);vec2 sc=floor(vWp.xz*22.0);\n'+
+  ' float sh=fract(sin(dot(sc,vec2(12.9898,78.233)))*43758.5453),sp=fract(sh*17.0+dot(sv,vec3(3.1,2.3,4.7)));\n'+
+  ' outgoingLight+=snw*(1.0-trk)*sNear*step(0.93,sh)*smoothstep(0.93,1.0,sp)*(sL*2.2+uSkyCol*0.12);}\n'+
+  '}\n#include <opaque_fragment>';
 function groundMat(m,strength,kind){
   return patchMat(m,'ground'+strength+(kind||''),function(sh){
     withWorldPos(sh);if(kind==='land')sh.fragmentShader='uniform sampler2D uLand;\n'+sh.fragmentShader;
@@ -1649,8 +1687,8 @@ function groundMat(m,strength,kind){
       'diffuseColor.rgb*=1.0+gN*'+strength.toFixed(2)+';\n'+
       'diffuseColor.r*=1.0+(gA-0.5)*'+(strength*0.45).toFixed(3)+';\n'+
       GROUND_DETAIL[kind&&kind!=='land'?kind:'soil']+
-      /* 눈 오는 날 얼룩덜룩 쌓인 눈 */
-      'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.90,0.93,0.97),uSnow*smoothstep(0.12,0.5,gN+0.5));');
+      snowGround(kind)).replace('#include <common>','#include <common>\nuniform sampler2D uTrk;uniform vec4 uTrkC;float snw=0.0,trk=0.0,ice=0.0,sNear=0.0;vec2 sGr=vec2(0.0);')
+      .replace('#include <roughnessmap_fragment>',SNOW_ROUGH).replace('#include <normal_fragment_maps>',SNOW_NORM).replace('#include <opaque_fragment>',SNOW_GLOW);
   });
 }
 function waterShader(m){
@@ -1691,8 +1729,11 @@ function windMat(m,amount,base,plant){
       'normal=normalize((viewMatrix*vec4(0.0,1.0,0.0,0.0)).xyz);');
     /* 투명도 칸에 틈새 그림자 세기를 적어 둠: 가는 풀은 0, 나뭇잎은 약하게 (안 그러면 검은 점이 생김) */
     if(plant)sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>','#include <opaque_fragment>\ngl_FragColor.a=1.0-uAo*'+(plant==='leaf'?'0.55':'1.0')+';').replace('#include <common>','#include <common>\nuniform float uAo;');
-    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uTime;uniform float uWind;')
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vSnw;')
+      .replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.80,0.85,0.90),vSnw);');
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nuniform float uTime;uniform float uWind;uniform float uSnow;varying float vSnw;')
      .replace('#include <begin_vertex>','#include <begin_vertex>\n'+
+      'vSnw=min(1.0,uSnow/0.8)*'+(plant===true?'0.72':'smoothstep(0.05,0.85,normal.y+0.22*sin(position.x*5.1+position.z*4.3))*'+(plant?'0.7':'0.85'))+';\n'+
       '#ifdef USE_INSTANCING\n'+
       'vec2 iP=(instanceMatrix*vec4(position,1.0)).xz;\n'+
       'float wv=sin(uTime*1.6+iP.x*0.11+iP.y*0.07)+0.45*sin(uTime*3.3+iP.x*0.31-iP.y*0.23);\n'+
@@ -3088,7 +3129,7 @@ function groundNormal(x,z,out){return out.set(groundY(x-1,z)-groundY(x+1,z),2,gr
       });
     }
   }
-  var curbMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.95,side:THREE.DoubleSide});
+  var curbMat=groundMat(new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.95,side:THREE.DoubleSide}),0.06,'pave');
   MAPDATA.r.forEach(curb);if(cb.n)lay(drape(cb.build(curbMat),true));
   westPart('r',function(r){return r.slice(2);},function(list){cb=new GeoBuilder(false);list.forEach(curb);if(cb.n)lay(drape(cb.build(curbMat),true));});
 })();
@@ -5095,7 +5136,7 @@ var labelMeshes=LABELS.map(function(L){
     g:new THREE.MeshStandardMaterial({vertexColors:true,color:0xa9cdd2,roughness:0.12,metalness:0.2,transparent:true,opacity:0.3,side:THREE.DoubleSide,depthWrite:false})};
   Object.keys(parts).forEach(function(k){
     var q=parts[k],b=q.b,m;if(!b.n)return;
-    if(q.k==='r'||q.k==='z')m=flatLayer(b.build(new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.92})),q.k==='r'?-4.5:-3.6);
+    if(q.k==='r'||q.k==='z')m=flatLayer(b.build(groundMat(new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.92}),0.06,q.k==='r'?'pave':'road')),q.k==='r'?-4.5:-3.6);
     else{m=b.build(M[q.k],q.k==='w'||q.k==='v');m.userData.up=true;if(q.k==='s')m.receiveShadow=true;}
     m.geometry.computeBoundingBox();var o=m.geometry.boundingBox,c=westCell((o.min.x+o.max.x)/2,(o.min.z+o.max.z)/2);
     c.m.push(m);c.b=[Math.min(c.b[0],o.min.x),Math.min(c.b[1],o.min.z),Math.max(c.b[2],o.max.x),Math.max(c.b[3],o.max.z)];
@@ -6204,7 +6245,7 @@ var bikeGroup=new THREE.Group(),bikeCrank;
 (function(){
   var frame=0x2ea88f;
   function wheel(z){
-    var w=new THREE.Mesh(new THREE.TorusGeometry(0.88,0.1,10,26),mat(0x2b2f36,0.7));
+    var w=new THREE.Mesh(new THREE.TorusGeometry(0.88,0.1,10,26),mat(0x2b2f36,0.95));
     w.position.set(0,0.88,z);w.rotation.y=Math.PI/2;w.castShadow=true;bikeGroup.add(w);
     for(var i=0;i<3;i++){
       var sp=cyl(0.035,0.035,1.66,0xc8d2da,0,0.88,z,bikeGroup,6);
@@ -7562,14 +7603,126 @@ $('mapTpBtn').addEventListener('click',function(){
 });
 
 /* ============ 흙먼지 ============ */
-var DUST_N=70,dustPos=new Float32Array(DUST_N*3),dustCol=new Float32Array(DUST_N*4),dustP=[],dustNext=0,dustAcc=0;
+var DUST_N=130,dustPos=new Float32Array(DUST_N*3),dustCol=new Float32Array(DUST_N*4),dustP=[],dustNext=0,dustAcc=0;
 for(var du=0;du<DUST_N;du++){dustP.push({life:0,vx:0,vy:0,vz:0,a:0});dustPos[du*3+1]=-90;}
 var dustGeo=new THREE.BufferGeometry();
 dustGeo.setAttribute('position',new THREE.BufferAttribute(dustPos,3));
 dustGeo.setAttribute('color',new THREE.BufferAttribute(dustCol,4));
 var dust=new THREE.Points(dustGeo,new THREE.PointsMaterial({size:1.4,map:softTex,vertexColors:true,transparent:true,depthWrite:false}));
 dust.frustumCulled=false;scene.add(dust);
+/* ============ 눈길 바퀴 자국 ============
+   지나간 자리만 작은 네모로 이어 그려 쌓음. 그림은 이어 붙는 무늬라 움직여도 다시 그리지 않고, 새로 들어온 가장자리만 지움 */
+var snowTrk=(function(){
+  var MAXQ=700,pos=new Float32Array(MAXQ*12),uv=new Float32Array(MAXQ*12),idx=[],n=0,rt=null,res=0,cam=new THREE.Camera(),sc=new THREE.Scene(),cx=0,cz=0,H0=SNOW_W/2,on=false,fadeT=0,list=[];
+  for(var i=0;i<MAXQ;i++)idx.push(i*4,i*4+1,i*4+2,i*4+1,i*4+3,i*4+2);
+  var g=new THREE.BufferGeometry();g.setIndex(idx);
+  g.setAttribute('position',new THREE.BufferAttribute(pos,3).setUsage(THREE.DynamicDrawUsage));g.setAttribute('q',new THREE.BufferAttribute(uv,3).setUsage(THREE.DynamicDrawUsage));
+  var VS='attribute vec3 q;varying vec3 vQ;void main(){vQ=q;gl_Position=vec4(position.xy*2.0-1.0,0.0,1.0);}';
+  /* q=(가로 -1..1, 길이 m, 깊이) */
+  var press=new THREE.ShaderMaterial({vertexShader:VS,fragmentShader:'varying vec3 vQ;void main(){float a=abs(vQ.x);float t=0.80+0.20*sin(vQ.y*15.7+a*5.0);'+
+    'gl_FragColor=vec4((1.0-smoothstep(0.42,0.6,a))*vQ.z*t,smoothstep(0.5,0.68,a)*(1.0-smoothstep(0.72,1.0,a))*vQ.z*0.7,0.0,1.0);}',
+    depthTest:false,depthWrite:false,transparent:true,side:THREE.DoubleSide,blending:THREE.CustomBlending,blendEquation:THREE.MaxEquation,blendSrc:THREE.OneFactor,blendDst:THREE.OneFactor});
+  var wipe=new THREE.ShaderMaterial({vertexShader:VS,fragmentShader:'void main(){gl_FragColor=vec4(0.0);}',depthTest:false,depthWrite:false,side:THREE.DoubleSide,blending:THREE.NoBlending});
+  var fade=new THREE.ShaderMaterial({vertexShader:VS,fragmentShader:'void main(){gl_FragColor=vec4(2.0/255.0);}',depthTest:false,depthWrite:false,transparent:true,side:THREE.DoubleSide,
+    blending:THREE.CustomBlending,blendEquation:THREE.ReverseSubtractEquation,blendSrc:THREE.OneFactor,blendDst:THREE.OneFactor});
+  var mesh=new THREE.Mesh(g,press);mesh.frustumCulled=false;sc.add(mesh);
+  function vert(k,x,y,a,l,d){pos[k*3]=x;pos[k*3+1]=y;uv[k*3]=a;uv[k*3+1]=l;uv[k*3+2]=d;}
+  function quad(p,l0,l1,d){ /* p=[왼앞,오른앞,왼뒤,오른뒤] 세계 좌표. 가장자리에 걸치면 반대쪽에도 그림 */
+    var ox=Math.floor(Math.min(p[0],p[2],p[4],p[6])/SNOW_W),oz=Math.floor(Math.min(p[1],p[3],p[5],p[7])/SNOW_W);
+    var ex=Math.floor(Math.max(p[0],p[2],p[4],p[6])/SNOW_W),ez=Math.floor(Math.max(p[1],p[3],p[5],p[7])/SNOW_W);
+    for(var a=ox;a<=ex;a++)for(var b=oz;b<=ez;b++){if(n>=MAXQ)return;
+      for(var k=0;k<4;k++)vert(n*4+k,p[k*2]/SNOW_W-a,p[k*2+1]/SNOW_W-b,k%2?1:-1,k<2?l0:l1,d);n++;}
+  }
+  function draw(m){
+    if(!n)return;
+    var u=g.attributes;g.setDrawRange(0,n*6);[u.position,u.q].forEach(function(q){q.clearUpdateRanges();q.addUpdateRange(0,n*12);q.needsUpdate=true;});
+    mesh.material=m;renderer.render(sc,cam);n=0;
+  }
+  function rect(x0,z0,x1,z1){quad([x0,z0,x1,z0,x0,z1,x1,z1],0,0,0);}
+  /* o: 움직이는 것, k: 바퀴줄 번호, side: 가운데에서 옆으로, w: 자국 폭, d: 깊이 */
+  function track(o,k,side,w,d,x,z,ang){
+    var t=o.sk||(o.sk=[]),c=Math.cos(ang),s=Math.sin(ang),X=x+c*side,Z=z-s*side,h=w*0.85; /* 밀려난 눈까지 조금 더 넓게 */
+    var e=t[k];
+    if(!e||Math.hypot(X-e.x,Z-e.z)>6){t[k]={x:X,z:Z,c:c,s:s,l:0};return;}
+    var m=Math.hypot(X-e.x,Z-e.z);if(m<0.3)return;
+    var px=(Z-e.z)/m,pz=-(X-e.x)/m; /* 가는 방향의 옆 */
+    if(e.px==null){e.px=px;e.pz=pz;}
+    quad([e.x+e.px*h,e.z+e.pz*h,e.x-e.px*h,e.z-e.pz*h,X+px*h,Z+pz*h,X-px*h,Z-pz*h],e.l,e.l+m,d);
+    e.x=X;e.z=Z;e.px=px;e.pz=pz;e.l+=m;
+  }
+  /* 처음 보이는 차는 지나온 길에도 자국을 남김 */
+  var _k={x:0,z:0,ang:0};
+  function past(c,sp,w){
+    for(var s=Math.max(0.5,c.s-70);s<c.s;s+=1.6){
+      trackAt(c,s,_k);var x=_k.x,z=_k.z;trackAt(c,Math.min(c.s,s+0.8),_k);
+      if(Math.abs(x-cx)>H0-3||Math.abs(z-cz)>H0-3||ugIn(x,z)){lift(c);continue;}
+      var a=Math.atan2(_k.x-x,_k.z-z);track(c,0,-sp,w,0.8,x,z,a);track(c,1,sp,w,0.8,x,z,a);
+    }
+  }
+  function lift(o){if(o.sk)o.sk=null;}
+  function off(){if(!on)return;on=false;uTrkC.value.z=0;lift(state);traffic.forEach(lift);autoBuses.forEach(lift);}
+  return {info:function(){return {on:on,res:res,rt:rt,x:cx,z:cz};},step:function(dt){
+    if(uSnow.value<0.3||!renderer.capabilities.isWebGL2){off();return;}
+    var want=quality.level===0&&Math.min(innerWidth,innerHeight)>620?2048:1024,ac=renderer.autoClear,old=renderer.getRenderTarget(),nx=Math.round(state.x/4)*4,nz=Math.round(state.z/4)*4,H=SNOW_W/2;
+    if(!rt||want>res){ /* 화질이 내려가도 다시 만들지 않아 자국이 사라지지 않음 */
+      if(rt)rt.dispose();res=want;
+      rt=new THREE.WebGLRenderTarget(res,res,{depthBuffer:false,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter,wrapS:THREE.RepeatWrapping,wrapT:THREE.RepeatWrapping});
+      uTrk.value=rt.texture;uTrkC.value.w=1/res;on=false;
+    }
+    fadeT+=dt;
+    renderer.autoClear=false;
+    if(!on||Math.abs(nx-cx)>=SNOW_W||Math.abs(nz-cz)>=SNOW_W){
+      on=true;renderer.setRenderTarget(rt);rect(0,0,SNOW_W*0.9999,SNOW_W*0.9999);n=1;vert(0,0,0,0,0,0);vert(1,1,0,0,0,0);vert(2,0,1,0,0,0);vert(3,1,1,0,0,0);draw(wipe);
+      cx=nx;cz=nz;lift(state);
+    }else if(nx!==cx||nz!==cz){
+      if(nx>cx)rect(cx+H,nz-H,nx+H,nz+H);else if(nx<cx)rect(nx-H,nz-H,cx-H,nz+H);
+      if(nz>cz)rect(nx-H,cz+H,nx+H,nz+H);else if(nz<cz)rect(nx-H,nz-H,nx+H,cz-H);
+      cx=nx;cz=nz;renderer.setRenderTarget(rt);draw(wipe);
+    }
+    uTrkC.value.set(cx,cz,1,1/res);
+    if(fadeT>1.6){fadeT=0;vert(0,0,0,0,0,0);vert(1,1,0,0,0,0);vert(2,0,1,0,0,0);vert(3,1,1,0,0,0);n=1;renderer.setRenderTarget(rt);draw(fade);}
+    /* 플레이어 */
+    if(ride||state.under||state.sink>0.05)lift(state);
+    else if(state.mode==='bus')[-0.98,0.98].forEach(function(s,i){track(state,i,s,0.42,1,state.x,state.z,state.heading);});
+    else track(state,0,0,state.mode==='bike'?0.2:0.24,1,state.x,state.z,state.heading);
+    /* 둘레의 차 */
+    function car(c,sp,w,x,z,ang,show){
+      if(!show||Math.abs(x-cx)>H-3||Math.abs(z-cz)>H-3||ugIn(x,z)){lift(c);return;}
+      if(!c.sk&&c.tc&&c.tc.length>1)past(c,sp,w);
+      track(c,0,-sp,w,0.9,x,z,ang);track(c,1,sp,w,0.9,x,z,ang);
+    }
+    traffic.forEach(function(c){car(c,c.bus?0.85:0.72,c.bus?0.36:0.28,c.x,c.z,c.ang,c.on&&c.size>0.9);});
+    autoBuses.forEach(function(b){car(b,0.85,0.36,b.x,b.z,b.ang,b.g.visible);});
+    if(n){renderer.setRenderTarget(rt);draw(press);}
+    renderer.setRenderTarget(old);renderer.autoClear=ac;
+  }};
+})();
+var carPuff=0,snowDt=0,snowTurn=false;
+/* 눈 튐: 플레이어 바퀴 뒤와 가까운 차 바퀴 뒤 */
+function snowPuff(x,z,y,bx,bz,v,big){
+  var i=dustNext;dustNext=(dustNext+1)%DUST_N;var L=0.95-0.62*timeCur.dark;
+  dustPos[i*3]=x+(Math.random()-0.5)*0.5;dustPos[i*3+1]=y+0.12;dustPos[i*3+2]=z+(Math.random()-0.5)*0.5;
+  var k=0.35+Math.random()*0.5;
+  dustP[i]={life:0.75,g:7,vx:-bx*v*0.22+(Math.random()-0.5)*(1.2+v*0.1),vy:(1.1+v*0.13)*k*big,vz:-bz*v*0.22+(Math.random()-0.5)*(1.2+v*0.1)};
+  dustCol[i*4]=L*0.94;dustCol[i*4+1]=L*0.97;dustCol[i*4+2]=L;
+}
+function updateSnowRoad(dt,braking){
+  snowDt+=dt;if(snowTurn=!snowTurn){snowTrk.step(snowDt);snowDt=0;} /* 자국은 두 장면에 한 번 */
+  dust.material.size=uSnow.value>0.3?0.62:1.4;
+  if(uSnow.value<0.3||dt<=0)return;
+  var bx=Math.sin(state.heading),bz=Math.cos(state.heading),v=state.speed,bus=state.mode==='bus',back=bus?2.6:0.75;
+  if(!ride&&!state.under&&state.sink<0.05&&v>2.5){
+    dustAcc+=dt*(v*(bus?4:3.2)+(braking?50:0));
+    while(dustAcc>1){dustAcc-=1;var s=bus?(Math.random()<0.5?-0.98:0.98):0;snowPuff(state.x-bx*back+bz*s,state.z-bz*back-bx*s,groundCur,bx,bz,v,bus?1.2:1);}
+  }
+  carPuff+=dt*24;
+  if(carPuff>1){carPuff%=1;
+    var near=traffic.filter(function(c){return c.on&&c.v>4&&Math.abs(c.x-state.x)<34&&Math.abs(c.z-state.z)<34&&!ugIn(c.x,c.z);}),c=near[Math.floor(Math.random()*near.length)];
+    if(c){var a=Math.sin(c.ang),b=Math.cos(c.ang),q=Math.random()<0.5?-0.75:0.75;snowPuff(c.x-a*1.5+b*q,c.z-b*1.5-a*q,landY(c.x,c.z),a,b,c.v,1);}
+  }
+}
 function updateDust(dt,rate,grassy){
+  if(uSnow.value>0.3)rate=0; /* 눈길에서는 흙먼지 대신 눈이 튐 */
   dustAcc+=rate*dt;
   while(dustAcc>1){
     dustAcc-=1;
@@ -7584,7 +7737,7 @@ function updateDust(dt,rate,grassy){
   for(var k=0;k<DUST_N;k++){
     var p=dustP[k];
     if(p.life<=0){dustCol[k*4+3]=0;continue;}
-    p.life-=dt;
+    p.life-=dt;if(p.g)p.vy-=p.g*dt;
     dustPos[k*3]+=p.vx*dt;dustPos[k*3+1]+=p.vy*dt;dustPos[k*3+2]+=p.vz*dt;
     dustCol[k*4+3]=Math.max(0,p.life/0.8)*0.5;
   }
@@ -9333,6 +9486,7 @@ function animate(frameT){
     updateWalkers(dt);updateNPCs(dt);
     updateGrass(state.x,state.z);
     heroNear.forEach(function(q){q.m.visible=Math.hypot(camera.position.x-q.x,camera.position.z-q.z)<HERO_R[quality.level];});
+    updateSnowRoad(dt,braking);
     updateDust(dt,state.sink>0.05?0:(onGrass&&state.speed>5?state.speed*1.3:0)+(braking?34:0),onGrass);
     if(confLife>0){
       confLife-=dt;
