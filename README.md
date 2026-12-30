@@ -83,6 +83,7 @@ https://www.openstreetmap.org/copyright
   | 나무 데크 | [weathered_brown_planks](https://polyhaven.com/a/weathered_brown_planks) | Dimitrios Savva, Rico Cilliers |
   | 벽돌 | [red_brick](https://polyhaven.com/a/red_brick) | Rob Tuytel |
 
+- 호수공원의 가까운 벤치(`assets/props`)는 [Poly Haven modular_street_seating](https://polyhaven.com/a/modular_street_seating)(CC0, Stuart Attenborrow)을 `tools/build_bench.mjs`로 줄인 것입니다. 줄이는 도구는 [meshoptimizer](https://github.com/zeux/meshoptimizer)(MIT). 못 불러오면 코드로 만든 벤치가 나옵니다.
 - 자동차, 버스, 나무, 산은 코드로 직접 만든 모양입니다.
 - 사람 데이터를 다시 만들 때는 `tools/build_humans.py`를 사용합니다.
 - 하늘분수는 소개 자료에 맞춰 약 50m로 솟습니다. 파주놀이구름의 외관은 자료를 찾지 못해 이름에 맞춘 상상 디자인입니다.
