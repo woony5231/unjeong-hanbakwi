@@ -1603,6 +1603,7 @@ function fixNormals(g){
 }
 
 /* ============ 셰이더 보조: 잔디 무늬·물결·바람 ============ */
+var uLit={value:0.5}; /* 불 켜진 창의 비율 0~1 */
 var uTime={value:0},uSkyCol={value:new THREE.Color(0xffd9a8)},uSnow={value:0},uWind={value:1};
 var uAo={value:0}; /* 틈새 그림자가 켜졌을 때만 1 */
 var uHd={value:0},uRefl={value:0},uReflTex={value:null},uReflMat={value:new THREE.Matrix4()},uReflY={value:0.14}; /* uReflY: 가까운 물의 높이 */ /* HD 시범 */
@@ -1727,6 +1728,21 @@ function patchMat(m,key,fn){
   m.customProgramCacheKey=function(){return key;};
   return m;
 }
+/* 창마다 따로 켜고 끔. 그림에 그려 둔 '불 켤 수 있는 창' 가운데 uLit 만큼만 켬. cols·rows는 그림 한 장의 창 칸 수 */
+function litWindows(m,cols,rows,kind){
+  return patchMat(m,'lit'+cols+'_'+rows+kind,function(sh){
+    withWorldPos(sh);sh.uniforms.uLit=uLit;
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWn;').replace('#include <begin_vertex>','#include <begin_vertex>\nvWn=mat3(modelMatrix)*normal;');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWn;uniform float uLit;\nfloat hLit(vec3 p){p=fract(p*vec3(0.1031,0.1030,0.0973));p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}')
+      .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n{vec2 lq=vEmissiveMapUv*vec2('+cols+'.0,'+rows+'.0),lc=floor(lq),lw=fwidth(lq);\n'+
+      (kind==='apt'?'float lx=lq.x-lc.x;if(mod(lc.x,2.0)>0.5)lx=1.0-lx;lc.x=lc.x*2.0+step(0.63,lx);\n':'')+
+      'float lk='+(kind==='shop'?'min(1.0,uLit*1.5+0.1)':'uLit')+';\n'+
+      'float lh=hLit(vec3(lc,floor(dot(normalize(vWn.xz+1e-5),vWp.xz)/7.0))),lg=step(lh,lk)*(0.65+0.7*fract(lh*37.0));\n'+ /* 같은 벽면은 같은 값, 벽마다 다른 무늬 */
+      'lg=mix(lg,lk,smoothstep(0.35,1.0,max(lw.x,lw.y)));\n'+ /* 멀어서 창이 점보다 작으면 평균 밝기로 */
+      (kind==='shop'?'if(1.0-fract(lq.y)<0.36)lg=1.0;\n':'')+ /* 간판은 그대로 */
+      'totalEmissiveRadiance*=lg;}');
+  });
+}
 function withWorldPos(sh){
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWp;')
     .replace('#include <begin_vertex>','#include <begin_vertex>\nvWp=(modelMatrix*vec4(transformed,1.0)).xyz;');
@@ -1808,7 +1824,11 @@ function waterShader(m){
       'vec2 wA=texture2D(uWave,vWp.xz/95.0+vec2(uTime*0.010,uTime*0.006)).xy*2.0-1.0;\n'+
       'vec2 wB=texture2D(uWave,vWp.zx/37.0+vec2(-uTime*0.017,uTime*0.012)).xy*2.0-1.0;\n'+
       'float wK=uWind<1.3?0.10+1.02*pow(max(0.0,uWind-0.4)/0.9,1.6):0.6+0.4*uWind,wC=1.0-smoothstep(0.1,0.8,wK);\n'+ /* 바람이 약하면 거울처럼 잔잔하게 */
-      'vec2 wD=(wA*0.20+wB*0.17)*wK;\n'+
+      'vec2 wD=(wA*0.20+wB*0.17)*wK;float wS=0.0;\n'+
+      'if(uHd>0.5){float wL=length(vViewPosition);\n'+ /* 가까운 곳의 잔물결 */
+      ' vec2 wE=texture2D(uWave,vWp.xz/13.0+vec2(uTime*0.031,uTime*0.022)).xy*2.0-1.0,wF=texture2D(uWave,vWp.zx/5.3+vec2(-uTime*0.052,uTime*0.038)).xy*2.0-1.0;\n'+
+      ' float wf=(0.7+0.3*min(1.0,wK))*(1.0-smoothstep(30.0,150.0,wL));wD+=(wE*0.10+wF*0.075)*wf;\n'+
+      ' vec2 wV=normalize(cameraPosition.xz-vWp.xz+1e-4);wS=dot(wE*0.6+wF*0.8,wV)*wf;}\n'+
       'normal=normalize((viewMatrix*vec4(normalize(vec3(wD.x,1.0,wD.y)),0.0)).xyz);')
      .replace('#include <opaque_fragment>',
       'float fr=pow(1.0-clamp(dot(normal,normalize(vViewPosition)),0.0,1.0),3.0);\n'+
@@ -1822,7 +1842,7 @@ function waterShader(m){
       ' vec3 spec=max(outgoingLight-diffuseColor.rgb*0.9,0.0);\n'+
       ' wBase=mix(wBase,mix(deep,rc,rf)+spec*0.55,uRefl);\n'+
       '}\n'+
-      'outgoingLight=wBase;\n'+
+      'outgoingLight=wBase*(1.0+clamp(wS,-0.6,0.6)*0.6);\n'+
       '#include <opaque_fragment>');
   });
 }
@@ -2710,6 +2730,7 @@ var APT_TREES=900,SR_LEAF=null,wallMats=[],hdOnly=[],treeCells=[],treeZones={}; 
       }
     }
   },1,1024,1024);
+  litWindows(apt,4,8,'apt');
   /* 심학산로 새 단지 앞면: 층마다 넓은 창 한 칸, 창 사이 흰 기둥과 층 띠 (벽 색은 칸마다 따로 입힘) */
   var mod=facade(function(g,W,H,lit,r){
     var cw=W/4,ch=H/8;
@@ -2730,6 +2751,7 @@ var APT_TREES=900,SR_LEAF=null,wallMats=[],hdOnly=[],treeCells=[],treeZones={}; 
       }
     }
   },1,1024,1024);
+  litWindows(mod,4,8,'mod');
   /* 아파트 옆면: 창이 거의 없는 벽 */
   var side=facade(function(g,W,H,lit,r){
     var ch=H/8;
@@ -2738,6 +2760,7 @@ var APT_TREES=900,SR_LEAF=null,wallMats=[],hdOnly=[],treeCells=[],treeZones={}; 
       if(!lit){g.fillStyle='rgba(60,62,66,.13)';g.fillRect(0,y*ch+ch-3,W,3);}
     }
   },1,512,512);
+  litWindows(side,1,8,'side');
   /* 상가: 층마다 간판이 빼곡한 신도시 근린상가 (업종 이름은 가상) */
   var SIGN=['#d8432f','#1f66b0','#e58a16','#23815a','#6d4aa8','#cf4f85','#2b3f55'];
   var SHOPS=['한의원','치과의원','수학학원','영어학원','태권도','피아노','미용실','헬스장','필라테스','부동산','소아과','내과의원','독서실','노래방','당구장','커피','스터디카페','안경원','정형외과','미술학원','족발보쌈','삼겹살','치킨호프','세탁소'];
@@ -2768,6 +2791,7 @@ var APT_TREES=900,SR_LEAF=null,wallMats=[],hdOnly=[],treeCells=[],treeZones={}; 
       }
     }
   },1,1024,1024);
+  litWindows(shop,6,4,'shop');
   /* 모서리에 층층이 튀어나온 세로 간판 */
   var blade=facade(function(g,W,H,lit,r){
     if(PBR)return;
@@ -2786,6 +2810,7 @@ var APT_TREES=900,SR_LEAF=null,wallMats=[],hdOnly=[],treeCells=[],treeZones={}; 
       if(!lit){g.fillStyle='rgba(70,72,76,.16)';g.fillRect(x*c,y*h+h-2,c,2);g.fillStyle='rgba(70,72,76,.25)';g.fillRect(x*c+c*0.17,y*h+h*0.75,c*0.66,3);}
     }
   },1,768,768);
+  litWindows(plain,6,6,'plain');
   /* 1층 가게: 넓은 간판 + 통유리 (가상의 일반 업종명) */
   var NAMES=['카페','분식','약국','빵집','꽃집','서점','미용실','편의점'];
   var store=facade(function(g,W,H,lit,r){
@@ -6809,15 +6834,15 @@ function burst(x,y,z){ /* y는 땅에서 잰 높이 */
 var TIMES={
   day:{label:'낮',sky:['#3f97e0','#8ec9f2','#cdeaff'],fog:0xc6e4f5,fogNear:520,fogFar:2500,
     sun:0xfff2d8,sunI:2.45,sunPos:[420,640,210],hemi:1.35,fill:0.4,exposure:1.05,
-    lamp:0.12,glow:0,win:0.06,fountain:0xeaf7ff,fLight:0,spot:0,star:0,pool:0,head:0.25,water:0x5aa7d6,
+    lamp:0.12,glow:0,win:0.06,lit:0,dusk:0,fountain:0xeaf7ff,fLight:0,spot:0,star:0,pool:0,head:0.25,water:0x5aa7d6,
     disc:0xfff3c4,discO:0.95,cloud:0xffffff,film:[-0.006,0.004,0.022, 0.03,0.012,-0.02, 1.06,0.16,0.17]}, /* film: 그늘 색, 밝은 곳 색, 채도, 대비, 가장자리 어둡기 */
   sunset:{label:'노을',sky:['#34599f','#cc6f55','#ffd0a0'],fog:0xf0a880,fogNear:380,fogFar:1950,
     sun:0xffb37a,sunI:2.35,sunPos:[-640,210,-240],hemi:1.12,fill:0.52,exposure:1.1,
-    lamp:0.9,glow:0.34,win:0.6,fountain:0xffe3c2,fLight:900,spot:900,star:0.12,pool:0.16,head:0.9,water:0x6a9cc4,
+    lamp:0.9,glow:0.34,win:0.6,lit:0.5,dusk:1,fountain:0xffe3c2,fLight:900,spot:900,star:0.12,pool:0.16,head:0.9,water:0x6a9cc4,
     disc:0xffc98a,discO:0.97,cloud:0xffcdb4,film:[-0.004,0.008,0.04, 0.05,0.0,-0.02, 1.06,0.18,0.22]},
   night:{label:'야경',sky:['#070f2a','#16264e','#2b3a66'],fog:0x141f3d,fogNear:300,fogFar:1550,
     sun:0x9db8ff,sunI:0.8,sunPos:[440,580,-300],hemi:0.6,fill:0.16,exposure:1.04,
-    lamp:2.6,glow:0.85,win:1.25,fountain:0x7ce8ff,fLight:2200,spot:1500,star:1,pool:0.5,head:2.4,water:0x2a5a86,
+    lamp:2.6,glow:0.85,win:1.25,lit:0.92,dusk:0,fountain:0x7ce8ff,fLight:2200,spot:1500,star:1,pool:0.5,head:2.4,water:0x2a5a86,
     disc:0xe8efff,discO:0.92,cloud:0x5a6d96,film:[0.014,0.023,0.046, 0.1,0.05,0.0, 1.05,0.0,0.16]}
 };
 var timeMode='sunset',wxMode='live'; /* 시간과 날씨를 따로 고름 */
@@ -6856,6 +6881,7 @@ function renderTime(t){
   lampHeadMat.emissiveIntensity=t.lamp;
   glowMat.opacity=t.glow;
   poolMat.opacity=t.pool;pools.visible=t.pool>0.01;
+  uLit.value=t.lit;
   wallMats.forEach(function(m){m.emissiveIntensity=t.win*m.userData.win;});
   fountainMat.color.copy(t.fountain);
   nightMats.forEach(function(q){q.m.emissiveIntensity=q.k*t.win;});
@@ -6930,13 +6956,15 @@ function withWeather(o){
   function gray(col,m,dim){
     var l=col.r*0.3+col.g*0.59+col.b*0.11;
     col.lerp(new THREE.Color(l*0.94,l*0.98,l*1.06),m).multiplyScalar(dim);}
-  o.sky.forEach(function(x){gray(x,g*0.85,1-g*0.18);});
-  gray(o.fog,g*0.85,1-g*0.18);gray(o.cloud,g*0.8,1-g*0.3);gray(o.water,g*0.5,1-g*0.15);
-  o.sunI*=1-g*0.72;o.hemi*=1+g*0.12;o.discO*=1-g;o.discGlow*=1-g;o.star*=1-g;
+  /* 구름이 덮여도 노을빛은 지평선과 구름 밑에 남음. 비·눈·안개가 짙으면 약하게 */
+  var d=(o.dusk||0)*(1-0.7*Math.max(w.rain||0,w.snow||0,w.hail||0))*(w.fog?0.4:1);
+  o.sky.forEach(function(x,i){gray(x,g*(0.85-d*[0.2,0.5,0.72][i]),1-g*0.18);});
+  gray(o.fog,g*(0.85-d*0.55),1-g*0.18);gray(o.cloud,g*(0.8-d*0.6),1-g*(0.3-d*0.08));gray(o.water,g*(0.5-d*0.3),1-g*0.15);
+  o.sunI*=1-g*(0.72-d*0.27);o.hemi*=1+g*0.12;o.discO*=1-g*(1-d*0.4);o.discGlow*=1-g*(1-d*0.3);o.star*=1-g;
   k=Math.max(w.rain||0,w.snow||0,(w.hail||0)*0.6);
   o.fogNear*=1-g*0.25-k*0.35;o.fogFar*=1-g*0.15-k*0.35;
   if(w.fog){o.fogNear=18;o.fogFar=310;}
-  if(g>0.7){o.lamp=Math.max(o.lamp,0.5+k);o.head=Math.max(o.head,1);o.win=Math.max(o.win,0.22+k*0.25);}
+  if(g>0.7){o.lamp=Math.max(o.lamp,0.5+k);o.head=Math.max(o.head,1);o.win=Math.max(o.win,0.3+k*0.25);o.lit=Math.max(o.lit,0.1+k*0.25);} /* 흐린 낮에는 드문드문만 */
   o.mist=Math.max(w.fog||0,(w.snow||0)*0.6,(w.rain||0)*0.55);o.film=o.film.slice();o.film[6]-=g*0.1;o.film[5]+=g*0.02;o.film[3]-=g*0.02; /* 흐린 날은 차분하게 */
   o.cover=c;o.rain=w.rain||0;o.snow=w.snow||0;o.hail=w.hail||0;
   o.wind=Math.max(0.4,Math.min(3,0.4+W.wind/4));
