@@ -98,7 +98,7 @@ def make(sex,age,hts,height,skirt=False,lod=1.0,slim='averageweight'):
             d,i=self.t.query(np.hstack([a,n*.09*H]),k=k);return d,self.i[i]
     neck=J['head'][1];hip=J['thighL'][1]
     # 얼굴·목
-    m=(v[:,1]>neck-.055*H)&(dom<=2)&((np.hypot(v[:,0],v[:,2]-J['head'][2])<.055*H)|(v[:,1]>neck+.045*H));f=body[m[body].all(1)];a,b,_=sub(v,f,[]);add(a,b,0,1500,tr(m))
+    m=(v[:,1]>neck-.055*H)&(dom<=2)&((np.hypot(v[:,0],v[:,2]-J['head'][2])<.055*H)|(v[:,1]>neck+.045*H)|((dom==2)&(v[:,2]>J['head'][2]+.02*H)));f=body[m[body].all(1)];a,b,_=sub(v,f,[]);add(a,b,0,1500,tr(m))
     # 손
     m=hand>.12;f=body[m[body].all(1)];a,b,_=sub(v,f,[]);add(a,b,0,420,tr(m))
     # 눈
@@ -112,7 +112,7 @@ def make(sex,age,hts,height,skirt=False,lod=1.0,slim='averageweight'):
     # 상의
     hem=hip+(.015 if sex=='male' else .03)*H;top=neck+.004*H
     tors=dom<=2;arm=(dom>=3)&(dom<=6)
-    m=(tors&(v[:,1]>hem-.02*H)&((v[:,1]<top+.012*H)|((np.hypot(v[:,0],v[:,2]-J['head'][2])>.047*H)&(v[:,1]<top+.05*H)&(dom==1))))|(arm&(hand<.5))
+    m=(tors&(v[:,1]>hem-.02*H)&((v[:,1]<top+.012*H)|((np.hypot(v[:,0],v[:,2]-J['head'][2])>.047*H)&(v[:,1]<top+.05*H)&(dom==1)&(v[:,2]<J['head'][2]+.034*H))))|(arm&(hand<.5))
     m|=(dom>=7)&(v[:,1]>hem-.01*H)
     c=sm+sn*(.0125*H);lo=~arm
     yy=c[:,1].copy();yy[lo]=np.maximum(yy[lo],hem);nk=tors&(np.hypot(v[:,0],v[:,2]-J['head'][2])<.047*H);yy[nk]=np.minimum(yy[nk],top+.01*H);c[:,1]=yy
@@ -165,7 +165,11 @@ def make(sex,age,hts,height,skirt=False,lod=1.0,slim='averageweight'):
     hd=v[used][(dom[used]==2)&(v[used][:,1]>J['head'][1]+.05*H)]
     chin=hd[hd[:,2]>hd[:,2].max()-.03*H][:,1].min()
     ey=v[np.unique(F[G=='helper-l-eye'])]
-    info=dict(n=n,t=len(I),
+    # 입술이 만나는 높이: 위아래 입술 사이에서 얼굴 앞선이 가장 들어간 곳
+    bt=lambda o:v[SK['joints'][SK['bones'][o]['tail']]].mean(0)[1]
+    md=v[used];md=md[(np.abs(md[:,0])<.0015*H)&(md[:,1]<bt('oris05'))&(md[:,1]>bt('oris01'))&(md[:,2]>J['head'][2]+.02*H)]
+    fz=md[:,2].max()-.006*H;md=md[md[:,2]>fz];mouth=float(md[md[:,2].argmin(),1])
+    info=dict(n=n,t=len(I),mouth=round(mouth,4),
       j={k:[round(float(q),4) for q in p] for k,p in J.items()},
       eye=[round(float(q),4) for q in [abs(ey[:,0].mean()),ey[:,1].mean(),ey[:,2].max(),np.ptp(ey[:,1])/2]],
       head=[round(float(q),4) for q in [np.abs(hd[:,0]).max(),hd[:,1].max(),hd[:,2].min(),hd[:,2].max(),chin]],
@@ -176,7 +180,7 @@ SP=dict(man=('male','young',0,2.92),woman=('female','young',0,2.76),skirt=('fema
 R={};ref=None
 for k,a in SP.items():
     hi,r=make(*a);lo,_=make(*a,lod=.17) if len(a)==5 else make(*a,False,.17)
-    R[k]=dict(hi=hi,lo={q:lo[q] for q in('n','t','b')});print(k,hi['n'],hi['t'],lo['n'],lo['t'],hi['head'],hi['eye'])
+    R[k]=dict(hi=hi,lo={q:lo[q] for q in('n','t','b')});print(k,hi['n'],hi['t'],lo['n'],lo['t'],hi['head'],hi['eye'],hi['mouth'])
     if k=='man':ref=r;R['player']={'hi':make(*a,False,2.2)[0]}
 # 머리카락: 머리 표면에서의 거리로 부피를 만든 뒤 표면 추출
 v,used,body,dom,J,H,hd=ref
