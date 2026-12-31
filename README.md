@@ -82,7 +82,7 @@ https://www.openstreetmap.org/copyright
 
 ## HD 그래픽과 모델
 
-- 오른쪽 위 **HD** 버튼으로 물 반사, 하늘, 빛 번짐, 잎이 있는 나무를 켜고 끕니다. 느린 기기에서는 자동으로 단계를 낮춥니다.
+- 오른쪽 위 **HD** 버튼으로 물 반사, 하늘, 빛 번짐, 잎이 있는 나무를 켜고 끕니다. 느린 기기에서는 자동으로 단계를 낮춥니다. 45fps 아래면 2초마다 틈새 그림자 → 빛 번짐 → 그림자 해상도 순서로 덜어내고, 34fps 아래면 화질 단계(차·주민 수, 재질 사진, 반사)를 낮춥니다. 덜어낸 효과는 HD 버튼을 껐다 켜면 되돌아옵니다.
 - 사람 모델은 [MakeHuman](https://github.com/makehumancommunity/makehuman)의 CC0(자유 이용) 인체 데이터를 게임용으로 가볍게 변환한 것입니다. 옷, 머리카락, 신발은 이 프로젝트에서 만들었습니다.
 - 글꼴은 [Pretendard](https://github.com/orioncactus/pretendard) 1.3.9(SIL OFL 1.1)에서 게임에 쓰는 글자만 골라 `UJ Sans`라는 이름으로 담은 것입니다(라이선스가 고친 글꼴에 원래 이름을 쓰지 못하게 함). 새 글자를 넣은 뒤에는 `tools/build_font.py`를 다시 돌립니다. 전문은 `assets/font/OFL.txt`.
 - 버튼과 날씨 아이콘은 [Lucide](https://lucide.dev)(ISC)입니다. 전문은 `assets/font/LUCIDE.txt`.
