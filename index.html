@@ -2668,6 +2668,8 @@ var UJ_LOOP=new Map();[[464,1],[468,0],[469,1],[483,-1],[1276,0]].forEach(functi
   });
 })();
 
+/* 교하로의 끊긴 50m를 잇는 길 */
+var GYOHA_LINK=[[2,9.5,-592,-140,-616,-145.5],[2,9.5,-616,-145.5,-641,-151]];
 var PATH_LINKS=[];
 (function(){
   function crosses(ax,az,bx,bz,flat){
@@ -3122,7 +3124,7 @@ railTex.wrapS=railTex.wrapT=THREE.RepeatWrapping;
     oneB.forEach(function(b,i){if(b.n)flatLayer(b.build(oneMats[i]),[-4.1,-4.2,-4.22,-4.25][i]);});
   }
   /* 고가가 된 길: 땅에는 양 끝과 동쪽 비탈 둘레만 남김 */
-  layRoads(MAPDATA.r.map(function(r,i){if(!RMP.ids[i])return r;var w=pathWalker(r.slice(2)),a=i===457?w.total-18:i===454?40:0,b=i===453?18:w.total,o=[r[0],r[1]];for(var d=a;d<b+2;d+=3){var p=w.at(Math.min(d,b));o.push(p.x,p.z);}return o;}),PATH_LINKS);
+  layRoads(MAPDATA.r.concat(GYOHA_LINK).map(function(r,i){if(!RMP.ids[i])return r;var w=pathWalker(r.slice(2)),a=i===457?w.total-18:i===454?40:0,b=i===453?18:w.total,o=[r[0],r[1]];for(var d=a;d<b+2;d+=3){var p=w.at(Math.min(d,b));o.push(p.x,p.z);}return o;}),PATH_LINKS);
   WEST.one.forEach(function(i){oneWay.set(WEST.r[i],1);});
   westPart('r',function(r){return r.slice(2);},function(list){layRoads(list,[]);});
   var railB=new GeoBuilder(true);
@@ -3726,8 +3728,8 @@ var greenBBoxes=MAPDATA.g.map(function(it){
 });
 var segGrid={},edgeGrid={};
 (function(){
-  var N0=MAPDATA.r.length+PATH_LINKS.length,N1=N0+WEST.r.length;
-  MAPDATA.r.concat(PATH_LINKS,WEST.r,Object.keys(EDGE_OLD).map(function(k){return EDGE_OLD[k];})).forEach(function(r,ri){
+  var N0=MAPDATA.r.length+PATH_LINKS.length,N1=N0+WEST.r.length+GYOHA_LINK.length;
+  MAPDATA.r.concat(PATH_LINKS,WEST.r,GYOHA_LINK,Object.keys(EDGE_OLD).map(function(k){return EDGE_OLD[k];})).forEach(function(r,ri){
     var cls=r[0],hw=r[1]/2,late=ri<N0?0:(ri<N1?1:2); /* 1: 서쪽 확장, 2: 지운 가짜 길 */
     for(var i=2;i+3<r.length;i+=2){
       var ax=r[i],az=r[i+1],bx=r[i+2],bz=r[i+3];
@@ -7236,6 +7238,11 @@ var LABELS=[
   UG.links.forEach(function(r){ONEWAY[MAPDATA.r.length]=1;MAPDATA.r.push(r);});
   GU.links.forEach(function(r){r.gu=true;ONEWAY[MAPDATA.r.length]=1;MAPDATA.r.push(r);});
   OVP.link.ov=true;MAPDATA.r.push(OVP.link);
+  /* 교하로의 끊긴 50m: 실제로는 공원 밑 지하차도(OpenStreetMap). 지하차도를 만들기 전까지 땅 위로 이음 */
+  GYOHA_LINK.forEach(function(r){MAPDATA.r.push(r);});
+  /* 공원 산책로와 만나는 곳의 횡단보도 */
+  (function(){var B=new GeoBuilder(false),u=[0.9757,0.2190],c=new THREE.Color(0xe9e9e4);for(var i=-4;i<=4;i++){var q=[[-1.7,-0.24],[1.7,-0.24],[1.7,0.24],[-1.7,0.24]].map(function(p){var s=i*0.98+p[1];return B.vert(-620.6+u[0]*p[0]-u[1]*s,0.19,-146.4+u[1]*p[0]+u[0]*s,0,1,0,c);});B.quad(q[3],q[2],q[1],q[0]);}
+    flatLayer(B.build(groundMat(new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.92}),0.06,'road')),-3.6);})();
   ['g','l','stream'].forEach(function(k){WEST[k].forEach(function(q){MAPDATA[k].push(q);});});
   WEST.g.forEach(function(it){var f=it[1],b=[1e9,1e9,-1e9,-1e9];for(var i=0;i<f.length;i+=2)b=[Math.min(b[0],f[i]),Math.min(b[1],f[i+1]),Math.max(b[2],f[i]),Math.max(b[3],f[i+1])];greenBBoxes.push(b);});
 })();
@@ -13379,7 +13386,7 @@ function waitsFor(o,c){
 function canEnter(c,g){
   var J=g.j,H=J.hold,i;
   if(J.ring){if(c.block&&c.block.gates&&c.block.gates.some(function(h){return h.j===J&&!h.in&&h.s0>c.block.s;}))return false; /* 줄 맨 앞 차부터 */
-    if(H.indexOf(c)<0&&(H.filter(function(o){return o.gates.some(function(h){return h.j===J&&o.s<h.s1;});}).length>4||J.by&&J.by!==c&&J.by.on&&J.late>6&&J.late<16))return false;for(i=0;i<H.length;i++)if(H[i]!==c&&ringNear(c,g,H[i]))return false;}else{
+    if(H.indexOf(c)<0&&(H.filter(function(o){return o.gates.some(function(h){return h.j===J&&o.s<h.s1;});}).length>4||J.by&&J.by!==c&&J.by.on&&J.late>3&&J.late<16))return false;for(i=0;i<H.length;i++)if(H[i]!==c&&ringNear(c,g,H[i]))return false;}else{
   for(i=0;i<H.length;i++)if(H[i]!==c&&!(H[i].jam>4&&waitsFor(H[i],c))&&crossing(c,g,H[i],waitsFor(H[i],c)))return false; /* 오래 물려 있으면 거리만 보고 천천히 풂 · 나 때문에 멈춘 차는 기다리지 않고 먼저 빠져 줌 */
   if(J.by&&J.by!==c&&J.by.on&&H.length&&J.late>4&&crossing(c,g,J.by))return false; /* 다른 길에서 오래 기다린 차에 양보 */
   }
@@ -13433,6 +13440,7 @@ function updateTraffic(dt){
     trackAt(c,c.s+13,_ta);trackAt(c,c.s+16,_tb);
     target=Math.max(3.4,target-Math.abs(roadNet.bend(a0,Math.atan2(_tb.x-_ta.x,_tb.z-_ta.z)))*8);
     target=Math.max(3.4,Math.min(target,c.speed-Math.abs(roadNet.bend(c.ang,a0))*14));
+    if(c.gates.length&&c.gates[0].in&&c.gates[0].j.ring)target=Math.max(target,Math.min(4.8,c.speed)); /* 회전교차로 안: 시속 17km쯤 */
     function stopAt(gap){target=Math.min(target,Math.sqrt(6*Math.max(0,gap)));}
     var gap=gapAhead(c,8+c.v*1.9),hold=false;if(gap<1e8){stopAt(gap-1.8);hold=!!c.tail&&gap<12;} /* 신호에 걸린 차 뒤에 선 것도 신호 대기 */
     /* 교차로: 지나는 길이 겹치지 않는 차끼리만 함께 지나감 */
