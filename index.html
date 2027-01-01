@@ -7761,6 +7761,33 @@ var LABELS=[
 
 /* 빌라 앞에 세운 차 */
 YDH.b.forEach(function(q,i){if(q[0]!==1||q[7]<4.1||i%3)return;var s=(i%2?1:-1)*q[4]*0.27,t=q[5]/2+q[7]/2+0.1,nx=Math.sin(q[3]),nz=Math.cos(q[3]);SP.ydCars.push({x:q[1]+nz*s+nx*t,z:q[2]-nx*s+nz*t,a:q[3]+(i%8<4?1:-1)*Math.PI/2,b:[0,1,2,4,3,0,1][i%7]});});
+/* 지름 30m 안쪽의 닫힌 길 = 작은 회전교차로. 가운데 섬의 크기는 어림 */
+var RINGS=[];MAPDATA.r.forEach(function(r,i){var n=r.length,x0=1e9,x1=-1e9,z0=1e9,z1=-1e9,A=0;if(r[0]!==2||r[1]<9||r[2]!==r[n-2]||r[3]!==r[n-1])return;
+  for(var k=2;k<n;k+=2){x0=Math.min(x0,r[k]);x1=Math.max(x1,r[k]);z0=Math.min(z0,r[k+1]);z1=Math.max(z1,r[k+1]);if(k>2)A+=r[k-2]*r[k+1]-r[k]*r[k-1];}
+  if(Math.max(x1-x0,z1-z0)<30)RINGS.push({i:i,x:(x0+x1)/2,z:(z0+z1)/2,d:Math.min(x1-x0,z1-z0),cw:A>0});});
+/* ============ 작은 회전교차로의 가운데 섬: 연석, 잔디, 낮은 나무, 둘레 흰 선. 크기는 어림 ============ */
+(function(){
+  var B=new GeoBuilder(false),L=new GeoBuilder(false),r=seededRand(2164),H=function(c){return new THREE.Color(c);},K=[H(0xd9d6cd),H(0x8d8a82)],G=[H(0x6f9a4c),H(0x7ea65a),H(0x648c46)],W=H(0xe9e9e4),S=[H(0x4f7a3a),H(0x6b8f42),H(0xc8702e),H(0xb8442c)];
+  YOFF=0;
+  RINGS.forEach(function(o){
+    var R=Math.max(1,(o.d/2-5.2)*0.94),N=Math.max(16,Math.round(R*7)),i;
+    function P(q,a,y){var x=o.x+Math.cos(a)*q,z=o.z+Math.sin(a)*q;return [x,landY(x,z)+y,z];}
+    function quad(M,p,n,c){var v=p.map(function(t){return M.vert(t[0],t[1],t[2],n[0],n[1],n[2],c);});M.quad(v[0],v[1],v[2],v[3]);}
+    for(i=0;i<N;i++){var a=i/N*Math.PI*2,b=(i+1)/N*Math.PI*2,m=(a+b)/2,c=K[i%2],k=Math.max(0.2,R-0.28),g=G[Math.floor(r()*3)];
+      quad(B,[P(R,b,-0.3),P(R,a,-0.3),P(R,a,0.3),P(R,b,0.3)],[Math.cos(m),0,Math.sin(m)],c);
+      quad(B,[P(R,b,0.3),P(R,a,0.3),P(k,a,0.32),P(k,b,0.32)],[0,1,0],c);
+      quad(B,[P(k,b,0.3),P(k,a,0.3),P(k*0.5,a,0.48),P(k*0.5,b,0.48)],[0,1,0],g);
+      quad(B,[P(k*0.5,b,0.48),P(k*0.5,a,0.48),P(0,a,0.55),P(0,b,0.55)],[0,1,0],g);
+      var q=[P(R+0.55,b,0),P(R+0.55,a,0),P(R+0.4,a,0),P(R+0.4,b,0)];q.forEach(function(t){t[1]=0.16;});quad(L,q,[0,1,0],W);}
+    function bush(x,z,w,h,c){var y=landY(x,z)+0.35,M=7,pv=null;for(var j=0;j<=4;j++){var f=j/4*Math.PI/2,ring=[];for(var i=0;i<=M;i++){var t=i/M*Math.PI*2,q=w*Math.cos(f)*(0.9+0.14*Math.sin(t*3+j));ring.push(B.vert(x+Math.cos(t)*q,y+h*Math.sin(f),z+Math.sin(t)*q,Math.cos(t)*Math.cos(f),Math.sin(f)+0.2,Math.sin(t)*Math.cos(f),c));}
+      if(pv)for(i=0;i<M;i++)B.quad(pv[i+1],pv[i],ring[i],ring[i+1]);pv=ring;}}
+    if(R>1.8){bush(o.x,o.z,R*0.26,0.95,S[Math.floor(r()*2)]);var n=Math.max(4,Math.round(R*1.7));for(i=0;i<n;i++){var t=(i+r()*0.4)/n*Math.PI*2;bush(o.x+Math.cos(t)*R*0.62,o.z+Math.sin(t)*R*0.62,0.42+r()*0.16,0.45+r()*0.2,S[i%2?2+Math.floor(r()*2):Math.floor(r()*2)]);}}
+    else bush(o.x,o.z,0.5,0.5,S[0]);
+    if(R>1.5){for(i=0;i<18;i++)addTrunk(o.x+Math.cos(i*Math.PI/9)*(R-0.95),o.z+Math.sin(i*Math.PI/9)*(R-0.95),1);addTrunk(o.x,o.z,Math.min(3,R-0.5));}else addTrunk(o.x,o.z,R);
+  });
+  var m=B.build(coatMat(new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.9})),true);m.userData.up=true;
+  flatLayer(L.build(groundMat(new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.92}),0.06,'road')),-3.6);
+})();
 var westT=0;
 var westX=0,westZ=0;
 function cullWest(dt){
@@ -12660,8 +12687,11 @@ ROUTES.forEach(function(R){
 var TRAFFIC_N=[34,30,22,14],BUS_N=[4,4,3,2],TRAFFIC_R=340;
 var roadNet=(function(){
   var use={},nodes={},edges=[],K=function(x,z){return x+','+z;};
-  var R=MAPDATA.r.map(function(r,i){return {r:r,i:i,gu:!!r.gu,ov:!!r.ov,uj:UJ_LOOP.has(r)};}).filter(function(q){return q.r[0]<2||q.uj||(q.r[0]===2&&(q.r[1]>9||q.r.sd));});
+  /* 453, 457과 이어지는 454: 실제로는 철길과 회전교차로를 넘는 한 방향 고가(OpenStreetMap). 고가를 만들기 전까지 땅바닥에서 회전교차로를 뚫고 달리지 않게 뺌 */
+  var UJ_RAMP={453:1,454:1,457:1},R=MAPDATA.r.map(function(r,i){return {r:r,i:i,gu:!!r.gu,ov:!!r.ov,uj:UJ_LOOP.has(r)};}).filter(function(q){return !UJ_RAMP[q.i]&&(q.r[0]<2||q.uj||(q.r[0]===2&&(q.r[1]>9||q.r.sd)));});
   R.forEach(function(q){q.r=q.r.slice();});
+  /* 작은 회전교차로: 시계 반대 방향 한쪽으로만 돎 */
+  R.forEach(function(q){var o=RINGS.filter(function(o){return o.i===q.i;})[0];if(!o)return;q.ring=true;if(o.cw){var r=q.r,p=[r[0],r[1]];for(var i=r.length-2;i>1;i-=2)p.push(r[i],r[i+1]);q.r=p;}});
   GY_JOINT.forEach(function(p){R.forEach(function(q){var r=q.r;if(q.gu||q.ov)return;
     for(var i=2;i+3<r.length;i+=2){var g=segDist(p[0],p[1],{ax:r[i],az:r[i+1],bx:r[i+2],bz:r[i+3]});if(g.d>1.2)continue;
       if([i,i+2].some(function(k){return Math.hypot(r[k]-p[0],r[k+1]-p[1])<0.05;}))return;
@@ -12689,18 +12719,19 @@ var roadNet=(function(){
       p.push(r[i],r[i+1]);
       if(use[K(r[i],r[i+1])]>1||i+3>r.length){
         var w=pathWalker(p),a=node(p[0],p[1]),b=node(r[i],r[i+1]);
-        if(w.total>1&&a!==b)edges.push({w:w,a:a,b:b,cls:r[0],wd:r[1],one:!!ONEWAY[q.i],gy:q.gu||q.i>=GYSIDE.i0&&q.i<GYSIDE.i0+GYSIDE.n,gu:q.gu,ov:q.ov,uj:q.uj,r0:MAPDATA.r[q.i]});
+        if(w.total>1&&a!==b)edges.push({w:w,a:a,b:b,cls:r[0],wd:r[1],one:!!ONEWAY[q.i]||!!q.ring,gy:q.gu||q.i>=GYSIDE.i0&&q.i<GYSIDE.i0+GYSIDE.n,gu:q.gu,ov:q.ov,uj:q.uj,ring:!!q.ring,r0:MAPDATA.r[q.i]});
         p=[r[i],r[i+1]];
       }
     }
   });
   edges.forEach(function(e){[e.a,e.b].forEach(function(n){n.n++;n.r=Math.max(n.r,e.wd/2+5.5);});});
   /* 운정역 앞: 비스듬히 만나는 곳은 멀리서부터 한 줄씩 들어감 */
-  [['1513,-689',18],['1623,-1005',26],['1669,-1148',22]].forEach(function(q){if(nodes[q[0]])nodes[q[0]].r=q[1];});
+  [['1513,-689',18],['1623,-1005',26],['1669,-1148',22],['1468,-344',22]].forEach(function(q){if(nodes[q[0]])nodes[q[0]].r=q[1];});
   /* 가까이 붙은 교차점은 한 교차로로 묶음 */
   function top(n){while(n.up)n=n.up;return n;}
   edges.forEach(function(e){if(e.w.total<30&&e.a.n>2&&e.b.n>2){var a=top(e.a),b=top(e.b);if(a!==b)a.up=b;}});
   Object.keys(nodes).forEach(function(k){var n=nodes[k],t=top(n);if(t.n>2){if(!t.j)t.j={hold:[],late:0,by:null};n.c=t.j;}});
+  R.forEach(function(q){if(q.ring)for(var i=2;i<q.r.length;i+=2){var v=nodes[K(q.r[i],q.r[i+1])];if(v&&v.c)v.c.ring=true;}});
   /* 지도에 교차점이 없는데 서로 가로지르는 길도 교차로로 봄 */
   edges.forEach(function(e,i){e.x=e.x||[];var p=e.w.pts;
     e.b4=[1e9,1e9,-1e9,-1e9];p.forEach(function(q){e.b4[0]=Math.min(e.b4[0],q[0]);e.b4[1]=Math.min(e.b4[1],q[1]);e.b4[2]=Math.max(e.b4[2],q[0]);e.b4[3]=Math.max(e.b4[3],q[1]);});
@@ -13010,11 +13041,12 @@ function extendTrack(c){
     var ws=q.next.map(function(o){
       var t=Math.abs(roadNet.bend(q.a1,o.a0)),w=(t<0.5?3:1)*(o.e.cls<2?1:o.e.uj||q.e.uj?0.7:(c.bus?0.04:0.16));
       if(far){var p=o.w.at(o.L);w*=Math.hypot(p.x-state.x,p.z-state.z)<Math.hypot(q.to.x-state.x,q.to.z-state.z)?4:0.5;}
+      if(o.e.ring&&c.rd>20&&q.next.some(function(n){return !n.e.ring;}))w*=0.04; /* 회전교차로를 여러 바퀴 돌지 않게 */
       sum+=w;return w;});
     var r=Math.random()*sum,i=0;while(i<ws.length-1&&(r-=ws[i])>0)i++;
     var o=q.next[i],b=roadNet.bend(q.a1,o.a0),k=o.lanes.length-1;
     if(!c.bus)k=b<-0.5?k:(b>0.5?0:Math.min(k,q.lanes.length>1?c.k:(Math.random()*(k+1))|0));
-    addLane(c,o,k);
+    c.rd=o.e.ring?(c.rd||0)+o.L:0;addLane(c,o,k);
   }
   if(c.ti>240){ /* 지나온 점은 버림 */
     var cut=c.ti-20,s=c.tc[cut];c.tx.splice(0,cut);c.tz.splice(0,cut);c.tc.splice(0,cut);
@@ -13176,6 +13208,15 @@ function crossing(c,g,o,body){ /* body: 상대가 지금 서 있는 자리만 �
     for(j=0;j<P.length;j+=2){var x=P[j]-_tq.x,z=P[j+1]-_tq.z;if(x*x+z*z<m)return true;}}
   return false;
 }
+/* 회전교차로: 돌고 있는 차가 곧 지나갈 자리와 내가 들어설 자리가 닿는지. 멀리 있는 차는 기다리지 않음 */
+function ringNear(c,g,o){
+  var h=null,i,d,j,P=[],m=o.r+c.r+0.5;m*=m;
+  for(i=0;i<o.gates.length;i++)if(o.gates[i].j===g.j){h=o.gates[i];break;}
+  if(!h||h.from===g.from&&((o.x-c.x)*Math.sin(c.ang)+(o.z-c.z)*Math.cos(c.ang)<0&&Math.cos(o.ang-c.ang)>0.5||o.s-h.s0<16))return false; /* 같은 길로 들어온 앞차는 따라가고, 뒤차는 기다리지 않음 */
+  for(d=o.s-o.half;d<=o.s+o.half+Math.max(7,o.v*2.2);d+=2){trackAt(o,d,_tq);P.push(_tq.x,_tq.z);}
+  for(d=g.s0+1;d<=Math.min(g.s1,g.s0+20)+c.half;d+=2){trackAt(c,d,_tq);for(j=0;j<P.length;j+=2){var x=P[j]-_tq.x,z=P[j+1]-_tq.z;if(x*x+z*z<m)return true;}}
+  return false;
+}
 /* o 가 멈춘 까닭을 따라가면 c 가 나오는지 (o 앞의 차, 그 앞의 차 ...) */
 function waitsFor(o,c){
   if(!(o.jam>1.5))return false;
@@ -13184,8 +13225,11 @@ function waitsFor(o,c){
 }
 function canEnter(c,g){
   var J=g.j,H=J.hold,i;
+  if(J.ring){if(c.block&&c.block.gates&&c.block.gates.some(function(h){return h.j===J&&!h.in&&h.s0>c.block.s;}))return false; /* 줄 맨 앞 차부터 */
+    if(H.indexOf(c)<0&&(H.filter(function(o){return o.gates.some(function(h){return h.j===J&&o.s<h.s1;});}).length>4||J.by&&J.by!==c&&J.by.on&&J.late>6&&J.late<16))return false;for(i=0;i<H.length;i++)if(H[i]!==c&&ringNear(c,g,H[i]))return false;}else{
   for(i=0;i<H.length;i++)if(H[i]!==c&&!(H[i].jam>4&&waitsFor(H[i],c))&&crossing(c,g,H[i],waitsFor(H[i],c)))return false; /* 오래 물려 있으면 거리만 보고 천천히 풂 · 나 때문에 멈춘 차는 기다리지 않고 먼저 빠져 줌 */
   if(J.by&&J.by!==c&&J.by.on&&H.length&&J.late>4&&crossing(c,g,J.by))return false; /* 다른 길에서 오래 기다린 차에 양보 */
+  }
   for(i=0;i<autoBuses.length;i++){var b=autoBuses[i];
     if(b.wait>0||b.jam>0.4||b.red||Math.hypot(b.x-g.x,b.z-g.z)>26)continue;
     var same=Math.sin(b.ang)*Math.sin(c.ang)+Math.cos(b.ang)*Math.cos(c.ang)>0.7;
