@@ -3729,8 +3729,8 @@ var SEATREE=null,APT_TREES=900,SR_LEAF=null,wallMats=[],hdOnly=[],treeCells=[],t
   [['high',0,2026,2038],['brick',1,805,821],['gray',1,794,801],['gray',1,823,823],['brown',1,620,626],['brown',1,632,646],['lilac',1,655,662],['navy',1,647,654]].forEach(function(q){
     for(var i=q[2];i<=q[3];i++){var id=q[1]*N1+i;if(TUN[id])continue;var y=STY[q[0]];y.k=(y.k||0)+1;LOOK[id]={s:y,k:y.k};}});
   /* 옥상 가장자리 틀: 기둥과 가로보 */
-  function crown(ax,az,bx,bz,nx,nz,len,h,up,c){
-    var tx=(bx-ax)/len,tz=(bz-az)/len,n=Math.max(1,Math.round(len/3.4)),i;
+  function crown(ax,az,bx,bz,nx,nz,len,h,up,c,gap){
+    var tx=(bx-ax)/len,tz=(bz-az)/len,n=Math.max(1,Math.round(len/(gap||3.4))),i;
     function bar(p,q,y0,y1,d){ /* 앞뒤, 아래위 */
       var X0=ax+tx*p,Z0=az+tz*p,X1=ax+tx*q,Z1=az+tz*q,ox=-nx*d,oz=-nz*d;
       roofB.quad(roofB.vert(X0,y0,Z0,nx,0,nz,c),roofB.vert(X1,y0,Z1,nx,0,nz,c),roofB.vert(X1,y1,Z1,nx,0,nz,c),roofB.vert(X0,y1,Z0,nx,0,nz,c));
@@ -3884,7 +3884,8 @@ var SEATREE=null,APT_TREES=900,SR_LEAF=null,wallMats=[],hdOnly=[],treeCells=[],t
     {F:[[0,4,H(0xf6f6f4)],[4,6,H(0xdce4e2)],[2,4,H(0xf6f6f4)],[8,10,H(0x86a8a4)]],N:H(0xdce4e2),E:[H(0xe8edf0),0],tow:H(0x98b5b0),base:[2,H(0xaaa79f)],pil:H(0x98b5b0),cap:H(0x86a8a4)},
     {F:[[0,4,H(0xf3ece2)],[2,4,H(0xefe6d8)],[0,4,H(0xf3ece2)],[4,6,H(0xa66f5c)]],N:H(0xefe6d8),E:[H(0xf0e9da),1],tow:H(0xb88a78),base:[2,H(0xb6a697)],pil:H(0xb88a78),top:H(0xb88a78),low:1},
     {F:[[0,4,H(0xe9e0cf)],[2,4,H(0xe6ddcc)],[0,4,H(0xe9e0cf)],[4,6,H(0x7f8a78)]],N:H(0xe9e0cf),E:[H(0xe9e0cf),1],tow:H(0x969f8c),base:[3,H(0x9b9286)],pil:H(0xe6ddcc),band:[8,0.4,H(0x7f8a78)],frame:2.2},
-    {F:[[0,4,H(0xf6f6f4)],[4,6,H(0xe6e2ea)],[2,4,H(0xf6f6f4)],[8,10,H(0x9a8fae)]],N:H(0xf6f6f4),E:[H(0xf6f6f4),0],tow:H(0xaba1bb),base:[3,H(0xa5a19e)],pil:H(0xe6e2ea),cap:H(0xaba1bb),gable:1}];
+    {F:[[0,4,H(0xf6f6f4)],[4,6,H(0xe6e2ea)],[2,4,H(0xf6f6f4)],[8,10,H(0x9a8fae)]],N:H(0xf6f6f4),E:[H(0xf6f6f4),0],tow:H(0xaba1bb),base:[3,H(0xa5a19e)],pil:H(0xe6e2ea),cap:H(0xaba1bb),gable:1},
+    {F:[[0,2,H(0xf4f4f0)],[2,4,H(0xb2b4b3)],[4,6,H(0xf4f4f0)],[0,2,H(0xb2b4b3)],[2,4,H(0xf4f4f0)],[8,10,H(0x6f4750)],[4,6,H(0xf4f4f0)],[2,4,H(0xa3a6a6)]],N:H(0xe6e7e4),E:[H(0xf1f0ec),0],tow:H(0x9a9d9e),base:[3,H(0xc3b8a6)],pil:H(0xf7f7f4),frame:2.2}];
     [[3,[[439,0],[440,0],[461,0],[462,0],[463,0],[464,0]]],
     [4,[[441,0],[442,0],[443,0],[444,0],[445,0],[446,0],[447,204],[448,213],[449,0],[450,0],[451,0],[452,205],[457,0]]],
     [5,[[466,0],[467,0],[468,0],[469,0],[470,0],[471,0],[472,0],[473,314],[474,0],[475,0],[476,0],[477,0],[478,0],[479,316],[480,0],[481,0]]],
@@ -3912,7 +3913,7 @@ var SEATREE=null,APT_TREES=900,SR_LEAF=null,wallMats=[],hdOnly=[],treeCells=[],t
     [0,[[241,606],[242,605],[243,601],[244,619],[245,618],[246,616],[247,617],[248,615],[249,613],[250,603],[251,604],[252,611],[253,610],[254,608],[255,607],[256,609],[257,614],[258,612],[259,602]]],
     [1,[[280,713],[281,718],[282,717],[283,716],[284,715],[285,712],[286,711],[287,708],[288,707],[289,706],[290,701],[291,719],[292,709],[293,702],[294,703],[295,705],[296,704],[297,710],[298,714],[1913,0]]],
     [2,[[261,805],[262,804],[263,803],[264,802],[265,810],[267,812],[268,816],[269,813],[270,811],[271,807],[272,808],[273,801],[274,806],[275,814],[276,815]]],
-    [3,[[414,910],[415,909],[416,907],[417,908],[418,906],[419,904],[420,905],[421,903],[422,902],[423,901]]],
+    [14,[[414,910],[415,909],[416,907],[417,908],[418,906],[419,904],[420,905],[421,903],[422,902],[423,901]]],
     [0,[[545,107],[546,108],[547,104],[548,103],[549,102],[550,101],[551,105],[552,106],[553,109]]],
     [1,[[359,209],[360,205],[361,201],[362,202],[363,218],[364,217],[365,216],[366,212],[367,206],[368,207],[369,203],[370,214],[371,211],[372,208],[373,204],[374,213],[2045,0],[2046,0],[2073,0],[2074,0]]],
     [2,[[207,304],[208,306],[209,305],[210,309],[211,310],[212,307],[213,314],[214,316],[215,315],[216,313],[217,312],[218,311],[219,308],[221,301],[222,303],[223,302],[224,0]]],
@@ -3949,16 +3950,16 @@ var SEATREE=null,APT_TREES=900,SR_LEAF=null,wallMats=[],hdOnly=[],treeCells=[],t
           (S.low&&h<45?[h*0.62]:[h-fh*(S.cap?0.5:2),b0+nh+fh*0.7]).forEach(function(y){q(num2B,len/2-nw/2,len/2+nw/2,y-nh,y,0.16,HINK,gx,gx+1/8,1-(gy+1)/32,1-gy/32);});}
       }else if(len<5){wall(0,len,S.tow,8,8.27,0);strip(0,len,h,h+1,S.tow,0);}
       else if(nz>0.1){ /* 해가 드는 앞벽 */
-        for(g=0,i=D.i+e;g<nb;i++){var t=S.F[i%4],m=Math.min(t[1]-t[0],nb-g);if(nb-g-m===1&&m<4)m++;
+        for(g=0,i=D.i+e;g<nb;i++){var t=S.F[i%S.F.length],m=Math.min(t[1]-t[0],nb-g);if(nb-g-m===1&&m<4)m++;
           var c=t[2];wall(g*w,(g+m)*w,c,t[0],t[0]+Math.min(m,t[1]-t[0]),g);strip(g*w,(g+m)*w,h,h+1,topC||c,0);if(g)strip(g*w-0.2,g*w+0.2,0,h+1,S.pil,0.1);g+=m;}
         if(S.blue&&h>=58&&len>9)strip(len/2-1.7,len/2+1.7,h-3*fh,h+1,H(0x3f72ad),0.14);
       }else{
         wall(0,len,S.N,6,6+nb,0);strip(0,len,h,h+1,topC||S.N,0);
-        for(var z=Math.max(1,Math.round(len/17)),y=0;y<z;y++){var x=len*(y+0.5)/z;q(B,x-1.5,x+1.5,0,h+1,0.12,S.tow,8.05/12,8.95/12,0,(h+1)/fh/4);if(!S.gable||!rect)head(x-2.6,x+2.6,5,3.6,S.tow);}
+        for(var z=Math.max(1,Math.round(len/(D.v?24:17))),y=0;y<z;y++){var x=len*(y+0.5)/z;q(B,x-1.5,x+1.5,0,h+1,0.12,S.tow,8.05/12,8.95/12,0,(h+1)/fh/4);if(!S.gable||!rect)head(x-2.6,x+2.6,5,3.6,S.tow);}
       }
       strip(0,len,b0-0.15,b0+0.15,HDARK,0.13);
       if(S.band)for(y=S.base[0]+S.band[0];y<fl-1;y+=S.band[0])strip(0,len,y*fh-S.band[1]*fh/2,y*fh+S.band[1]*fh/2,S.band[2],0.11);
-      if(S.frame&&len>6)crown(L[0],L[1],R[0],R[1],nx,nz,len,h,S.frame,HROOF);
+      if(S.frame&&len>6)crown(L[0],L[1],R[0],R[1],nx,nz,len,h,S.frame,HROOF,D.v&&9);
     }
     if(S.gable&&rect){ /* 박공지붕: 짧은 벽 가운데끼리 잇는 용마루 */
       var l0=Math.hypot(f[2]-f[0],f[3]-f[1]),l1=Math.hypot(f[4]-f[2],f[5]-f[3]),o=l0<l1?0:1,P=function(v){v=(v+o)%4;return [f[2*v],f[2*v+1]];},a0=P(0),a1=P(1),a2=P(2),a3=P(3),y0=h+1,y1=h+3.5,mm=function(a,b){return [(a[0]+b[0])/2,(a[1]+b[1])/2];},r0=mm(a0,a1),r1=mm(a2,a3),RC=H(0xa08a6c);
@@ -4347,7 +4348,7 @@ var HNV=[{"n":"가람마을 1단지","sg":["#b98268","#ffffff"],"st":[15985890,1
   {"n":"한빛마을 6단지","sg":["#f6f6f4","#4a4640"],"st":[16185076,11058379,10466242],"b":[241,242,243,244,245,246,247,248,249,250,251,252,253,254,255,256,257,258,259],"g":[[441,27,1,2],[2007,72,0,0]],"no":[[48,814,10],[88,1044,10],[32,982,18],[20,962,5]],"pl":[18.2,989.8,29.6,966.4,45.8,974.2,34.4,997.6],"pv":[20,962,0.54],"p":[[61.7,1127.2,-0.729,14],[43.4,1058.3,-0.711,13],[38.1,902.9,1.039,6],[25.3,828.8,-2.208,13],[-8.7,804.3,-2.094,11],[-36.9,881.9,-2.338,15],[-7.7,881.1,-1.541,10],[-2,941,-1.571,12],[2.6,1002.1,-1.54,12],[35.6,956.7,0.818,6],[21.5,1016.9,0.753,8],[-51.9,1100.8,0.723,8],[-48.2,1140.1,0.723,8],[18,1202.2,0.822,7],[52.8,1201.1,0.785,7],[-31.2,1208.7,1.052,12],[-103.3,941.7,0.762,11],[-78.1,1016,1.119,10],[73,908,1.571,13]]},
   {"n":"한빛마을 7단지","sg":["#c99a76","#ffffff"],"st":[15788506,13212278,13610634],"b":[280,281,282,283,284,285,286,287,288,289,290,291,292,293,294,295,296,297,298,1913],"g":[[555,10,1,0],[442,109,0,1]],"no":[[500,1078,10],[199,962,10],[241,1104,18],[221,1092,5]],"pl":[232,1117,232,1091,250,1091,250,1117],"pv":[221,1092,1.03],"p":[[303.7,1199.8,-1.754,10],[388.1,1059.2,-0.829,6],[359.4,1087.2,1.648,7],[351.4,1134.9,1.609,10],[351.8,1184.8,1.648,10],[249.2,1158.6,0.844,7],[290.9,1121.1,2.356,9],[209.8,1060.1,-0.742,5],[219.2,1147.4,2.356,9],[209.8,1160.1,-0.742,5],[115.3,973.3,0.855,11],[463.5,1110,-1.571,4],[219.5,1045.7,2.356,10],[105,1014.8,1.308,10],[120.7,1111.9,-1.608,10],[137.6,1197.9,2.575,10],[138,1144.3,-1.46,10],[288,1073.7,2.319,7],[369,1199,-1.571,23],[459.5,1061.9,0.745,5]]},
   {"n":"한빛마을 8단지","sg":["#8f9aa6","#ffffff"],"st":[14672612,9411238,8358808],"b":[261,262,263,264,265,267,268,269,270,271,272,273,274,275,276],"g":[[549,65,0,4]],"no":[[693,968,10],[697,1091,18],[677,1079,5]],"pl":[705.4,1077.6,706.5,1103.6,688.6,1104.4,687.5,1078.4],"pv":[677,1079,1.03],"p":[[747.7,989.8,-1.305,8],[762.2,1019,1.594,17],[805.6,1055.1,-1.528,18],[780,1103,1.571,12],[690,1151,-1.571,16],[644,1040,1.571,9],[561,1039.6,-1.368,15],[588.9,1061.5,1.743,8],[636.7,1113.1,1.529,9],[760.2,1163,-0.785,6],[763.2,1209.1,-0.785,6],[822.9,1208.8,-0.785,6],[742.2,1100.1,-0.785,6],[578,1121,1.571,8],[542.3,1122.9,1.608,10]]},
-  {"n":"한빛마을 9단지","sg":["#b98268","#ffffff"],"st":[15985890,12157544,13083276],"b":[414,415,416,417,418,419,420,421,422,423],"g":[[605,35,1,3]],"no":[[698,900,10],[753,724,18],[733,736,5]],"pl":[767,716.7,754.9,739.7,739,731.3,751.1,708.3],"pv":[733,736,2.11],"p":[[738.8,867.7,2.678,15],[736,754.9,-0.507,11],[737.3,621.9,-0.507,11],[737.2,682.2,-0.478,11],[744.8,612.8,2.665,13],[827.5,673.7,2.569,14],[832.4,619.3,2.611,13],[822.3,734.3,2.569,14],[814.4,799.1,2.629,14],[803.4,861.1,2.583,7]]},
+  {"n":"한빛마을 9단지","sg":["#6a5a48","#ffffff"],"st":[14536890,13154719,11049606],"b":[414,415,416,417,418,419,420,421,422,423],"g":[[605,35,1,6]],"no":[[698,900,10],[753,724,18],[733,736,5]],"pl":[767,716.7,754.9,739.7,739,731.3,751.1,708.3],"pv":[733,736,2.11],"p":[[738.8,867.7,2.678,15],[736,754.9,-0.507,11],[737.3,621.9,-0.507,11],[737.2,682.2,-0.478,11],[744.8,612.8,2.665,13],[827.5,673.7,2.569,14],[832.4,619.3,2.611,13],[822.3,734.3,2.569,14],[814.4,799.1,2.629,14],[803.4,861.1,2.583,7]]},
   {"n":"해솔마을 1단지","sg":["#f6f6f4","#4a4640"],"st":[16185076,11058379,10466242],"b":[545,546,547,548,549,550,551,552,553],"g":[[713,11,1,1]],"no":[[-526,-1151,10],[-395,-1113,18],[-415,-1125,5]],"pl":[-393.7,-1097.2,-410.2,-1117.3,-396.3,-1128.8,-379.8,-1108.7],"pv":[-415,-1125,1.03],"p":[[-397.1,-1018.6,2.262,26],[-343.6,-979.4,-0.975,13],[-481.6,-1162.6,0.704,10],[-386.3,-1139.2,2.279,10],[-363,-1150,0.838,9],[-266.8,-1127.9,2.379,11],[-528,-1175.8,0.695,10],[-436.2,-1119.7,-0.887,13],[-315,-1063.7,2.273,20]]},
   {"n":"해솔마을 2단지","sg":["#c99a76","#ffffff"],"st":[15788506,13212278,13610634],"b":[359,360,361,362,363,364,365,366,367,368,369,370,371,372,373,374,2045,2046,2073,2074],"g":[[595,99,0,2],[594,7,1,0]],"no":[[-429,-719,10],[-549,-979,10],[-437,-889,18],[-457,-901,5],[-501,-719,17]],"pl":[-423.2,-881.3,-449.1,-878.8,-450.8,-896.7,-424.9,-899.2],"pv":[-457,-901,1.03],"sh":[-500.8,-719.1,-0.053,26,4.6],"p":[[-466.1,-843.9,-1.483,36],[-458.1,-783.9,-1.478,34],[-510.8,-750.1,1.654,28],[-344,-738.8,-1.459,28],[-522.5,-1126.4,0.18,14],[-468,-1025.5,-2.413,19],[-435.5,-1028.4,0.669,21],[-476.2,-902.9,-1.491,29],[-435.2,-824.1,1.677,18],[-332,-832.1,-0.858,19],[-283.5,-776,-0.842,19],[-359.9,-926.2,-2.409,21],[-331.6,-895.5,-2.409,10],[-281.1,-813.8,-2.41,20],[-228.3,-784.1,-1.899,19],[-414.2,-950,-0.856,18],[-489.7,-975.4,2.271,19],[-413.1,-851.9,-1.491,9],[-398,-858.7,2.273,20]]},
   {"n":"해솔마을 3단지","sg":["#8f9aa6","#ffffff"],"st":[14672612,9411238,8358808],"b":[207,208,209,210,211,212,213,214,215,216,217,218,219,221,222,223,224],"g":[[510,23,1,0],[513,54,0,1]],"no":[[153,-734,10],[-79,-630,10],[14,-756,18],[-6,-744,5]],"pl":[-1.7,-757.4,20.9,-770.2,29.7,-754.6,7.1,-741.8],"pv":[-6,-744,2.11],"p":[[30.9,-837.9,-1.069,13],[-87.7,-777.6,2.085,20],[-34.2,-770.2,0.464,9],[-126.4,-731.2,-0.519,9],[-114.7,-654.5,1.052,9],[-28.3,-691.9,2.087,12],[9.4,-684.8,0.519,7],[111.7,-744.3,-0.627,19],[96.5,-675.4,-1.07,18],[42,-622.3,-1.07,18],[-64.6,-620.4,1.016,19],[-43.3,-645,2.587,5],[60.5,-779.9,-1.079,12],[142.8,-774.1,2.526,19],[83.3,-864,2.034,18],[121.5,-874.6,0.526,12],[159.4,-745.1,2.486,12]]},
@@ -4366,6 +4367,8 @@ HND.fl=HND.yd.concat(HND.pond,[[-1290,694,-1224,697,-1226,738,-1291,734]]);HND.i
   HND.fl.forEach(function(f){var b=[1e9,1e9,-1e9,-1e9];for(var i=0;i<f.length;i+=2)b=[Math.min(b[0],f[i]),Math.min(b[1],f[i+1]),Math.max(b[2],f[i]),Math.max(b[3],f[i+1])];put('f',f,b[0],b[1],b[2],b[3]);});
   HND.no.forEach(function(q){put('n',q,q[0]-q[2],q[1]-q[2],q[0]+q[2],q[1]+q[2]);});})();
 HND.at=function(x,z){return HND.ix[Math.floor(x/60)+','+Math.floor(z/60)];};
+/* 길 한 토막이 시설 가까이를 지나는지 (긴 토막도 놓치지 않게 20m 마다) */
+HND.by=function(x0,z0,x1,z1){for(var n=Math.ceil(Math.hypot(x1-x0,z1-z0)/20)||1,i=0;i<=n;i++)if(HND.at(x0+(x1-x0)*i/n,z0+(z1-z0)*i/n))return true;return false;};
 HND.inn=function(x,z){var c=HND.at(x,z);return !!c&&c.f.some(function(f){return pip(x,z,f);});};
 HND.flat=function(x,z){var d=99,c=HND.at(x,z);if(!c)return d;c.f.forEach(function(f){d=Math.min(d,pip(x,z,f)?-1:nearestEdge(x,z,f).d-6);});c.n.forEach(function(q){d=Math.min(d,Math.hypot(x-q[0],z-q[1])-q[2]*0.7);});return d;};
 /* ============ 바닥 굴곡: 잔디 둔덕과 보도 턱 ============
@@ -4685,6 +4688,8 @@ function addRail(ax,az,bx,bz){var q=[ax,az,bx,bz],s={};for(var i=0;i<=4;i++)for(
     /* 단지 안: 건물 긴 벽을 따라 */
     HNTOW.dj.forEach(function(id){var f=buildingFlat[id],m=f.length;for(var i=0;i<m;i+=2){var j=(i+2)%m,ex=f[j]-f[i],ez=f[j+1]-f[i+1],L=Math.hypot(ex,ez);if(L<15)continue;
       for(var d=6;d<L-3;d+=15)if(r()<0.62){var o=5.6+r()*2.4,x=f[i]+ex*d/L,z=f[i+1]+ez*d/L,sg=pip(x+ez/L,z-ex/L,f)?-1:1;put(x+ez/L*o*sg,z-ex/L*o*sg,[3,0,2,1,2][Math.floor(r()*5)],0.42+r()*0.22,1.5,7);}}});
+    /* 한빛마을 9단지 정문 옆 소나무 */
+    [[686,893],[682,886],[687,880],[684,873],[711,893],[715,886],[710,879],[714,871],[684,904],[713,906]].forEach(function(t){put(t[0],t[1],3,0.66+r()*0.16,1.2,4);});
     /* 네 마을 단지 안 */
     r=seededRand(7412);HNTOW.dv.forEach(function(id){var f=buildingFlat[id],m=f.length;for(var i=0;i<m;i+=2){var j=(i+2)%m,ex=f[j]-f[i],ez=f[j+1]-f[i+1],L=Math.hypot(ex,ez);if(L<16)continue;
       for(var d=7;d<L-4;d+=17)if(r()<0.6){var o=5.4+r()*2.6,x=f[i]+ex*d/L,z=f[i+1]+ez*d/L,sg=pip(x+ez/L,z-ex/L,f)?-1:1;put(x+ez/L*o*sg,z-ex/L*o*sg,[3,0,2,1,2,0][Math.floor(r()*6)],0.42+r()*0.24,1.5,7);}}});
@@ -9438,7 +9443,7 @@ function drawParked(){
   /* 네 마을 단지 안 주차 줄: 세 칸에 한 대쯤. 한 줄을 세 칸씩 한 무리로 */
   r=seededRand(5171);HNV.forEach(function(v){v.p.forEach(function(q){var s=Math.sin(q[2]),c=Math.cos(q[2]);for(var i=0;i<q[3];i+=3){var g=[];for(var j=i;j<Math.min(q[3],i+3);j++){var on=r()<0.36,b=Math.floor(r()*6),fl=r()<0.5?Math.PI/2:-Math.PI/2;if(!on)continue;
     var x=q[0]+s*2.5*j,z=q[1]+c*2.5*j,a=q[2]+fl,C={x:x,z:z,a:a,b:b,id:++id};C.M=new THREE.Matrix4().makeRotationY(a).setPosition(x,landY(x,z)+0.16,z);[-1.5,0,1.5].forEach(function(d){addTrunk(x+Math.sin(a)*d,z+Math.cos(a)*d,0.95);});g.push(C);}
-    if(g.length)parked.push({x:q[0]+s*(2.5*i+2.5),z:q[1]+c*(2.5*i+2.5),r:9,lim:105,c:g});}});});
+    if(g.length)parked.push({x:q[0]+s*(2.5*i+2.5),z:q[1]+c*(2.5*i+2.5),r:8,lim:85,c:g});}});});
   parkReady();
 })();
 await LD.s(0.72,'벤치와 정자를 놓는 중');
@@ -13764,15 +13769,16 @@ function fillZone(z){
 var smallObjs=[],smallT=0;
 /* 온 동네에 걸친 큰 물체를 네모 구역으로 나눔: 점 자료는 함께 쓰고 순서표만 나눠, 화면과 그림자에 안 드는 구역은 건너뜀 */
 function splitBig(){
-  var T=1500,list=[],v=new THREE.Vector3();
+  var list=[],v=new THREE.Vector3();
   scene.updateMatrixWorld(true);
   scene.traverse(function(o){
     if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||!o.frustumCulled||Array.isArray(o.material))return;
-    var g=o.geometry,x=g.index;if(!x||x.count<6000*3||g.groups.length||g.drawRange.count!==Infinity||g.morphAttributes.position)return;
+    var g=o.geometry,x=g.index;if(!x||x.count<(o.castShadow?6000:6000)*3||g.groups.length||g.drawRange.count!==Infinity||g.morphAttributes.position)return;
     g.computeBoundingBox();var b=g.boundingBox;if(Math.max(b.max.x-b.min.x,b.max.z-b.min.z)<1800)return;
     list.push(o);
   });
   list.forEach(function(o){
+    var T=o.castShadow?800:1500; /* 그림자를 드리우는 벽과 지붕은 잘게: 그림자는 가까운 곳만 필요함 */
     var g=o.geometry,x=g.index.array,p=g.attributes.position,cell={},P=p.array,was=NaN,cur=null,fast=p.isBufferAttribute&&!p.normalized&&p.itemSize===3;
     for(var i=0;i<x.length;i+=3){
       var A=x[i],B=x[i+1],C=x[i+2],kx=Math.floor((fast?P[A*3]+P[B*3]+P[C*3]:p.getX(A)+p.getX(B)+p.getX(C))/3/T),kz=Math.floor((fast?P[A*3+2]+P[B*3+2]+P[C*3+2]:p.getZ(A)+p.getZ(B)+p.getZ(C))/3/T);
@@ -13824,7 +13830,7 @@ function lodTrees(){
   var dirty=[];
   treeCells.forEach(function(c){
     var b=c.box,dx=Math.max(b[0]-state.x,0,state.x-b[2]),dz=Math.max(b[1]-state.z,0,state.z-b[3]);
-    var near=hd.want&&Math.hypot(dx,dz)<(c.in?R*0.4:R)+(c.near?25:0); /* 단지 안 나무는 많아서 더 가까울 때만 자세히 */
+    var near=hd.want&&Math.hypot(dx,dz)<(c.in?R*0.3:R)+(c.near?25:0); /* 단지 안 나무는 많아서 더 가까울 때만 자세히 */
     if(c.near===near)return;c.near=near;
     c.hd.forEach(function(m){m.visible=near;});if(dirty.indexOf(c.zone)<0)dirty.push(c.zone);
   });
@@ -14265,7 +14271,7 @@ function updateRest(x,z){
   function grect(o,l0,l1,f0,f1,c){ground([o.p(l0,f0),o.p(l1,f0),o.p(l1,f1),o.p(l0,f1)],c);}
   function solid(o,l,f,rd,low){var p=o.p(l,f);addTrunk(p[0],p[1],rd,low);}
   /* 걷는 길의 가운데 줄에서 비켜선 자리인지 (기둥은 길 가장자리까지 허용) */
-  var WK=[];MAPDATA.r.forEach(function(q){if(q[0]!==4&&q[0]!==5)return;for(var i=2;i+3<q.length;i+=2){if(q[i]>-1560&&q[i]<-200&&q[i+1]>-20&&q[i+1]<1260||HND.at(q[i],q[i+1])||HND.at((q[i]+q[i+2])/2,(q[i+1]+q[i+3])/2))WK.push({ax:q[i],az:q[i+1],bx:q[i+2],bz:q[i+3]});}});
+  var WK=[];MAPDATA.r.forEach(function(q){if(q[0]!==4&&q[0]!==5)return;for(var i=2;i+3<q.length;i+=2){if(q[i]>-1560&&q[i]<-200&&q[i+1]>-20&&q[i+1]<1260||HND.by(q[i],q[i+1],q[i+2],q[i+3]))WK.push({ax:q[i],az:q[i+1],bx:q[i+2],bz:q[i+3]});}});
   function side(o,l,f,m,w){var p=o.p(l,f);return roadClearance(p[0],p[1]).drive>=m&&!inBuildingAt(p[0],p[1])&&!WK.some(function(q){var d=Math.abs(q.ax-p[0]),e=Math.abs(q.bx-p[0]);return (d<40||e<40||(q.ax-p[0])*(q.bx-p[0])<0)&&segDist(p[0],p[1],q).d<w;});}
   /* 길게 막는 벽: 선과 촘촘한 기둥 */
   function wallCol(o,l0,f0,l1,f1,rd){var a=o.p(l0,f0),b=o.p(l1,f1),n=Math.max(1,Math.round(Math.hypot(l1-l0,f1-f0)/1.1));addRail(a[0],a[1],b[0],b[1]);for(var i=0;i<=n;i++)addTrunk(a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n,rd||0.3);}
@@ -14357,13 +14363,20 @@ function updateRest(x,z){
     var o=road(q[0],q[1]),f=q[2]?O(o.x,o.z,o.a+PI,o.y):o,g=beam(f,13,4.6,q[3]);if(g)pic(f,g.m,1.23,4.72,Math.min(5.4,g.w*0.5),0.95,q[4]);
     var b=sub(o,0,7);arm(b,-3.1,1);arm(b,3.1,-1);[5,-5].some(function(l){if(!clear(b,l,0,1.3))return false;booth(sub(b,l,0,PI),0xe4e0d5,q[3][1]);return true;});});
   /* 벽돌 기둥 둘과 낮은 벽 문 */
-  function pillars(o,f,st,cell,flip,hump){var L=legs(o,0.9,12);
+  function pillars(o,f,st,cell,flip,hump){var L=legs(o,0.9,12);if(!flip)L=[-L[1],-L[0]]; /* 아래는 모두 f 에서 본 자리(-l) */
     L.forEach(function(l){if(!l)return;box(f,-l,0,-0.5,1.5,3.4,1.5,st[0]);box(f,-l,0,2.9,1.9,0.3,1.9,st[1]);cyl(f,-l,0,3.2,0.5,0.28,0.28,0xf4ecd8);solid(f,-l,0,0.95);});
-    if(L[1]){var k=-L[1],w=k<0?-1:1;if(clear(f,k+w*3.2,0,0.5)){box(f,k+w*3.2,0,-0.4,4.6,1.7,0.6,st[0],st[1]);pic(f,k+w*3.2,0.32,0.35,4,0.8,cell);wallCol(f,k+w*1.2,0,k+w*5.3,0,0.35);}}
+    if(L[1]){var k=-L[1],w=k<0?-1:1;if([0.9,3.2,5.5].every(function(t){return side(f,k+w*t,0,0.5,1.7);})){box(f,k+w*3.2,0,-0.4,4.6,1.7,0.6,st[0],st[1]);pic(f,k+w*3.2,0.32,0.35,4,0.8,cell);wallCol(f,k+w*1.2,0,k+w*5.3,0,0.35);}}
     var b=sub(o,0,flip?9:-9);post(b,st);
     if(hump){var h=sub(o,0,flip?16:-14);for(var i=-5;i<5;i++)grect(h,i*0.52,(i+1)*0.52,-1.5,1.5,i%2?0xf0f0ea:0xe8b92c);}return !!(L[0]&&L[1]);}
+  /* 돌기둥 두 쌍과 붉은 길 (한빛마을 9단지: 사진 참고) */
+  function twin(f,st,cell){var L=legs(f,0.9,12);if(!L[0]||!L[1])return false;
+    for(var z=-24;z<16;z+=4){grect(f,-2.7,2.7,z,z+4,0x9c4743);grect(f,-0.07,0.07,z,z+4,0xe6b23a);[-1.4,1.4].forEach(function(l){grect(f,l-0.06,l+0.06,z+0.4,z+2.6,0xeeeeea);});}grect(f,-2.7,2.7,15.4,16,0xeeeeea);
+    L.forEach(function(l,i){var s=i?1:-1;function pil(x){box(f,x,0,-0.5,1.15,3.9,1.15,st[0]);box(f,x,0,3.4,1.4,0.22,1.4,st[1]);box(f,x,0,-0.5,1.35,0.95,1.35,st[1]);solid(f,x,0,0.75);}
+      pil(l);if([2.6,3.4,4.2].every(function(t){return side(f,l+s*t,0,0.5,1.75);})){pil(l+s*3.4);box(f,l+s*1.7,-0.1,-0.4,2.2,1.5,0.4,st[2]);wallCol(f,l+s*0.7,0,l+s*2.7,0,0.3);}
+      for(var d=-2.2;d>-22;d-=1.5){var p=f.p(l+s*0.5,d);if(side(f,l+s*0.5,d,0.7,1.7)&&clear(f,l+s*0.5,d,0.7))bush(p[0],p[1],0.85,0.95,0x4d6b36);}});
+    var k=L[0];pic(f,k-1.7,0.14,0.15,2.1,0.7,cell);return true;}
   /* 경비실과 차단기 */
-  function post(b,st){[5.2,-5.2,6.6,-6.6].some(function(l){if(!clear(b,l,0,1.6))return false;booth(sub(b,l,0,PI),st[0],st[1]);return true;});arm(b,-3.1,1);arm(b,3.1,-1);}
+  function post(b,st){[5.2,-5.2,6.6,-6.6].some(function(l){if(!clear(b,l,0,1.6))return false;booth(sub(b,l,0,PI),st[0],st[1]);return true;});[-1,1].forEach(function(s){if(clear(b,s*3.1,0,-1.2))arm(b,s*3.1,-s);});}
   /* 3단지와 5단지 */
   [[76,30,1,[0x9a5a48,0xb9b2a6],21],[485,9,1,[0x9a5644,0xcbb591],23]].forEach(function(q){var o=road(q[0],q[1]);pillars(o,q[2]?O(o.x,o.z,o.a+PI,o.y):o,q[3],q[4],q[2],1);});
   /* 돌 아치문 */
@@ -14497,6 +14510,7 @@ function updateRest(x,z){
   HNV.forEach(function(q,i){var SH=[0x55703a,0x627c40,0x486832,0x6f7440,0x8f4f38,0xb06a7a],c=32+i;
     q.g.forEach(function(g,j){var o=road(g[0],g[1]),f=g[2]?O(o.x,o.z,o.a+PI,o.y):o,k=g[3],ok;
       if(k===1)ok=pillars(o,f,q.st,c,g[2],1);
+      else if(k===6){ok=twin(f,q.st,c);if(ok)post(sub(f,0,-12,PI),[0xe4e0d5,q.st[1]]);}
       else{ok=k===2?arch(f,c,q.st[1],q.st[2]):k===3?canopy(f,q.st,c):k===4?pylon(f,q.st,c):(function(){var e=beam(f,13,4.8,q.st);if(e)pic(f,e.m,1.23,4.9,Math.min(5.6,e.w*0.6),0.95,c);return !!e;})();
         if(ok)post(sub(f,0,-9,PI),[0xe4e0d5,q.st[1]]);}
       if(!ok)info.skip.push(q.n+' 문'+j);});
@@ -14518,7 +14532,7 @@ function updateRest(x,z){
   nightMats.push({m:SM,k:0.75});info.tri=0;
   var V1=null,VM=null;if(HNV.length){V1=canvasTex(1024,1024,function(g){HNV.forEach(function(q,i){var x=i%4*256,y=Math.floor(i/4)*102.4,c=q.sg;g.fillStyle=c[0];g.fillRect(x,y,256,102.4);g.fillStyle=c[1];g.font='800 40px "UJ Sans",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(q.n,x+128,y+54,244);});});VM=coatMat(new THREE.MeshStandardMaterial({map:V1,vertexColors:true,roughness:0.84}));}
   /* 덤불 한 무더기: 반지름 1, 높이 1 안에 잎 그림 판 */
-  var keep=rng2;rng2=seededRand(7719);var R=seededRand(7720),BG=SR_LEAF.cards(15,function(i){var a=i*2.4+R()*0.6,y=0.12+0.72*((i%5)/4),d=(0.3+0.5*Math.sqrt(R()))*(1.08-y*0.62);return {x:Math.cos(a)*d,y:y,z:Math.sin(a)*d,nx:Math.cos(a)*0.7,ny:0.5+y*0.5,nz:Math.sin(a)*0.7,s:0.5+0.5*y};},0.92);rng2=keep;
+  var keep=rng2;rng2=seededRand(7719);var R=seededRand(7720),BG=SR_LEAF.cards(10,function(i){var a=i*2.4+R()*0.6,y=0.12+0.72*((i%5)/4),d=(0.3+0.5*Math.sqrt(R()))*(1.08-y*0.62);return {x:Math.cos(a)*d,y:y,z:Math.sin(a)*d,nx:Math.cos(a)*0.7,ny:0.5+y*0.5,nz:Math.sin(a)*0.7,s:0.62+0.55*y};},0.92);rng2=keep;
   var BM=new THREE.Object3D(),BC=new THREE.Color();
   Object.keys(ZN).forEach(function(k){var z=ZN[k];
     function add(m,R,B){m.userData.up=true;info.tri+=m.geometry.index.count/3*(m.count||1);if(!B){m.geometry.computeBoundingBox();B=m.geometry.boundingBox;}heroNear.push({m:m,x:(B.min.x+B.max.x)/2,z:(B.min.z+B.max.z)/2,r:R+Math.hypot(B.max.x-B.min.x,B.max.z-B.min.z)/2});} /* 묶음 크기의 반 + 보이는 거리 */
