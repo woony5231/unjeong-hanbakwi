@@ -3,12 +3,18 @@
    - 그림과 아이콘은 저장해 둔 것을 바로 쓰고, 뒤에서 새 것으로 바꿔 둠
    - 이 게임의 파일만 다룸. 날씨(open-meteo) 같은 다른 주소는 건드리지 않음
    assets 에 파일을 더하거나 빼면 FILES 도 고치고 V 의 숫자를 올릴 것 */
-var V='unjeong-1',PAGE='./',WAIT=4000;
+var V='unjeong-2',PAGE='./',WAIT=4000;
 var FILES=[PAGE,'manifest.webmanifest',
   'assets/icon/icon.svg','assets/icon/icon-192.png',
   'assets/props/bench.bin','assets/props/bench_wood.webp','assets/props/bench_wood_n.webp',
   'assets/tx/brick.webp','assets/tx/brick_n.jpg','assets/tx/deck_a.webp','assets/tx/deck_n.jpg','assets/tx/grass_a.webp','assets/tx/grass_n.jpg',
-  'assets/tx/pave_a.webp','assets/tx/pave_n.jpg','assets/tx/road_a.webp','assets/tx/road_n.jpg'];
+  'assets/tx/pave_a.webp','assets/tx/pave_n.jpg','assets/tx/road_a.webp','assets/tx/road_n.jpg',
+  'assets/load/l_hill_day.webp','assets/load/l_hill_ngt.webp','assets/load/l_hill_sun.webp',
+  'assets/load/l_lake_day.webp','assets/load/l_lake_ngt.webp','assets/load/l_lake_sun.webp',
+  'assets/load/l_shop_day.webp','assets/load/l_shop_ngt.webp','assets/load/l_shop_sun.webp',
+  'assets/load/p_hill_day.webp','assets/load/p_hill_ngt.webp','assets/load/p_hill_sun.webp',
+  'assets/load/p_lake_day.webp','assets/load/p_lake_ngt.webp','assets/load/p_lake_sun.webp',
+  'assets/load/p_shop_day.webp','assets/load/p_shop_ngt.webp','assets/load/p_shop_sun.webp'];
 var BASE=new URL('./',self.location).pathname;
 
 self.addEventListener('install',function(e){
