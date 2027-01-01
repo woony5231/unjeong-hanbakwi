@@ -11208,7 +11208,7 @@ function mixVal2(a,b,t){var o={};Object.keys(b).forEach(function(k){o[k]=mixVal(
 
 /* ============ 게임 상태 ============ */
 var MODES={
-  walk:{label:'걷기',max:8,acc:16,brake:26,coast:13,lean:0.25,turn:7,radius:0.6,camDist:5.1,camH:2.65,
+  walk:{label:'걷기',max:6,acc:13,brake:26,coast:13,lean:0.25,turn:7,radius:0.6,camDist:5.1,camH:2.65,
         tip:'걷기! 조이스틱을 끝까지 밀거나 Shift를 누르면 달리고, 점프도 할 수 있어요'},
   kick:{label:'킥보드',max:15.5,acc:11,brake:20,coast:4.5,lean:1,turn:2.9,radius:1,camDist:8.2,camH:3.8,
         tip:'킥보드! 호수 산책로 어디든 달릴 수 있어요'},
@@ -15732,7 +15732,7 @@ function animate(frameT){
       turnVel=dt>0?applied/dt:0;
       var align=Math.max(0.15,Math.cos(diff));
       var surf=1;
-      if(rc.any>3){onGrass=inGreen(state.x,state.z);surf=state.mode==='walk'?(onGrass?0.94:1):onGrass?0.82:0.55;}
+      if(rc.any>3){onGrass=inGreen(state.x,state.z);surf=state.mode==='walk'?(onGrass?0.94:1):state.mode==='bus'?(onGrass?0.82:0.55):onGrass?0.8:0.85; /* 광장이나 맨땅에서 탈것이 달리기만큼 느려지지 않게 */}
       if(wade>0){onGrass=false;surf=Math.min(surf,1-0.52*wade);if(wade>1.12&&!deepSaid){deepSaid=true;toast('물이 깊어 느려졌어요. 물가로 나가면 다시 빨라져요');}}
       var maxSp=mode.max*(state.mode==='walk'?(keys['shift']||Math.hypot(joyVec.x,joyVec.y)>0.92?1:0.5*Math.min(1,input.m*1.15)):input.m)*align*surf; /* 걷기: 끝까지 밀거나 Shift를 누르면 달림 */
       if(state.mode==='bike'&&rc.path<2.5)maxSp*=1.45;
