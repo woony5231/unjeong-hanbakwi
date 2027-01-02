@@ -13912,6 +13912,46 @@ function fillZone(z){
   z.trunks.instanceMatrix.needsUpdate=z.leaves.instanceMatrix.needsUpdate=z.leaves.instanceColor.needsUpdate=true;
   z.trunks.computeBoundingSphere();z.leaves.computeBoundingSphere();
 }
+/* ============ 메모리 아끼기 ============
+   풍경은 켠 뒤에 모양이 바뀌지 않음. 그래픽칩에 올린 점 자료와 그림은 이쪽 원본을 비우고, 면의 방향은 16비트 숫자로 바꿔 담음(8비트는 벽 방향으로 정하는 밤 창문 무늬가 달라짐).
+   그래픽칩이 자료를 잃으면(오래 뒤에 둔 휴대폰 등) 되살릴 원본이 없으므로 자리를 저장하고 새로 엶 */
+var SLIM={tex:[],b:0,
+  drop:function(){var a=this.array;SLIM.b+=a.byteLength;this.array=new a.constructor(0);this.onUploadCallback=SLIM.none;},none:function(){},
+  wipe:function(t){var c=t.image;t.onUpdate=null;SLIM.b+=c.width*c.height*4;c.width=c.height=1;SLIM.tex.push([t,t.version]);}};
+function slimMem(){
+  var nm=new Map(),L=new Set(),cv=new Map();
+  function fix(a){return a&&a.isBufferAttribute&&!a.isInstancedBufferAttribute&&a.version===0&&a.usage===THREE.StaticDrawUsage&&!a.updateRanges.length;}
+  scene.traverse(function(o){
+    [].concat(o.material||[]).forEach(function(m){for(var k in m){var t=m[k];if(t&&t.isTexture&&t.image&&t.image.getContext){var s=cv.get(t.image);if(!s)cv.set(t.image,s=new Set());s.add(t);}}});
+    if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||!o.geometry.attributes.position)return;
+    for(var p=o;p;p=p.parent)if(p===player)return;
+    L.add(o.geometry);
+  });
+  L.forEach(function(g){
+    var n=g.attributes.normal,i,j,q,a,N,b;
+    if(!g.boundingSphere)g.computeBoundingSphere();if(!g.boundingBox)g.computeBoundingBox();
+    if(g.morphAttributes.position)return;
+    if(fix(n)&&n.itemSize===3&&!n.normalized&&n.array instanceof Float32Array&&n.count>300){
+      q=nm.get(n);
+      if(!q){a=n.array;N=n.count;b=new Int16Array(N*4);
+        for(i=j=0;j<N*4;i+=3,j+=4){b[j]=Math.round(a[i]*32767);b[j+1]=Math.round(a[i+1]*32767);b[j+2]=Math.round(a[i+2]*32767);}
+        nm.set(n,q=new THREE.BufferAttribute(b,4,true));}
+      g.setAttribute('normal',q);}
+    Object.keys(g.attributes).concat('index').forEach(function(k){var t=k==='index'?g.index:g.attributes[k];if(t&&t.isInterleavedBufferAttribute)t=t.data;else if(!fix(t))return;
+      if(t.array.byteLength>8192)t.onUploadCallback=SLIM.drop;});
+  });
+  cv.forEach(function(s,c){if(s.size>1||c.width*c.height<16384)return;s.forEach(function(t){if(t.userData.keep||t.onUpdate)return;
+    t.onUpdate=SLIM.wipe;});});
+}
+(function(){
+  var c=renderer.domElement;
+  c.addEventListener('webglcontextlost',function(){try{saveGame();}catch(e){}});
+  c.addEventListener('webglcontextrestored',function(){
+    var t=0;try{t=+sessionStorage.getItem('unjeong-lost')||0;sessionStorage.setItem('unjeong-lost',Date.now());}catch(e){}
+    if(Date.now()-t>60000)location.reload();
+    else{var b=document.getElementById('errBox');b.style.display='block';b.textContent='화면을 그리는 장치가 잠시 멈췄어요. 새로고침하면 이어서 할 수 있어요.';}
+  });
+})();
 /* 작은 물건: 물 반사에서는 빼고, 화면에서 몇 화소도 안 되게 멀면 그리지 않음 */
 var smallObjs=[],smallT=0;
 /* 온 동네에 걸친 큰 물체를 네모 구역으로 나눔: 점 자료는 함께 쓰고 순서표만 나눠, 화면과 그림자에 안 드는 구역은 건너뜀 */
@@ -15171,7 +15211,7 @@ function updateRest(x,z){
           face(B,[pt(-1.56,0.4,hi-0.75),pt(1.56,0.4,hi-0.75),pt(1.56,0.4,hi+0.06),pt(-1.56,0.4,hi+0.06)],dr(0,-1),0xb4babe);face(G,[pt(-1.6,0.45,hi+0.1),pt(1.6,0.45,hi+0.1),pt(1.6,0.45,hi+1.05),pt(-1.6,0.45,hi+1.05)],dr(0,1),0xffffff);w=sub(K,L,0.45,0,hi);box(w,0,0,1.05,3.28,0.06,0.08,0xaab1b4);box(w,0,0,0,3.28,0.12,0.1,0x8d9499);}
         /* 전광판 */
         var fb=q.uj?q.fe+13:24;w=sub(K,L,fb,0,q.y(fb)+2.55);box(w,0,0,0,3.3,0.62,0.16,0x20262b);[-1,1].forEach(function(s){box(w,s*1.3,0,0.62,0.05,fb>R0?0.4:3.2,0.05,0x8a9094);});
-        q.cv=canvasTex(660,124,function(g){g.fillStyle='#0b1013';g.fillRect(0,0,660,124);});var bm=new THREE.MeshBasicMaterial({map:q.cv}),bg=new THREE.PlaneGeometry(3.2,0.6);
+        q.cv=canvasTex(660,124,function(g){g.fillStyle='#0b1013';g.fillRect(0,0,660,124);});q.cv.userData.keep=true;var bm=new THREE.MeshBasicMaterial({map:q.cv}),bg=new THREE.PlaneGeometry(3.2,0.6);
         [0,Math.PI].forEach(function(a){var m=new THREE.Mesh(bg,bm),e=sub(w,0,0,a,w.y),r=e.p(0,0.085);m.position.set(r[0],w.y+0.31,r[1]);m.rotation.y=e.a;m.userData.up=true;scene.add(m);heroNear.push({m:m,x:r[0],z:r[1],r:60});});
         platSay(q,'');
         /* 노란 점자 길 */
@@ -17879,6 +17919,7 @@ setupWet();scene.matrixWorldAutoUpdate=false;populateNPCs();populateMore();popul
 await LD.s(.96,'전체 지도를 그리는 중');
 prerenderMinimap();
 await LD.s(.98,'첫 풍경을 그리는 중');
+slimMem();
 setQuality(0);booting=true;tick(performance.now());booting=false; /* 그리지 않고 자리와 빛만 정함 */
 LD.pre=null;await warmFirst(LD.part);PRE.end();
 APP.ask=LD.ask;LD.open();setQuality(0);
