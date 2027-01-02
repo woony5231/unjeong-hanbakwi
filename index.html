@@ -2442,23 +2442,32 @@ function landY(x,z){var b=brAt(x,z);return b?b.y:terY(x,z);}
 /* ============ 운정역 육교 ============
    걸어서만 올라가는 위층. 띠 {x,z 시작점, dx,dz 방향, lx,lz 왼쪽, L 길이, hw 걷는 반너비, ow 바깥 반너비, open 끝이 땅과 이어진 계단, P [거리, 높이]}.
    state.fb: 지금 딛고 있는 띠. 없으면 땅 위(육교 밑 포함) */
-var FB={s:[],roof:0,said:0},YD_HALL,YDI={}; /* YD_HALL: 야당역 대합실 바닥 모양. yd가 붙은 띠는 야당역 안, cl은 밑으로 지나갈 높이 */
+var FB={s:[],roof:0,said:0},YD_HALL,YD_HOLE=[],PLS=[],plOn=null,YDI={}; /* YD_HALL: 야당역 대합실 바닥 모양. yd가 붙은 띠는 야당역 안, cl은 밑으로 지나갈 높이 */
 function fbLoc(s,x,z){var X=x-s.x,Z=z-s.z;return [X*s.dx+Z*s.dz,X*s.lx+Z*s.lz];}
 function fbP(s,a,l){return [s.x+s.dx*a+s.lx*l,s.z+s.dz*a+s.lz*l];}
 function fbA(s,a){var P=s.P,i=1;while(i<P.length-1&&P[i][0]<a)i++;var p=P[i-1],q=P[i];return p[1]+(q[1]-p[1])*Math.max(0,Math.min(1,(a-p[0])/(q[0]-p[0])));}
 /* 딛고 있는 띠를 기준으로 한 높이 */
 function fbY(x,z){return fbA(state.fb,fbLoc(state.fb,x,z)[0]);}
 function fbRoof(){var s=state.fb;if(!s)return false;return s.name==='deck'?fbLoc(s,state.x,state.z)[0]<FB.roof:s.name==='porch'||!!s.roof;}
+/* 개찰구는 칸 사이로만(칸 간격 1.1m), 승강장에서는 기둥·의자·사람을 비켜 감. b: [띠, 거리, 옆] */
+function fbIn(b,r,px,pz){
+  var s=b[0],lim=s.hw-r;
+  if(s.gt){var g=Math.abs(b[1]-s.gt)-1.2;if(g<0.7){var c=(Math.floor(b[2]/1.1)+0.5)*1.1,f=0.07+Math.max(0,g)*0.7;b[2]=Math.max(c-f,Math.min(c+f,b[2]));}
+    if(px!==undefined&&state.fb===s&&(fbLoc(s,px,pz)[0]-s.gt)*(b[1]-s.gt)<0){tone(1568,0.12,0,'sine',0.07);if(b[1]>s.gt&&elapsed-FB.said>6){FB.said=elapsed;toast(s.uj?'야당역 가는 전철은 2번 타는 곳이에요':'운정역 가는 전철은 1번 타는 곳이에요',3000);}}}
+  function off(a,l,m){var x=b[1]-a,z=b[2]-l,d=Math.hypot(x,z);if(d<m){if(d<0.01){x=0.01;z=0.01;d=0.0142;}b[1]=a+x/d*m;b[2]=l+z/d*m;}}
+  if(s.pf){s.ob.forEach(function(o){off(o[0]-s.pf.f0p,o[1],o[2]+r);});s.pf.ppl.forEach(function(n){var q=n.pf;if(q.st<2)off(q.f-s.pf.f0p,q.l,0.3+r);});
+    b[1]=Math.max(r,Math.min(s.L-r,b[1]));b[2]=Math.max(-lim,Math.min(lim,b[2]));}
+}
 function fbStep(r){
   var x=state.x,z=state.z,px=state.fx,pz=state.fz,cur=state.fb,i,s,q,a,l,p;
   state.fx=x;state.fz=z;
-  if((x<1480||x>1650||z<-850||z>-725)&&(x<1068||x>1172||z<570||z>670)){state.fb=null;return;}
+  if((x<1480||x>1650||z<-850||z>-660)&&(x<1068||x>1172||z<550||z>670)){state.fb=null;return;}
   if(cur){
     var y=fbA(cur,fbLoc(cur,x,z)[0]),best=null,bd=1e9,lim;
     for(i=0;i<FB.s.length;i++){s=FB.s[i];q=fbLoc(s,x,z);lim=s.hw-r;a=Math.max(s.open?0:r,Math.min(s.open?1e9:s.L-r,q[0]));l=Math.max(-lim,Math.min(lim,q[1]));
       if(Math.abs(fbA(s,a)-y)>0.9)continue;var d=Math.hypot(q[0]-a,q[1]-l);if(d<bd-1e-6){bd=d;best=[s,a,l];}}
     if(!best||bd>4){state.fb=null;return;}
-    p=fbP(best[0],best[1],best[2]);state.x=state.fx=p[0];state.z=state.fz=p[1];state.fb=best[0].open&&best[1]>best[0].L-0.02?null:best[0];
+    fbIn(best,r,px,pz);p=fbP(best[0],best[1],best[2]);state.x=state.fx=p[0];state.z=state.fz=p[1];state.fb=best[0].open&&best[1]>best[0].L-0.02?null:best[0];
     return;
   }
   for(i=0;i<FB.s.length;i++){
@@ -2476,16 +2485,61 @@ function fbStep(r){
     p=fbP(s,a,l);state.x=state.fx=p[0];state.z=state.fz=p[1];return;
   }
 }
-/* 역에서 쓰는 단추. 3, 4 야당역 승강기, 5, 6 개찰구에서 전철 타기 */
+/* 역에서 쓰는 단추. 3, 4 야당역 승강기, 5 전철 부르기, 6 전철 타기 */
 function ujDoor(){var e=YDI.west;if(e&&state.x>1070&&state.x<1086&&state.z>600&&state.z<616&&!state.low&&!state.under){if(state.fb)return state.fb.yd&&state.x<1082.6?3:0;if(Math.hypot(state.x-1075.9,state.z-607)<1.9)return 4;}
-  if(state.fb&&state.fb.yd){var g=fbLoc(YDI.hall,state.x,state.z);return g[0]>YDI.hall.L-2.4&&Math.abs(g[1])<5?5:0;} /* 야당역 개찰구 앞 */
-  if(state.fb&&state.fb.uj){g=fbLoc(YDI.uh,state.x,state.z);return Math.abs(g[0]-26)<7&&g[1]<-10?6:0;} /* 운정역 개찰구 앞 */
+  if(state.fb&&state.fb.pf){var P=state.fb.pf;return !P.ride?0:platDock(P)?6:P.call?0:5;} /* 승강장 */
   return 0;}
 function ujPass(k){
   sfxClick();trek=0;
-  if(k>4){var nm=k===5?'야당역':'운정역';startTrain(trains.filter(function(t){return t.r.stops[0].name===nm;})[0]);return;}
+  if(k>4){var P=state.fb&&state.fb.pf;if(!P)return;if(k===6)startTrain(trains[P.tr],true);else{P.call=true;toast(P.to+' 가는 전철을 불렀어요 · 조금만 기다려 주세요',3000);}return;}
   if(k===3){landAt(1075.6,606.9,Math.atan2(-0.965,-0.262));toast('승강기를 타고 땅으로 내려왔어요',2400);return;}
   if(k===4){if(state.mode!=='walk')switchMode('walk');landAt(1082,608.4,Math.atan2(0.969,0.248),YDI.west);toast('승강기를 타고 대합실로 올라왔어요 · 곧장 가면 3번 출구예요',3200);return;}
+}
+/* ---- 승강장: 전철이 서고, 부르면 멀리서 들어옴. PLS는 타는 곳 네 군데 ---- */
+function platDock(q){var t=trains[q.tr];return t.next===q.st&&t.wait>1;}
+function platSay(q,m){
+  if(q.msg===m)return;q.msg=m;var c=q.cv.image,g=c.getContext('2d');g.fillStyle='#0b1013';g.fillRect(0,0,c.width,c.height);g.textBaseline='middle';
+  g.font='800 42px "UJ Sans",sans-serif';g.textAlign='left';g.fillStyle='#ffb35c';g.fillText(q.no+'번 타는 곳',22,36);g.textAlign='right';g.fillText(q.to+' 방면',638,36);
+  g.textAlign='center';g.fillStyle='#7fe3b0';g.font='800 38px "UJ Sans",sans-serif';g.fillText(m||(q.ride?'전철 부르기를 누르면 곧 들어와요':'다음 역은 지도 밖이에요'),330,92,620);q.cv.needsUpdate=true;
+}
+function platStep(){
+  var P=!ride&&state.fb&&state.fb.pf||null;
+  if(P!==plOn){plOn=P;if(P&&!(elapsed-P.said<60)){P.said=elapsed;toast(P.ride?P.to+' 가는 전철을 타는 곳이에요':'이쪽 전철은 지도 밖으로 가요 · '+(P.uj?'야당역 가는 전철은 2번':'운정역 가는 전철은 1번')+' 타는 곳이에요',3600);}}
+  PLS.forEach(function(q){
+    var t=trains[q.tr],s=t.r.stops[q.st],g=s.d-t.d,near=P===q,dock=t.next===q.st&&t.wait>0,mine=ride&&ride.b===t;
+    if(q.call&&!near)q.call=false;
+    if(q.call&&!dock&&!mine&&!(g>0&&g<345)&&Math.hypot(t.x-state.x,t.z-state.z)>240){t.d=s.d-330;t.next=q.st;t.v=t.speed;t.wait=0;placeTrain(t);g=330;}
+    var come=!dock&&!mine&&t.next===q.st&&g>0&&g<300;
+    if(come&&!q.come&&near){chime();speak(t.r.dest+'행 전철이 들어오고 있습니다');toast(t.r.dest+'행 전철이 들어오고 있어요 · 노란 선 안쪽에서 기다려 주세요',3600);}
+    if(dock&&!q.dock&&near&&!mine){sndDoor();if(q.ride){t.wait=Math.max(t.wait,20);toast('문이 열렸어요 · 전철 타기를 눌러 주세요',3600);}}
+    if(!dock&&q.dock){q.call=false;if(near)sndDoor();}
+    q.come=come;q.dock=dock;
+    platSay(q,dock?'문이 열려 있어요':come?'전철이 들어오고 있어요':q.call?'곧 도착해요':'');
+  });
+}
+/* 승강장에서 기다리다 전철이 오면 타는 주민 */
+function platNPC(n,dt){
+  var s=n.pf,q=s.q,t=trains[q.tr],g=n.g,v=0,p;n.dist=Math.hypot(n.x-state.x,n.z-state.z);
+  if(s.st===2){if(g.visible)g.visible=false;n.dist=9999;s.t-=dt;if(s.t<0&&!q.dock&&!q.come&&(plOn!==q||Math.hypot(n.x-state.x,n.z-state.z)>30)){s.st=0;s.f=s.h[0];s.l=s.h[1];}else return;}
+  if(s.st===0&&q.dock&&t.open>0.95&&t.wait>3){ /* 가장 가까운 문으로 */
+    var b=1e9;t.cars.forEach(function(c){[7.67,2.995,-1.68,-6.36].forEach(function(z){var f=fbLoc(q.p,c.position.x+Math.sin(c.rotation.y)*z,c.position.z+Math.cos(c.rotation.y)*z)[0]+q.f0p;if(f>q.f0p+1.5&&Math.abs(f-s.f)<b){b=Math.abs(f-s.f);s.to=f;}});});if(b<12)s.st=1;}
+  if(s.st===1){
+    if(t.open<0.6){if(Math.abs(s.l)>q.hw-0.5){s.st=2;s.t=40+n.seed*2;g.visible=false;return;}s.st=0;}
+    else{var e=q.side*(q.hw+1),df=s.to-s.f,dl=(Math.abs(df)>0.25?q.side*(q.hw-0.9):e)-s.l,L=Math.hypot(df,dl);v=n.speed;
+      if(L<v*dt+0.05&&Math.abs(df)<=0.25){s.st=2;s.t=40+n.seed*2;g.visible=false;return;}
+      L=L||1;s.f+=df/L*v*dt;s.l+=dl/L*v*dt;p=q.p;n.heading=npcAngleLerp(n.heading,Math.atan2(p.dx*df+p.lx*dl,p.dz*df+p.lz*dl),dt*7);}}
+  if(s.st===0)n.heading=npcAngleLerp(n.heading,s.a,dt*3);
+  p=fbP(q.p,s.f-q.f0p,s.l);n.x=p[0];n.z=p[1];var see=n.dist<110;if(g.visible!==see)g.visible=see;if(!see)return;
+  n.step=v;if(v)n.phase+=dt*GAIT.rate(n.h.j,n.scale,v);npcDress(n,dt);animateNPC(n,dt,0);
+  g.position.set(n.x,fbA(q.p,s.f-q.f0p),n.z);g.rotation.y=n.heading;
+}
+function populatePF(){
+  var keep=rng;rng=seededRand(90217);for(var i=0;i<4;i++)rng();
+  [[1,50.5,1.6],[1,57.5,1.5],[1,67,1.7],[2,17.5,0.6],[2,27,0.7],[2,37,0.6],[0,57.5,2],[3,21,0.6]].forEach(function(r,i){
+    var q=PLS[r[0]],l=q.side*(q.hw-r[2]),p=fbP(q.p,r[1]-q.f0p,l),a=Math.atan2(q.p.lx*q.side,q.p.lz*q.side);
+    var n=registerNPC(buildNPCBody({type:'stand',phone:i%3===1,bag:i%3===0,hairStyle:i%5,backpack:i===4}),{type:'stand',phone:i%3===1,name:'전철 기다리는 주민',line:pick(NPC_LINES.plat),speed:1.25+rng()*0.3,x:p[0],z:p[1],heading:a});
+    n.pf={q:q,f:r[1],l:l,h:[r[1],l],a:a,st:0,t:0};q.ppl.push(n);n.g.position.set(p[0],fbA(q.p,r[1]-q.f0p),p[1]);n.g.visible=false;});
+  rng=keep;
 }
 /* 플레이어가 선 높이. state.low: 다리 아래에 있음 */
 function baseY(x,z){return state.fb?fbY(x,z):state.low?terY(x,z):landY(x,z);}
@@ -3393,6 +3447,10 @@ var UJ_HALL=(function(){ /* 역사 바닥 모양 [e,n]: 지도 외곽선을 부�
   l.push([-3,-31.2]);return l;
 })();
 /* 벽을 비운 변: 서쪽은 육교 쪽 문간, 동쪽은 유리 통로 */
+/* 승강장 계단 통로가 벽을 지나는 자리에서 변을 나눔: [시작, 끝, 뚫린 곳인지] */
+function UJ_SEG(i){var N=UJ_HALL.length,p=UJ_HALL[i],q=UJ_HALL[(i+1)%N],c=[0,1];if(p[1]>-15||q[1]>-15)return [[0,1,false]];
+  [-15.45,-11.25,2.25,6.45].forEach(function(e){var f=(e-p[0])/(q[0]-p[0]);if(f>0.001&&f<0.999)c.push(f);});c.sort(function(a,b){return a-b;});
+  return c.slice(1).map(function(f,k){var e=p[0]+(q[0]-p[0])*(f+c[k])/2;return [c[k],f,e>-15.45&&e<-11.25||e>2.25&&e<6.45];});}
 function UJ_OPEN(i){var N=UJ_HALL.length,p=UJ_HALL[i],q=UJ_HALL[(i+1)%N],e=(p[0]+q[0])/2,n=(p[1]+q[1])/2;return e<-40&&n>-9&&n<9.2||e>8&&n>13&&n<18.6;}
 var OVF={103:UJ_HALL.reduce(function(a,p){return a.concat(UJ(p[0],p[1]));},[])};
 
@@ -5611,9 +5669,10 @@ var HERO_R=[190,150,110,80],heroNear=[]; /* 가까울 때만 보이는 창살·�
     function hn(a){var p=H[(a+N-1)%N],q=H[(a+1)%N],x=q[1]-p[1],z=p[0]-q[0],l=Math.hypot(x,z);return [x/l,z/l,0];}
     for(i=0;i<N;i++){var p=H[i],q=H[(i+1)%N],l=Math.hypot(q[0]-p[0],q[1]-p[1]),n0=hn(i),n1=hn((i+1)%N),nn=[n0,n1,n1,n0],u0=cum/6,u1=(cum+l)/6;
       if(l>8)nn=[(q[1]-p[1])/l,(p[0]-q[0])/l,0];
-      if(!UJ_OPEN(i))quad(A,[[p[0],p[1],Y0,u0,0],[q[0],q[1],Y0,u1,0],[q[0],q[1],Y1,u1,(Y1-Y0)/6],[p[0],p[1],Y1,u0,(Y1-Y0)/6]],nn);
+      if(!UJ_OPEN(i))UJ_SEG(i).forEach(function(g){var a=[p[0]+(q[0]-p[0])*g[0],p[1]+(q[1]-p[1])*g[0]],b=[p[0]+(q[0]-p[0])*g[1],p[1]+(q[1]-p[1])*g[1]],v0=u0+(u1-u0)*g[0],v1=u0+(u1-u0)*g[1],y=g[2]?10.5:Y1,w=(y-Y1)/2.2,k0=(cum+l*g[0])/6.4,k1=(cum+l*g[1])/6.4;
+        if(!g[2])quad(A,[[a[0],a[1],Y0,v0,0],[b[0],b[1],Y0,v1,0],[b[0],b[1],Y1,v1,(Y1-Y0)/6],[a[0],a[1],Y1,v0,(Y1-Y0)/6]],nn);
+        quad(LF,[[a[0],a[1],y,k0,w],[b[0],b[1],y,k1,w],[b[0],b[1],Y2,k1,1],[a[0],a[1],Y2,k0,1]],nn);});
       quad(A,[[p[0],p[1],Y2,u0,0],[q[0],q[1],Y2,u1,0],[q[0],q[1],Y3,u1,0.25],[p[0],p[1],Y3,u0,0.25]],nn);
-      if(!UJ_OPEN(i))quad(LF,[[p[0],p[1],Y1,cum/6.4,0],[q[0],q[1],Y1,(cum+l)/6.4,0],[q[0],q[1],Y2,(cum+l)/6.4,1],[p[0],p[1],Y2,cum/6.4,1]],nn);
       cum+=l;}
     poly(B,H,Y3,1,0x9aa1a4);poly(B,H,Y0,-1,0x8c9194);
     var crv=new THREE.CatmullRomCurve3(H.map(function(p){var q=W(p[0],p[1],Y3);return new THREE.Vector3(q[0],q[1],q[2]);}),true);
@@ -5680,35 +5739,39 @@ var HERO_R=[190,150,110,80],heroNear=[]; /* 가까울 때만 보이는 창살·�
     var lc=UJ((l0+l1)/2,(m2+m3)/2);UJ_CAM.push([lc[0],lc[1],UJ_A,(l1-l0)/2+0.2,(m3-m2)/2+0.2,-1,13.4]);
 
     /* ---- 섬식 승강장 두 개, 지붕, 역사에서 내려오는 계단 통로. 역사 밑은 걸어서 지나가게 비움 ---- */
-    [[-13.35,3.45,26,-31],[4.35,2.9,18,-20]].forEach(function(P){
-      var c=P[0],h=P[1];function gy(n){var q=UJ(c,n);return landY(q[0],q[1])-G;}
+    var BP=new GeoBuilder(false),PH=1.7; /* 승강장 높이: 전철 바닥과 거의 같음 */
+    [[-13.35,3.45,26,-31,1],[4.35,2.9,18,-20,5]].forEach(function(P){
+      var c=P[0],h=P[1],B=BP;function obx(a,b,d,e,f,g,k){obox(a,b,d,e,f,g,k,BP);}function gy(n){var q=UJ(c,n);return landY(q[0],q[1])-G;}
       [[14,130,1],[-14,-100,-1]].forEach(function(r){
         var s=r[2],n,st=(r[1]-r[0])/20;
-        for(i=0;i<20;i++){var a=r[0]+st*i,b=a+st,ya=gy(a)+1.05,yb=gy(b)+1.05;
+        for(i=0;i<20;i++){var a=r[0]+st*i,b=a+st,ya=gy(a)+PH,yb=gy(b)+PH;
           quad(B,[[c-h,a,ya],[c-h,b,yb],[c+h,b,yb],[c+h,a,ya]],[0,0,1],col(0xb4b2ab));
-          [-1,1].forEach(function(o){quad(B,[[c+o*h,a,ya],[c+o*h,b,yb],[c+o*h,b,yb-1.5],[c+o*h,a,ya-1.5]],[o,0,0],col(0x8f8f8a));
+          [-1,1].forEach(function(o){quad(B,[[c+o*h,a,ya],[c+o*h,b,yb],[c+o*h,b,yb-2.1],[c+o*h,a,ya-2.1]],[o,0,0],col(0x8f8f8a));
             quad(B,[[c+o*(h-0.75),a,ya+0.02],[c+o*(h-0.75),b,yb+0.02],[c+o*(h-1.15),b,yb+0.02],[c+o*(h-1.15),a,ya+0.02]],[0,0,1],col(0xf0c22e));});}
-        [r[0],r[1]].forEach(function(e,f){quad(B,[[c-h,e,gy(e)+1.05],[c+h,e,gy(e)+1.05],[c+h,e,gy(e)-0.5],[c-h,e,gy(e)-0.5]],[0,f?s:-s,0],col(0x8f8f8a));});
+        [r[0],r[1]].forEach(function(e,f){quad(B,[[c-h,e,gy(e)+PH],[c+h,e,gy(e)+PH],[c+h,e,gy(e)-0.5],[c-h,e,gy(e)-0.5]],[0,f?s:-s,0],col(0x8f8f8a));});
         for(n=r[0]+s*2;Math.abs(n)<=Math.abs(r[1])-2;n+=s*3){var q=UJ(c,n);addTrunk(q[0],q[1],h);}
         /* 계단 통로 */
-        var a0=s>0?P[2]:P[3],a1=a0+s*16,y0=Y0+0.3,y1=gy(a1)+1.05,sw=2.1,sn=[0,s*(y0-y1)/17.2,16/17.2];
+        var a0=s>0?P[2]:P[3]-P[4],a1=a0+s*16,y0=Y0+0.3,y1=gy(a1)+PH,sw=2.1,sn=[0,s*(y0-y1)/17.2,16/17.2];
+        /* 남쪽: 대합실에서 걸어 내려감. 평평한 첫머리를 두고, 디딤판과 안벽은 역 안을 지을 때 함께 */
+        if(s<0){var ac=P[3]-(c>0?0.5:0),yc=y0;[-1,1].forEach(function(o){var e=c+o*sw;quad(A,[[e,ac,yc-0.6,0,0],[e,a0,yc-0.6,P[4]/6,0],[e,a0,yc+1,P[4]/6,0.25],[e,ac,yc+1,0,0.25]],[o,0,0]);quad(LF,[[e,ac,yc+1,0,0],[e,a0,yc+1,P[4]/6.4,0],[e,a0,yc+3,P[4]/6.4,1],[e,ac,yc+3,0,1]],[o,0,0]);quad(B,[[e,ac,yc+3],[e,a0,yc+3],[e,a0,yc+3.5],[e,ac,yc+3.5]],[o,0,0],col(0xeceeee));});
+          quad(B,[[c-sw,ac,yc+3.5],[c+sw,ac,yc+3.5],[c+sw,a0,yc+3.5],[c-sw,a0,yc+3.5]],[0,0,1],col(0xdfe3e4));quad(B,[[c-sw,ac,yc-0.6],[c+sw,ac,yc-0.6],[c+sw,a0,yc-0.6],[c-sw,a0,yc-0.6]],[0,0,-1],col(0x9ba0a2));}
         [-1,1].forEach(function(o){var e=c+o*sw;
           quad(A,[[e,a0,y0-0.6,0,0],[e,a1,y1-0.1,2.7,0],[e,a1,y1+1,2.7,0.2],[e,a0,y0+1,0,0.25]],[o,0,0]);
-          quad(L,[[e,a0,y0+1,0,0],[e,a1,y1+1,2.5,0],[e,a1,y1+3,2.5,1],[e,a0,y0+3,0,1]],[o,0,0]);
+          quad(s>0?L:LF,[[e,a0,y0+1,0,0],[e,a1,y1+1,2.5,0],[e,a1,y1+3,2.5,1],[e,a0,y0+3,0,1]],[o,0,0]);
           quad(B,[[e,a0,y0+3],[e,a1+s*0.8,y1+2.7],[e,a1+s*0.8,y1+3.2],[e,a0,y0+3.5]],[o,0,0],col(0xeceeee));});
         quad(B,[[c-sw,a0,y0+3.5],[c+sw,a0,y0+3.5],[c+sw,a1+s*0.8,y1+3.2],[c-sw,a1+s*0.8,y1+3.2]],sn,col(0xdfe3e4));
         quad(B,[[c-sw,a0,y0-0.6],[c+sw,a0,y0-0.6],[c+sw,a1,y1-0.1],[c-sw,a1,y1-0.1]],[0,-sn[1],-sn[2]],col(0x9ba0a2));
         quad(B,[[c-sw,a1+s*0.8,y1+2.7],[c+sw,a1+s*0.8,y1+2.7],[c+sw,a1+s*0.8,y1+3.2],[c-sw,a1+s*0.8,y1+3.2]],[0,s,0],col(0xeceeee));
-        for(i=0;i<16;i++){var f0=i/16,f1=(i+1)/16,h0=y0+(y1-y0)*f0,h1=y0+(y1-y0)*f1,b0=a0+s*16*f0,b1=a0+s*16*f1;
+        for(i=0;i<16&&s>0;i++){var f0=i/16,f1=(i+1)/16,h0=y0+(y1-y0)*f0,h1=y0+(y1-y0)*f1,b0=a0+s*16*f0,b1=a0+s*16*f1;
           quad(B,[[c-sw,b0,h0],[c+sw,b0,h0],[c+sw,b1,h0],[c-sw,b1,h0]],[0,0,1],col(0xaaa8a2));quad(B,[[c-sw,b1,h0],[c+sw,b1,h0],[c+sw,b1,h1],[c-sw,b1,h1]],[0,s,0],col(0x8f8d88));}
         /* 갈매기 날개 모양 지붕 */
-        var z0=a1+s*4,z1=s>0?104:-96,mm=(z0+z1)/2,ym=gy(mm)+1.05,rw=h+0.35;
+        var z0=a1+s*4,z1=s>0?104:-96,mm=(z0+z1)/2,ym=gy(mm)+PH,rw=h+0.35;
         [-1,1].forEach(function(o){
           quad(B,[[c,z0,ym+3.75],[c+o*rw,z0,ym+4.2],[c+o*rw,z1,ym+4.2],[c,z1,ym+3.75]],[-o*0.12,0,0.99],col(0xc3cacc));
           quad(B,[[c,z0,ym+3.5],[c+o*rw,z0,ym+3.95],[c+o*rw,z1,ym+3.95],[c,z1,ym+3.5]],[o*0.12,0,-0.99],col(0xe6e9ea));
           quad(B,[[c+o*rw,z0,ym+3.95],[c+o*rw,z1,ym+3.95],[c+o*rw,z1,ym+4.25],[c+o*rw,z0,ym+4.25]],[o,0,0],col(0x2f8f80));});
-        for(n=z0+s*3;Math.abs(n)<Math.abs(z1)-1;n+=s*8)obox(c-0.16,c+0.16,n-0.16,n+0.16,gy(n)+1,ym+3.6,0xdfe3e4);
-        [z0+s*7,z1-s*7].forEach(function(n){obox(c-1.1,c-0.4,n-1.3,n+1.3,gy(n)+1.45,gy(n)+1.52,0x8a6b4a);obox(c-1,c-0.5,n-1.1,n-0.95,gy(n)+1.05,gy(n)+1.45,0x5a6166);obox(c-1,c-0.5,n+0.95,n+1.1,gy(n)+1.05,gy(n)+1.45,0x5a6166);});
+        for(n=z0+s*3;Math.abs(n)<Math.abs(z1)-1;n+=s*8)obx(c-0.16,c+0.16,n-0.16,n+0.16,gy(n)+PH-0.05,ym+3.6,0xdfe3e4);
+        [z0+s*7,z1-s*7].forEach(function(n){obx(c-1.1,c-0.4,n-1.3,n+1.3,gy(n)+PH+0.4,gy(n)+PH+0.47,0x8a6b4a);obx(c-1,c-0.5,n-1.1,n-0.95,gy(n)+PH,gy(n)+PH+0.4,0x5a6166);obx(c-1,c-0.5,n+0.95,n+1.1,gy(n)+PH,gy(n)+PH+0.4,0x5a6166);});
         var cq=UJ(c,mm);var cg=landY(cq[0],cq[1])-G;UJ_CAM.push([cq[0],cq[1],UJ_A,rw,Math.abs(z1-z0)/2,ym+3.4-cg,ym+4.3-cg]);
       });});
 
@@ -5817,7 +5880,8 @@ var HERO_R=[190,150,110,80],heroNear=[]; /* 가까울 때만 보이는 창살·�
     var gM=new THREE.MeshStandardMaterial({map:gT(false),emissiveMap:gT(true),emissive:0xffffff,emissiveIntensity:0,roughness:0.12,metalness:0.35,side:THREE.DoubleSide});nightMats.push({m:gM,k:0.7});
     var gF=gM.clone();gF.side=THREE.FrontSide;nightMats.push({m:gF,k:0.7});
     var lpM=new THREE.MeshStandardMaterial({color:0xfff6e0,emissive:0xffedc4,emissiveIntensity:0.1});nightMats.push({m:lpM,k:1.6}); /* 육교 지붕등 */
-    var out=[LP.build(lpM),A.build(pM,true),S.build(pM,true),L.build(gM),LF.build(gF),B.build(new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.55,metalness:0.1}),true),V.build(glassMat(0x2fae8e,0.5)),pipe];
+    var bpM=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.6,metalness:0.1,emissive:0x5a564c,emissiveIntensity:0});nightMats.push({m:{set emissiveIntensity(v){bpM.emissiveIntensity=0.5+0.6*v;}},k:1}); /* 승강장 등불빛 */
+    var out=[LP.build(lpM),A.build(pM,true),S.build(pM,true),L.build(gM),LF.build(gF),BP.build(bpM,true),B.build(new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.55,metalness:0.1}),true),V.build(glassMat(0x2fae8e,0.5)),pipe];
     pipe.castShadow=pipe.receiveShadow=true;scene.add(pipe);
     /* 역 이름: 서쪽 정문 위와 동쪽 큰길 쪽. 뒤에서 뒤집혀 보이지 않게 앞면만 그림 */
     var nm=drawn(11,3.6,1024,335,function(c,w){c.fillStyle='#24367e';c.textAlign='center';c.font='900 200'+F;c.fillText('운 정 역',w/2,190);c.font='800 74'+F;c.fillText('Unjeong Station',w/2,300);},true);
@@ -5865,13 +5929,16 @@ Object.keys(OVER).forEach(function(id){OVER[id]=[OVER[id][0]+BASE[id],OVER[id][1
   var hT=panel(false),hL=panel(true);[hT,hL].forEach(function(t){t.wrapS=THREE.RepeatWrapping;});
   var hallM=new THREE.MeshStandardMaterial({map:hT,emissiveMap:hL,emissive:0xffffff,emissiveIntensity:0,roughness:0.35,metalness:0.35,side:THREE.FrontSide,shadowSide:THREE.DoubleSide});nightMats.push({m:hallM,k:0.8});
   YD_HALL=[1083,606,1080,605,1079,611,1082,611,1089,614,1092,614,1083,657,1103,662,1109,640,1112,640,1117,621,1122.5,622.3,1124,615,1125,612,1121,610,1120,614,1115,613,1116,608,1095,602,1093,608,1090,607];
+  /* 승강장으로 내려가는 계단 구멍 둘 [x,z] 네 점씩 */
+  YD_HOLE=[6.4,-6.4].map(function(l){return [[l-1.55,-8.1],[l+1.55,-8.1],[l+1.55,0.4],[l-1.55,0.4]].map(function(q){return [1097.2-0.9621*q[0]+0.2725*q[1],644.1-0.2725*q[0]-0.9621*q[1]];});});
   var slabM=mat(0xb7bbbc,0.9),roofM=mat(0x8d9599,0.8),colM=mat(0xc9cccb,0.8),posts=[];
   Object.keys(OVER).forEach(function(id){
     var f=id==='120'?YD_HALL:OVF[id]||buildingFlat[id],y0=OVER[id][0],y1=OVER[id][1],B=new GeoBuilder(true),W=new THREE.Color(0xffffff),n=f.length/2,sh=new THREE.Shape(),i;
     var x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;
     for(i=0;i<n;i++){sh[i?'lineTo':'moveTo'](f[2*i],-f[2*i+1]);x0=Math.min(x0,f[2*i]);x1=Math.max(x1,f[2*i]);z0=Math.min(z0,f[2*i+1]);z1=Math.max(z1,f[2*i+1]);}
     if(id!=='103')[[y0,0.7,slabM],[y1,0.45,roofM]].forEach(function(q){ /* 운정역은 따로 지음. 여기서는 기둥만 */
-      var g=new THREE.ExtrudeGeometry(sh,{depth:q[1],bevelEnabled:false});g.rotateX(-Math.PI/2);g.translate(0,q[0],0);
+      var sf=sh;if(id==='120'&&q[0]===y0){sf=new THREE.Shape(sh.getPoints());YD_HOLE.forEach(function(h){sf.holes.push(new THREE.Path(h.map(function(p){return new THREE.Vector2(p[0],-p[1]);})));});}
+      var g=new THREE.ExtrudeGeometry(sf,{depth:q[1],bevelEnabled:false});g.rotateX(-Math.PI/2);g.translate(0,q[0],0);
       var m=new THREE.Mesh(g,q[2]);m.castShadow=m.receiveShadow=true;scene.add(m);});
     for(i=0;i<n&&id!=='103';i++){
       if(id==='120'&&(i===3||i===11||i===20))continue; /* 계단으로 나가는 자리 */
@@ -7436,7 +7503,7 @@ await LD.y();
 /* 카메라가 피해야 할 판 모양 구조물 [x, z, 방향, 반너비, 반두께, 아래, 위(땅에서 잰 높이)]. 건물 외곽선에 없는 것만 */
 var CAMBOX=[[-1826,274,Math.PI,7.6,5.4,3.9,5.7]].concat(UJ_CAM,HNTOW.map(function(t){return t.c;})); /* 운정중앙역 출입구 지붕 */
 var LABELS=[
-  {x:1119,z:597,t:'야당역',s:'경의중앙선',bg:'#1f5f6e'},
+  {x:1127,z:601,t:'야당역',s:'경의중앙선',bg:'#1f5f6e'},
   {x:1602,z:-731,t:'운정역',s:'경의중앙선',bg:'#1f5f6e'},
   {x:-1785,z:245,t:'GTX-A 운정중앙역',s:'Unjeong Jungang',bg:'#173a5e'},
   {x:425,z:-286,t:'운정호수공원',s:'Unjeong Lake Park',bg:'#2e7d5b'},
@@ -8991,6 +9058,10 @@ var trains=[];
     [-1.1,1.1].forEach(function(q){[-1.05,1.05].forEach(function(x){var w=new THREE.CylinderGeometry(0.46,0.46,0.16,16);w.rotateZ(Math.PI/2);add(w,x,0.42,z+q);});});});
   [-5.6,0,5.6].forEach(function(z){add(rbox(1.9,0.42,3.2,0.12,2),0,4.78,z);});
   var underG=MG(under);
+  /* 승강장 쪽(차 왼쪽) 문: 열리면 안이 보이고 문짝 두 장이 옆으로 밀려남 */
+  var inM=new THREE.MeshBasicMaterial({map:canvasTex(128,256,function(c){c.fillStyle='#e9e6da';c.fillRect(0,0,128,256);c.fillStyle='#fffbe8';c.fillRect(0,0,128,16);c.fillStyle='#8fb3c4';c.fillRect(0,62,128,62);c.fillStyle='#cfd2cc';c.fillRect(60,62,6,62);c.fillStyle='#2f62a8';c.fillRect(0,140,128,26);c.fillStyle='#244e88';c.fillRect(0,166,128,24);c.fillStyle='#8a8d8c';c.fillRect(0,206,128,50);c.fillStyle='#b9bcb8';c.fillRect(30,10,4,206);c.strokeStyle='#d9dbd6';c.lineWidth=3;[76,100].forEach(function(x){c.beginPath();c.arc(x,48,8,0,7);c.stroke();c.fillStyle='#d9dbd6';c.fillRect(x-1,16,2,24);});})});
+  function doorG(w,o,x,u0,u1){return MG([0,1,2,3].map(function(d){var g=new THREE.PlaneGeometry(w,2.573),v=g.attributes.uv,i;if(u0!==null)for(i=0;i<4;i++)v.setXY(i,(92+d*256+(v.getX(i)>0.5?u1:u0))/1024,v.getY(i)>0.5?162/192:12/192);g.rotateY(Math.PI/2);g.translate(x,2.4825,9.35-(92+256*d)/1024*18.7+o);return g;}));}
+  var inG=doorG(1.315,0,1.572,null),lfA=doorG(0.6575,0.32875,1.588,-36,0),lfB=doorG(0.6575,-0.32875,1.588,0,36);
   function makeTrain(line,dest,start){
   var cars=[];
   for(var i=0;i<4;i++){
@@ -9009,6 +9080,7 @@ var trains=[];
       [-1,1].forEach(function(x){tube(new THREE.Vector3(x*0.6,4.7,2.8),new THREE.Vector3(x*0.6,5.5,1.7),0.05,0x23292e,g);tube(new THREE.Vector3(x*0.6,5.5,1.7),new THREE.Vector3(x*0.5,6.1,2.7),0.05,0x23292e,g);});
       box(1.9,0.07,0.16,0x23292e,0,6.12,2.7,g);
     }
+    var dr=new THREE.Group(),da=new THREE.Mesh(lfA,sm),db=new THREE.Mesh(lfB,sm);dr.add(new THREE.Mesh(inG,inM),da,db);dr.visible=false;g.add(dr);g.dr={g:dr,a:da,b:db};
     cars.push(g);
   }
   var w=pathWalker(line);trains.push({path:w,cars:cars,d:w.total*start,speed:23});
@@ -9496,6 +9568,7 @@ var NPC_LINES={
   eat:['오늘은 손칼국수로 정했어요','주차장이 넓어서 가족이 다 같이 와요','파라솔 자리는 날씨 좋은 날 금방 차요','밥 먹고 심학산로를 조금 걸으려고요','식당 뒤로 심학산이 보여요'],
   book:['여기는 책 만드는 동네예요','하천 갈대가 바람에 흔들리는 소리 들어 보세요','나무다리 위에서 보는 풍경이 제일 좋아요','조용해서 책 읽기 좋은 곳이에요'],
   simhak:['심학산로 단풍길은 가을이 최고예요','이 길로 쭉 가면 출판단지예요','보행육교 위에 올라가 보셨어요?','출판단지행 자율주행버스가 이 길로 다녀요'],
+  plat:['전철 기다리는 중이에요','노란 선 안쪽에 서 있으면 돼요','창가에 앉으면 들판이 보여요','오늘은 자리가 있으려나요'],
   hbv:['장 보고 들어가는 길이에요','이 가게 저 가게 둘러보는 중이에요','약국 들렀다가 빵도 사려고요','마당에 전구가 켜지면 참 예뻐요','저녁거리 사러 나왔어요'],
   hbc:['볕 좋은 날엔 바깥 자리가 최고예요','친구 기다리면서 한 잔 하고 있어요','여기 앉아 있으면 시간 가는 줄 몰라요','갓 구운 빵 냄새가 여기까지 나요'],
   hbp:['오늘은 바깥에서 먹기로 했어요','줄전구 아래서 먹으니 더 맛있네요','모둠 한 접시 시켰어요'],
@@ -10625,6 +10698,7 @@ function updateNPCs(dt){
     if(n.g.visible!==visible)n.g.visible=visible;
     n.horn=Math.max(0,(n.horn||0)-dt);n.sayT=Math.max(0,(n.sayT||0)-dt);
     if(n.sh){shopNPC(n,dt);continue;}
+    if(n.pf){platNPC(n,dt);continue;}
     if(n.rs&&restNPC(n,dt))continue;
     if(n.path){
       if(n.goal){if(Math.abs(n.d-n.goal.d)<0.5){var rq=rsTaken(n.goal.q,n)?null:rsSpot(n.goal.q,n.x,n.z);if(rq){rsGo(n,rq,70+n.seed*3);continue;}n.goal=null;}else{var gd=n.goal.d>n.d?1:-1;if(gd!==n.dir){n.dir=gd;n.laneCur=-n.laneCur;}}}
@@ -11114,7 +11188,7 @@ function findAct(){
   var tk=erNear();if(tk)return {k:'talk',t:errand&&errand.has?'전해 주기':'부탁 듣기',i:errand&&errand.has?'package':'message-circle',q:tk};
   if(RIDE_NAME[state.mode])return Math.abs(state.speed)<3.5?{k:'off',t:'내리기',i:'footprints'}:null;
   if(state.mode!=='walk'||state.jy>0)return null;
-  var dr=ujDoor();if(dr)return {k:'uj',t:dr>4?'전철 타기':'승강기',i:dr>4?'bus-front':'footprints',q:dr};
+  var dr=ujDoor();if(dr)return {k:'uj',t:dr>5?'전철 타기':dr>4?'전철 부르기':'승강기',i:dr>4?'bus-front':'footprints',q:dr};
   if(state.fb)return null;
   var m=null,d=2.4;
   Object.keys(RIDE_NAME).forEach(function(k){var p=PK[k],e=p?Math.hypot(p.x-state.x,p.z-state.z)-(k==='car'?1.2:0):9;if(e<d&&!state.under&&!state.low&&hbH(state.x,state.z)<1){d=e;m=k;}});
@@ -13456,8 +13530,26 @@ function ugCeil(){var c=camera.position;if(state.under&&c.x>UG.lid0-1&&c.x<UG.li
 function ydIn(x,z){return pip(x,z,YD_HALL)||FB.s.some(function(s){if(!s.yd||!s.open)return false;var q=fbLoc(s,x,z);return q[0]>0&&(q[0]>s.L+0.5?q[0]<s.L+14&&Math.abs(q[1])<6:Math.abs(q[1])<s.ow-0.3);});}
 /* 운정역 안: 둥근 대합실, 육교 쪽 문간, 동쪽 통로, 유리 건물. 문밖은 트여 있음 */
 function ujIn(x,z){var X=x-1595,Z=z+763,e=X*0.942+Z*0.336,n=X*0.336-Z*0.942;
-  return e>-50&&e<-45&&Math.abs(n)<9||e>8&&e<27.5&&n>12.95&&n<18.05||e>27.2&&e<38.7&&n>11.4&&n<20.1||e<=-50&&Math.abs(n)<(e>-51?2:12)||e>=38.7&&(e>39.3||Math.abs(n-15.7)<1.3)||pip(x,z,OVF[103])&&nearestEdge(x,z,OVF[103]).d>0.35;}
+  return n<-20.5&&n>-27&&Math.abs(e-4.35)<1.85||n<-31&&n>-34&&Math.abs(e+13.35)<1.85||e>-50&&e<-45&&Math.abs(n)<9||e>8&&e<27.5&&n>12.95&&n<18.05||e>27.2&&e<38.7&&n>11.4&&n<20.1||e<=-50&&Math.abs(n)<(e>-51?2:12)||e>=38.7&&(e>39.3||Math.abs(n-15.7)<1.3)||pip(x,z,OVF[103])&&nearestEdge(x,z,OVF[103]).d>0.35;}
+/* 승강장과 그 계단: 통로 벽과 천장, 지붕 아래. 전철이 가까우면 승강장 밖으로 나가지 않음 */
+function plClear(px,py,pz,cx,cy,cz){
+  var q=state.fb.pl,g=footY(px,pz),t=trains[q.tr],ta=fbLoc(q.p,t.x,t.z)[0],tr=ta>-75&&ta<q.p.L+75;
+  for(var j=1;j<=48;j++){var v=j/48,x=px+(cx-px)*v,z=pz+(cz-pz)*v,y=g+py+(cy-py)*v,a=fbLoc(q.s,x,z),b=fbLoc(q.p,x,z),ok=false,side=!tr||Math.abs(b[1])<q.hw+0.2;
+    if(q.uj){
+      if(a[0]>1.5&&a[0]<q.s.L+0.3&&Math.abs(a[1])<q.cw)ok=y<fbA(q.s,a[0])+3.25;
+      if(!ok&&y>q.top)ok=y<OVER[103][0]+4.55&&ujIn(x,z);
+      if(!ok&&b[0]>0.1)ok=side&&y<fbA(q.p,b[0])+3.3;
+    }else{var H=pip(x,z,YD_HALL),f=a[0]+q.f0;
+      if(y>q.top-0.05)ok=H&&y<q.top+2.95;
+      else if(y>q.top-0.85)ok=Math.abs(a[1])<1.5&&f>-8.2&&f<0.5;
+      else ok=side&&(H||y<fbA(q.p,b[0])+3.3);}
+    if(!ok)return Math.max(0.03,(j-1.5)/48);}
+  return 1;
+}
+/* 카메라 밑 바닥 높이. 승강장에서 계단 쪽은 계단 높이 */
+function fbCam(x,z){var q=state.fb.pl;if(!q)return fbY(x,z);var a=fbLoc(q.s,x,z);return a[0]<q.s.L-1?fbA(q.s,a[0]):fbA(q.p,fbLoc(q.p,x,z)[0]);}
 function cameraClear(px,py,pz,cx,cy,cz){
+  if(state.fb&&state.fb.pl)return plClear(px,py,pz,cx,cy,cz);
   if(state.fb&&state.fb.uj){var ug=footY(px,pz),uc=OVER[103][0]+4.55;for(var vj=1;vj<=48;vj++){var vt=vj/48;if(ug+py+(cy-py)*vt>uc||!ujIn(px+(cx-px)*vt,pz+(cz-pz)*vt))return Math.max(0.03,(vj-1.5)/48);}return 1;}
   if(state.fb&&state.fb.yd){for(var yj=1;yj<=40;yj++){var yt=yj/40;if(py+(cy-py)*yt>2.85||!ydIn(px+(cx-px)*yt,pz+(cz-pz)*yt))return Math.max(0.03,(yj-1.5)/40);}return 1;}
   var best=1,Tn=state.tunnel;
@@ -14717,7 +14809,7 @@ function updateRest(x,z){
     [S.build(M,true),G.build(gm,false),B.build(new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.5,metalness:0.2,side:THREE.DoubleSide}),true)].forEach(function(m,i){m.userData.up=true;if(i===1)m.renderOrder=2;heroNear.push({m:m,x:1118,z:635,r:i?520:260});});
   })();
   /* ============ 야당역 안: 세 출구 계단과 대합실을 걸어서 지나감 ============
-     바깥 모양은 지도, 안쪽은 어림. 개찰구 너머는 보이기만 함 */
+     바깥 모양은 지도, 안쪽은 어림 */
   (function(){
     var V=YD_HALL,n=V.length/2,hi=OVER[120][0]+0.715,top=OVER[120][1],CH=3.35,ce=hi+CH,S=new GeoBuilder(true),B=new GeoBuilder(false),Gt=new GeoBuilder(true),Ct=new GeoBuilder(true),G=new GeoBuilder(false),WT=col(0xffffff),PN=0xdcdcd6,DK=0x7c8488,i,k;
     /* 걷는 띠 */
@@ -14742,8 +14834,8 @@ function updateRest(x,z){
 
     /* 바닥과 천장 */
     var C2=[],P=[];for(i=0;i<n;i++)C2.push(new THREE.Vector2(V[2*i],V[2*i+1]));
-    function poly(g,y,k,ny){var m=C2.map(function(p){return g.vert(p.x,y,p.y,0,ny,0,WT,p.x/k,p.y/k);});THREE.ShapeUtils.triangulateShape(C2,[]).forEach(function(t){g.quad(m[t[0]],m[t[1]],m[t[2]],m[t[2]]);});}
-    poly(Gt,hi,2.4,1);poly(Ct,ce,3.6,-1);
+    function poly(g,y,k,ny,hl){hl=(hl||[]).map(function(h){return h.map(function(p){return new THREE.Vector2(p[0],p[1]);});});var m=C2.concat.apply(C2,hl).map(function(p){return g.vert(p.x,y,p.y,0,ny,0,WT,p.x/k,p.y/k);});THREE.ShapeUtils.triangulateShape(C2,hl).forEach(function(t){g.quad(m[t[0]],m[t[1]],m[t[2]],m[t[2]]);});}
+    poly(Gt,hi,2.4,1,YD_HOLE);poly(Ct,ce,3.6,-1);
     /* 안벽: 아래 판, 위 판, 창살. 창 자리는 비워 밖이 보임 */
     var DOOR={3:[0.72,0.72],11:[0.1,1.05],20:[0.45,0.45]};
     for(i=0;i<n;i++){var j=(i+1)%n,ax=V[2*i],az=V[2*i+1],X=V[2*j]-ax,Z=V[2*j+1]-az,L=Math.hypot(X,Z),nx=-Z/L,nz=X/L;X/=L;Z/=L;if(!pip(ax+X*L/2+nx*0.2,az+Z*L/2+nz*0.2,V)){nx=-nx;nz=-nz;}
@@ -14773,11 +14865,8 @@ function updateRest(x,z){
     /* 개찰구에서 나올 때 보이는 안내판 */
     var wy=H.p(0,17.5);hang(wy[0],wy[1],H.a,4.6,'ways','name');
     /* 개찰구와 울타리 */
-    for(k=0;k<9;k++){var l=-4.4+k*1.1,g=sub(H,l,27.8,0,hi);box(g,0,0,0,0.26,0.98,1.7,0xc9ced1,0x33393e);wall(g,0,0.87,0.12,0.92,0.24,'gate');if(k<8)[0.3,0.8].forEach(function(d){box(g,d,0,0.35,0.34,0.5,0.03,0xb9473f);});}
+    for(k=0;k<9;k++){var l=-4.4+k*1.1,g=sub(H,l,27.8,0,hi);box(g,0,0,0,0.26,0.98,1.7,0xc9ced1,0x33393e);wall(g,0,0.87,0.12,0.92,0.24,'gate');}
     [[-10.6,-4.6],[4.6,10.3]].forEach(function(r){var c=(r[0]+r[1])/2,w=r[1]-r[0],F=function(y){return [H.p(r[0],27.8),H.p(r[1],27.8)].map(function(p){return [p[0],hi+y,p[1]];});},a=F(0.1),b=F(1.2);face(G,[a[0],a[1],b[1],b[0]],[H.s,0,H.c],0xffffff);box(H,c,27.8,1.2,w,0.06,0.07,0xaab1b4);box(H,c,27.8,0,w,0.1,0.07,0xaab1b4);});
-    /* 개찰구 너머: 승강장으로 내려가는 계단 구멍 둘 */
-    [[-5.5,'p1'],[5.5,'p2']].forEach(function(q){var w=sub(H,q[0],42,0,hi);quad(w,[[-1.7,0.01,-6],[1.7,0.01,-6],[1.7,0.01,6],[-1.7,0.01,6]],'blk',[0,1,0]);for(k=0;k<5;k++)quad(w,[[-1.6,0.014,-5.9+k*0.5],[1.6,0.014,-5.9+k*0.5],[1.6,0.014,-5.5+k*0.5],[-1.6,0.014,-5.5+k*0.5]],'w',[0,1,0],[0x9a9a96,0x7c7c79,0x5f5f5d,0x434342,0x2b2b2b][k]);
-      [[-1.75,0,0.08,12],[1.75,0,0.08,12],[0,6,3.5,0.08]].forEach(function(r){box(w,r[0],r[1],0,r[2],1.05,r[3],0xb9c0c3);});var p=H.p(q[0],35.4);hang(p[0],p[1],H.a+Math.PI,3.6,q[1]);});
     /* 안내판, 표 사는 기계, 음료 자판기, 승강기 문, 그림판, 긴 의자 */
     var p=H.p(0,26.6);hang(p[0],p[1],H.a+Math.PI,2.7,'name');p=H.p(-8.6,8.6);hang(p[0],p[1],Math.atan2(0.969,0.248),3.6,'out12');p=H.p(8.9,10.2);hang(p[0],p[1],Math.atan2(-0.972,-0.234),3.6,'out3');
     for(k=0;k<3;k++){var m=sub(H,-6.5+k*1.25,0.75,0,hi);box(m,0,0,0,1.1,1.85,0.75,0x49626e);wall(m,0,0.385,0.05,1.8,1,'mach');}wall(H,-5.25,0.32,2.05,2.5,2.4,'tkt');
@@ -14820,7 +14909,7 @@ function updateRest(x,z){
     function M(t,k,r){return new THREE.MeshStandardMaterial({map:t,emissiveMap:t,emissive:0xffffff,emissiveIntensity:k,roughness:r,side:THREE.DoubleSide,vertexColors:true});}
     [[S.build(Ms=M(tex,0.5,0.6),false),75],[Gt.build(M(fl,0.38,0.35),true),75],[Ct.build(M(cl,0.42,0.9),false),75],[B.build(Mb=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.7,emissive:0x5f5e58,emissiveIntensity:1,side:THREE.DoubleSide}),false),150],[G.build(new THREE.MeshStandardMaterial({color:0x9fc4c4,roughness:0.1,transparent:true,opacity:0.35,side:THREE.DoubleSide}),false),60]].forEach(function(q,i){q[0].userData.up=true;if(i===4)q[0].renderOrder=3;heroNear.push({m:q[0],x:1102,z:620,r:q[1]});});
     /* ============ 운정역 안: 육교 쪽 문 - 둥근 대합실 - 동쪽 유리 건물 계단을 걸어서 지나감 ============
-       바닥 모양과 문 자리는 바깥 건물에 맞춤. 안쪽 배치와 가게 이름은 지어낸 것. 개찰구 너머는 보이기만 함 */
+       바닥 모양과 문 자리는 바깥 건물에 맞춤. 안쪽 배치와 가게 이름은 지어낸 것 */
     (function(){
       var G0=OVER[103][0]-7.2,S1,S2,Gd,U1=U,J,i,k,UX={name:[0,0,384,140],west:[390,0,512,68],east:[390,70,512,68],ways:[0,144,760,72],t1:[0,220,256,72],t2:[260,220,256,72],tkt:[520,220,384,72],s0:[0,370,256,200],s1:[256,370,256,200],s2:[512,370,256,200],s3:[768,370,256,200],map:[0,580,420,300],blk:[430,590,30,30],w:[470,590,30,30]};
       hi=G0+7.525;CH=4.5;ce=hi+CH;B=new GeoBuilder(false);Gt=new GeoBuilder(true);Ct=new GeoBuilder(true);G=new GeoBuilder(false);S1=new GeoBuilder(true);S2=new GeoBuilder(true);
@@ -14845,7 +14934,8 @@ function updateRest(x,z){
       function flat(g,e0,e1,n0,n1,y,k,ny){var v=[[e0,n0],[e1,n0],[e1,n1],[e0,n1]].map(function(p){var q=UJ(p[0],p[1]);return g.vert(q[0],y,q[1],0,ny,0,WT,q[0]/k,q[1]/k);});g.quad(v[3],v[2],v[1],v[0]);} /* 감는 방향을 넓은 바닥과 맞춤: 실내라 하늘빛을 받지 않음 */
       flat(Gt,-50.3,-45,-9.3,9.3,hi+0.008,2.4,1);flat(Gt,8,23,12.7,18.3,hi+0.008,2.4,1);flat(Ct,8,27.2,12.6,18.4,ce-0.012,3.6,-1);flat(Gt,27.1,38.95,11.1,20.4,G0+0.215,2.4,1);flat(Ct,27.1,38.9,11.1,20.4,G0+11.87,3.6,-1);
       function pan(e0,n0,e1,n1,y0,y1,nr,c){face(B,[P(e0,n0,y0),P(e1,n1,y0),P(e1,n1,y1),P(e0,n0,y1)],nr,c);}
-      for(i=0;i<N;i++){if(UJ_OPEN(i))continue;var p=H[i],q=H[(i+1)%N],x=q[0]-p[0],z=q[1]-p[1],l=Math.hypot(x,z),d=D(-z/l,x/l),nx=-z/l*0.16,nz=x/l*0.16,A=[p[0]+nx,p[1]+nz,q[0]+nx,q[1]+nz];
+      for(i=0;i<N;i++){if(UJ_OPEN(i))continue;var p=H[i],q=H[(i+1)%N],x=q[0]-p[0],z=q[1]-p[1],l=Math.hypot(x,z),d=D(-z/l,x/l),nx=-z/l*0.16,nz=x/l*0.16,A=[p[0]+nx,p[1]+nz,q[0]+nx,q[1]+nz],sg=UJ_SEG(i);
+        if(sg.length>1||sg[0][2]){sg.forEach(function(g){var a=[A[0]+x*g[0],A[1]+z*g[0],A[0]+x*g[1],A[1]+z*g[1]];if(g[2]){pan(a[0],a[1],a[2],a[3],hi+2.95,ce,d,0xdfe0da);return;}pan(a[0],a[1],a[2],a[3],hi,hi+2.2,d,0xdfe0da);pan(a[0],a[1],a[2],a[3],hi+4.36,ce,d,0xdfe0da);var b=a.map(function(v,k){return v+(k%2?nz:nx)*0.1;});pan(b[0],b[1],b[2],b[3],hi,hi+0.15,d,DK);pan(b[0],b[1],b[2],b[3],hi+1.05,hi+1.13,d,0x3a8f83);pan(b[0],b[1],b[2],b[3],hi+2.15,hi+2.25,d,DK);});continue;}
         pan(A[0],A[1],A[2],A[3],hi,hi+2.2,d,0xdfe0da);pan(A[0],A[1],A[2],A[3],hi+4.36,ce,d,0xdfe0da);
         var A2=[A[0]+nx*0.1,A[1]+nz*0.1,A[2]+nx*0.1,A[3]+nz*0.1];pan(A2[0],A2[1],A2[2],A2[3],hi,hi+0.15,d,DK);pan(A2[0],A2[1],A2[2],A2[3],hi+1.05,hi+1.13,d,0x3a8f83);pan(A2[0],A2[1],A2[2],A2[3],hi+2.15,hi+2.25,d,DK);
         var m=Math.max(1,Math.round(l/2.2));for(k=0;k<m;k++){var t=k/m,w=0.05/l;pan(A2[0]+x*(t-w),A2[1]+z*(t-w),A2[0]+x*(t+w),A2[1]+z*(t+w),hi+2.2,hi+4.4,d,DK);}}
@@ -14872,21 +14962,19 @@ function updateRest(x,z){
       tc(-50,0,-12,0);tc(-12,0,-12,-7.4);tc(-12,0,2,6);tc(2,6,13,15.6);tc(13,15.6,22.7,15.6);tc(36.8,15.7,38.9,15.7,G0+0.228);
 
       /* 개찰구와 울타리 */
-      for(k=0;k<13;k++){var g=Q(-18.6+k*1.1,-9.4,NO);box(g,0,0,0,0.26,0.98,1.7,0xc9ced1,0x33393e);wall(g,0,0.87,0.12,0.92,0.24,'gate');if(k<12)[0.3,0.8].forEach(function(d){box(g,-d,0,0.35,0.34,0.5,0.03,0xb9473f);});}
+      for(k=0;k<13;k++){var g=Q(-18.6+k*1.1,-9.4,NO);box(g,0,0,0,0.26,0.98,1.7,0xc9ced1,0x33393e);wall(g,0,0.87,0.12,0.92,0.24,'gate');}
       [[-47.6,-18.8],[-5.2,20.3]].forEach(function(r){var w=Q((r[0]+r[1])/2,-9.4,NO),L=r[1]-r[0];face(G,[P(r[0],-9.4,hi+0.1),P(r[1],-9.4,hi+0.1),P(r[1],-9.4,hi+1.3),P(r[0],-9.4,hi+1.3)],D(0,1),0xffffff);box(w,0,0,1.3,L,0.06,0.07,0xaab1b4);box(w,0,0,0,L,0.1,0.07,0xaab1b4);for(k=0;k<=L;k+=2.4)box(w,-L/2+k,0,0,0.06,1.3,0.06,0xaab1b4);});
       /* 기둥: 개찰구 줄과 가게 줄 */
       function col2(e,n){var w=Q(e,n,0);for(k=0;k<14;k++){var a=k*Math.PI/7,b=a+Math.PI/7,p=w.p(Math.cos(a)*0.42,Math.sin(a)*0.42),q=w.p(Math.cos(b)*0.42,Math.sin(b)*0.42),c=(a+b)/2,f0=w.p(Math.cos(c),Math.sin(c));face(B,[[p[0],hi,p[1]],[q[0],hi,q[1]],[q[0],ce,q[1]],[p[0],ce,p[1]]],[f0[0]-w.x,0,f0[1]-w.z],0xe6e7e3);}}
       [-34,-20.5,-3.5,10].forEach(function(e){col2(e,-9.4);});[-29.2,-19.2,-9.2].forEach(function(e){col2(e,18.3);});
-      /* 개찰구 너머: 승강장으로 내려가는 문 둘 */
       T(2);
-      [[-13.35,-30.6,'t1'],[4.35,-20.15,'t2']].forEach(function(q){var w=Q(q[0],q[1],NO);box(w,0,0,0,4.9,3.1,0.3,0x8f989c);wall(w,0,0.16,0,2.7,4.2,'blk');for(k=0;k<4;k++)quad(w,[[-2.05,k*0.17,0.17],[2.05,k*0.17,0.17],[2.05,0.17*k+0.05,0.17],[-2.05,0.17*k+0.05,0.17]],'w',[0,0,1],0x8a8a86);wall(w,0,0.18,2.75,3.45,2.5,q[2]);});
 
       /* 가게 넷: 북쪽 줄 */
       pan(-39.6,19.6,4.6,19.6,hi,ce,D(0,-1),0xd6d4cc);
       for(k=0;k<4;k++){var w=Q(-34.2+k*10,19.55,SO);wall(w,0,0.06,0,4.1,9.8,'s'+k);}
       /* 승강장 계단 통로가 대합실로 들어온 자리를 감싸는 벽 */
       box(Q(4.35,18.8,SO),0,0,0,5.1,4.5,2.2,0xdfe0da);box(Q(4.35,18.8,SO),0,0,0,5.16,0.15,2.26,DK);wall(Q(4.35,17.69,SO),0,0.02,0.8,2.4,2.2,'map');
-      pan(1.9,-20.4,1.9,-30.5,hi,ce,D(-1,0),0xdfe0da);pan(1.9,-20.4,7,-20.4,hi,ce,D(0,1),0xdfe0da);pan(1.88,-20.4,1.88,-30.5,hi,hi+0.15,D(-1,0),DK);
+      pan(1.9,-20.4,1.9,-30.5,hi,ce,D(-1,0),0xdfe0da);pan(1.9,-20.4,2.28,-20.4,hi,ce,D(0,1),0xdfe0da);pan(6.42,-20.4,7,-20.4,hi,ce,D(0,1),0xdfe0da);pan(2.28,-20.4,6.42,-20.4,hi+2.95,ce,D(0,1),0xdfe0da);pan(1.88,-20.4,1.88,-30.5,hi,hi+0.15,D(-1,0),DK);
       /* 안내판: 앞면이 그쪽을 봄 */
       function hg(e,n,a,W2,u,u2){var w=Q(e,n,a);hang(w.x,w.z,w.a,W2,u,u2,2.9);}
       hg(-12,-7.6,NO,2.9,'name');hg(-12,1.5,SO,6.4,'ways','name');hg(-30,0,EA,4.6,'west','east');hg(8.5,12.5,WE,4.6,'east','west');
@@ -14918,6 +15006,116 @@ function updateRest(x,z){
         r(430,590,30,30,'#15181a');r(470,590,30,30,'#fff');});
       tx.anisotropy=8;var c0=UJ(-5,2);
       [[S1.build(Ms,false),100],[S2.build(M(tx,0.5,0.6),false),100],[Gt.build(M(fl,0.38,0.35),true),100],[Ct.build(M(cl,0.42,0.9),false),100],[B.build(Mb,false),110],[G.build(new THREE.MeshStandardMaterial({color:0x9fc4c4,roughness:0.1,transparent:true,opacity:0.35,side:THREE.DoubleSide}),false),90]].forEach(function(q,i){q[0].userData.up=true;if(i===5)q[0].renderOrder=3;heroNear.push({m:q[0],x:c0[0],z:c0[1],r:q[1]});});
+      U=U1;
+    })();
+    /* ============ 승강장: 개찰구 - 계단 - 타는 곳. 운정역은 남쪽 절반, 야당역은 북쪽 곧은 선로 옆 ============
+       계단과 승강장마다 자리틀 K를 씀: f 계단을 내려가는 쪽, l 옆. 야당역 승강장은 통째로 어림 */
+    (function(){
+      var PM=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.75,emissive:0x5a564c,emissiveIntensity:0,side:THREE.DoubleSide}),PT,i,k;nightMats.push({m:{set emissiveIntensity(v){PM.emissiveIntensity=0.5+0.6*v;}},k:1}); /* 지붕 밑이라 낮에도 조금 밝힘 */
+      var UT={t1:[0,0,512,72],t2:[0,74,512,72],y1:[514,0,512,72],y2:[514,74,512,72],ex:[0,148,512,72],un:[0,222,512,128],yn:[514,222,510,128],line:[514,148,510,72]},T1,T2,BI,BO,BP;
+      Object.keys(UT).forEach(function(k){UT[k][1]*=1024/360;UT[k][3]*=1024/360;}); /* 그림판 높이가 360 */
+      function T(n){S=n===1?T1:T2;U=n===1?U1:UT;}
+      var U1=U;
+      var UU=Math.atan2(-0.336,0.942),uh=OVER[103][0]-7.2+7.525,yh=OVER[120][0]+0.715;
+      function uk(c){var p=UJ(c,0);return O(p[0],p[1],UU,0);}
+      var YK=O(1097.2,644.1,Math.atan2(0.2725,-0.962),0);
+      /* st 몇 번째 서는 역인지, tr 어느 전철(0 용문행, 1 문산행), side 선로가 있는 옆, fs-fe 계단, pe 승강장 끝 */
+      var A=[{w:'운정역',K:uk(-13.35),l:0,no:1,tr:1,st:1,side:1,hw:3.45,sw:2,cw:1.85,f0:29,fs:32,fe:48,pe:99.3,top:uh,uj:true,to:'문산'},
+        {w:'운정역',K:uk(4.35),l:0,no:2,tr:0,st:0,side:-1,hw:2.9,sw:2,cw:1.85,f0:18.5,fs:25,fe:41,pe:99.3,top:uh,uj:true,to:'야당역',ride:true},
+        {w:'야당역',K:YK,l:6.4,no:1,tr:1,st:0,side:-1,hw:1.8,sw:1.45,cw:1.6,f0:-10.5,fs:-8,fe:8,pe:90,top:yh,to:'운정역',ride:true},
+        {w:'야당역',K:YK,l:-6.4,no:2,tr:0,st:1,side:1,hw:1.8,sw:1.45,cw:1.6,f0:-10.5,fs:-8,fe:8,pe:90,top:yh,to:'용문'}];
+      function lay(K,l0,f0,l1,f1,o){var a=K.p(l0,f0),b=K.p(l1,f1);return strip(a[0],a[1],b[0],b[1],o);}
+      /* 개찰구를 지나 계단 앞까지. gt 개찰구 줄이 있는 거리: 칸 사이로만 지나감 */
+      var a=UJ(-12,-6.5),b=UJ(-12,-12.5);strip(a[0],a[1],b[0],b[1],{hw:6.6,uj:true,name:'대합실'}).gt=2.9;
+      a=UJ(-34,-15);b=UJ(10,-15);strip(a[0],a[1],b[0],b[1],{hw:4.6,uj:true,name:'대합실'});
+      a=UJ(-28,-24.5);b=UJ(-3,-24.5);strip(a[0],a[1],b[0],b[1],{hw:5.4,uj:true,name:'대합실'});
+      hi=yh;lay(H,0,24.6,0,31.2,{hw:4.4,name:'대합실'}).gt=3.2;
+      lay(YK,0,-15,0,12,{hw:4.7,name:'대합실'});lay(YK,0,-15,0,-8.6,{hw:9,name:'대합실'});lay(YK,0,1.1,0,10.6,{hw:9,name:'대합실'});
+      function hg2(x,z,a,W2,u,y){var w=O(x,z,a,y);box(w,0,0,2.35,W2+0.08,0.45,0.12,0x2a3138);wall(w,0,0.065,2.38,2.77,W2,u);wall(O(x,z,a+Math.PI,y),0,0.065,2.38,2.77,W2,u);[-1,1].forEach(function(s){box(w,s*W2*0.4,0,2.8,0.04,0.55,0.04,0x8a9094);});}
+      PLS=A;
+      PT=canvasTex(1024,360,function(g){
+        function r(x,y,w,h,c){g.fillStyle=c;g.fillRect(x,y,w,h);}
+        function word(t,X,Y,c,z,mw){g.font='800 '+z+'px "UJ Sans",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillStyle=c;g.fillText(t,X,Y,mw);}
+        [['1','문산 방면',0,0],['2','용문 · 야당 방면',0,74],['1','문산 · 운정 방면',514,0],['2','용문 방면',514,74]].forEach(function(q){r(q[2],q[3],512,72,'#27415f');g.fillStyle='#3fa58a';g.beginPath();g.arc(q[2]+44,q[3]+36,27,0,7);g.fill();word(q[0],q[2]+44,q[3]+39,'#fff',38);word('타는 곳',q[2]+150,q[3]+38,'#fff',40,150);word(q[1],q[2]+370,q[3]+38,'#cfe6df',34,260);});
+        r(0,148,512,72,'#f2c230');word('나가는 곳',256,186,'#1d2430',46);r(514,148,510,72,'#3fa58a');
+        [['운정','Unjeong','금릉','야당',0],['야당','Yadang','운정','탄현',514]].forEach(function(q){var X=q[4];r(X,222,512,128,'#f4f6f6');r(X,222,512,10,'#3fa58a');r(X,300,512,50,'#3fa58a');word(q[0],X+256,258,'#1f3f76',50);word(q[1],X+256,290,'#4a5866',18);word(q[2],X+80,327,'#fff',28);word(q[3],X+432,327,'#fff',28);});
+      });PT.anisotropy=8;var SM=M(PT,0.55,0.6),GM=new THREE.MeshStandardMaterial({color:0x9fc4c4,roughness:0.1,transparent:true,opacity:0.35,side:THREE.DoubleSide});
+      [A.slice(0,2),A.slice(2)].forEach(function(AA,si){
+      T1=new GeoBuilder(true);T2=new GeoBuilder(true);BI=new GeoBuilder(false);BO=new GeoBuilder(false);BP=new GeoBuilder(false);G=new GeoBuilder(false);
+      AA.forEach(function(q){
+        var K=q.K,L=q.l,o=q.side,Y=[],n;
+        /* 승강장 윗면: 땅보다 1.7m 위, 전철 바닥과 거의 같은 높이 */
+        if(q.uj)for(i=0;i<=20;i++){var f=14+4.3*i,p=K.p(L,f);Y.push([f,landY(p[0],p[1])+1.7]);}
+        else for(f=6;f<=91;f+=8.5){p=K.p(L,f);Y.push([f,landY(p[0],p[1])+1.7]);}
+        q.y=function(f){var i=1;while(i<Y.length-1&&Y[i][0]<f)i++;var a=Y[i-1],b=Y[i];return a[1]+(b[1]-a[1])*Math.max(0,Math.min(1,(f-a[0])/(b[0]-a[0])));};
+        var lo=q.y(q.fe),hi=q.top;
+        q.s=lay(K,L,q.f0,L,q.fe+1.6,{hw:q.sw,uj:q.uj,name:'승강장 계단',P:[[0,hi],[q.fs-q.f0,hi],[q.fe-q.f0,lo],[q.fe+1.6-q.f0,lo]]});
+        var f0=q.fe-0.3,P=[[0,q.y(f0)]];Y.forEach(function(v){if(v[0]>f0+0.1&&v[0]<q.pe-0.1)P.push([v[0]-f0,v[1]]);});P.push([q.pe-f0,q.y(q.pe)]);
+        q.p=lay(K,L,f0,L,q.pe,{hw:q.hw,uj:q.uj,name:q.no+'번 타는 곳 · '+q.to+' 방면',P:P});
+        q.s.pl=q.p.pl=q;q.p.pf=q;q.ob=[];q.ppl=[];q.f0p=f0;
+        q.p.ob=q.ob;
+        function pt(l,f,y){var r=K.p(L+l,f);return [r[0],y,r[1]];}
+        function dr(l,f){return [K.c*l+K.s*f,0,-K.s*l+K.c*f];}
+        /* 계단 */
+        B=q.uj?BI:BO;
+        var N=Math.round((hi-lo)/0.17),W=q.sw+0.02,dy=(hi-lo)/N,df=(q.fe-q.fs)/N;
+        for(i=0;i<N;i++){var a=q.fs+df*i,b=a+df,t=hi-dy*(i+1)+0.012;
+          face(B,[pt(-W,a,t),pt(W,a,t),pt(W,b,t),pt(-W,b,t)],[0,1,0],0x96948d);face(B,[pt(-W,b-0.05,t+0.004),pt(W,b-0.05,t+0.004),pt(W,b,t+0.004),pt(-W,b,t+0.004)],[0,1,0],0xd9a92c);
+          face(B,[pt(-W,a,t),pt(W,a,t),pt(W,a,t+dy),pt(-W,a,t+dy)],dr(0,1),0x77756f);}
+        var z={Z:H.Z,y:0,p:function(l,f){return K.p(L+l,f);}},zb=q.uj?H.Z.d:0;
+        [-1,1].forEach(function(s){var e=s*(W+0.02),nr=dr(-s,0);
+          if(q.uj){ /* 유리 통로 안쪽: 아래 판, 위 띠 */
+            [[q.no===1?31.1:20.5,hi,q.fs,hi],[q.fs,hi,q.fe,lo]].forEach(function(r){face(B,[pt(e,r[0],r[1]-0.1),pt(e,r[2],r[3]-0.1),pt(e,r[2],r[3]+0.95),pt(e,r[0],r[1]+0.95)],nr,0xdfe0da);face(B,[pt(e,r[0],r[1]+2.95),pt(e,r[2],r[3]+2.95),pt(e,r[2],r[3]+3.45),pt(e,r[0],r[1]+3.45)],nr,0xdfe0da);});
+          }else{face(B,[pt(e,q.fs,hi-0.45),pt(e,q.fe,lo-0.3),pt(e,q.fe,lo+0.14),pt(e,q.fs,hi+0.14)],nr,0xb9bdbb);face(G,[pt(e,-0.6,hi+(lo-hi)*7.4/16+0.1),pt(e,q.fe,lo+0.14),pt(e,q.fe,lo+1),pt(e,-0.6,hi+(lo-hi)*7.4/16+1)],nr,0xffffff);}
+          var h=q.uj?0.9:1.02,m=s*(W-(q.uj?0.08:-0.02));H.Z.d=B;rod(z,[m,hi+h,q.fs-0.1],[m,lo+h,q.fe],0.07,0xaab1b4);if(zb)H.Z.d=zb;});
+        if(q.uj)face(B,[pt(-W,q.f0+1.9,hi+0.004),pt(W,q.f0+1.9,hi+0.004),pt(W,q.fs,hi+0.004),pt(-W,q.fs,hi+0.004)],[0,1,0],0x8f9492);
+        if(q.uj){[[q.f0+2.5,hi,q.fs,hi],[q.fs,hi,q.fe+0.8,lo]].forEach(function(r){face(B,[pt(-W,r[0],r[1]+3.42),pt(W,r[0],r[1]+3.42),pt(W,r[2],r[3]+3.42),pt(-W,r[2],r[3]+3.42)],[0,-1,0],0xd6d8d4);});}
+        else face(B,[pt(-W,q.fs,hi-0.45),pt(W,q.fs,hi-0.45),pt(W,q.fe,lo-0.3),pt(-W,q.fe,lo-0.3)],[0,-1,0],0x9a9fa1);
+        T(1);for(f=q.fs+1;f<q.fe;f+=3){if(!q.uj&&f<2)continue;var g=q.uj?hi+(lo-hi)*(f-q.fs)/16+3.38:0;if(g){var w=O(K.p(L,f)[0],K.p(L,f)[1],K.a,g);quad(w,[[-0.16,0,-0.6],[0.16,0,-0.6],[0.16,(lo-hi)/16*1.2,0.6],[-0.16,(lo-hi)/16*1.2,0.6]],'lamp',[0,-1,0]);}}
+        /* 승강장 (운정역 것은 바깥 건물과 함께 지음) */
+        B=BP;var R0=q.uj?q.fe+4:42.5,R1=q.uj?96:91;
+        if(!q.uj){for(i=0;i+1<Y.length;i++){var u=Y[i],v=Y[i+1];a=Math.max(6.8,u[0]);b=v[0];var ya=q.y(a),yb=v[1],hh=q.hw+0.2;
+            face(B,[pt(-hh,a,ya),pt(hh,a,ya),pt(hh,b,yb),pt(-hh,b,yb)],[0,1,0],0xb4b2ab);[-1,1].forEach(function(s){face(B,[pt(s*hh,a,ya),pt(s*hh,b,yb),pt(s*hh,b,yb-2.1),pt(s*hh,a,ya-2.1)],dr(s,0),0x8f8f8a);});
+            face(B,[pt(o*(hh-0.75),a,ya+0.02),pt(o*(hh-0.75),b,yb+0.02),pt(o*(hh-1.1),b,yb+0.02),pt(o*(hh-1.1),a,ya+0.02)],[0,1,0],0xf0c22e);}
+          [[6.8,-1],[91,1]].forEach(function(r){var y=q.y(r[0]);face(B,[pt(-hh,r[0],y),pt(hh,r[0],y),pt(hh,r[0],y-2.1),pt(-hh,r[0],y-2.1)],dr(0,r[1]),0x8f8f8a);});
+          /* 바깥쪽 유리 울타리, 끝 울타리 */
+          for(f=8;f<90;f+=4){var e=-o*(hh-0.1);face(G,[pt(e,f,q.y(f)+0.15),pt(e,f+4,q.y(f+4)+0.15),pt(e,f+4,q.y(f+4)+1.5),pt(e,f,q.y(f)+1.5)],dr(o,0),0xffffff);w=sub(K,L+e,f,0,q.y(f));box(w,0,0,0,0.09,1.6,0.09,0xaab1b4);box(w,0,2,1.5,0.1,0.07,4,0xaab1b4);}
+          /* 갈매기 지붕 */
+          var ym=q.y(66),rw=2.35;[-1,1].forEach(function(s){face(B,[pt(0,R0,ym+3.75),pt(s*rw,R0,ym+4.2),pt(s*rw,R1,ym+4.2),pt(0,R1,ym+3.75)],[0,1,0],0xc3cacc);face(B,[pt(0,R0,ym+3.5),pt(s*rw,R0,ym+3.95),pt(s*rw,R1,ym+3.95),pt(0,R1,ym+3.5)],[0,-1,0],0xe6e9ea);face(B,[pt(s*rw,R0,ym+3.95),pt(s*rw,R1,ym+3.95),pt(s*rw,R1,ym+4.25),pt(s*rw,R0,ym+4.25)],dr(s,0),0x2f8f80);});
+          [[R0,-1],[R1,1]].forEach(function(r){face(B,[pt(-rw,r[0],ym+3.95),pt(0,r[0],ym+3.5),pt(0,r[0],ym+3.75),pt(-rw,r[0],ym+4.25)],dr(0,r[1]),0xe6e9ea);face(B,[pt(rw,r[0],ym+3.95),pt(0,r[0],ym+3.5),pt(0,r[0],ym+3.75),pt(rw,r[0],ym+4.25)],dr(0,r[1]),0xe6e9ea);});
+          for(f=R0+3;f<R1;f+=8){w=sub(K,L-o*1.1,f,0,q.y(f));box(w,0,0,0,0.26,3.75,0.26,0xdfe3e4);q.ob.push([f,-o*1.1,0.2]);}
+          [[14,0],[30,0],[55.5,0],[79.5,0]].forEach(function(r){w=sub(K,L-o*1.35,r[0],0,q.y(r[0]));box(w,0,0,0.4,0.44,0.07,2.2,0xb98a58);[-0.9,0.9].forEach(function(d){box(w,0,d,0,0.36,0.4,0.08,0x6c7276);});[-0.7,0,0.7].forEach(function(d){q.ob.push([r[0]+d,-o*1.35,0.3]);});});
+          for(f=7;f<92;f+=2.3)solid(K,L,f,1.9);for(f=-6;f<6;f+=2.5){p=K.p(L,f);if(hi+(lo-hi)*(f+8)/16-landY(p[0],p[1])<3.4)solid(K,L,f,1.6);}
+          [[-7.3,-17.8],[8.1,-14.9]].forEach(function(r){if(r[0]*L<0){var l=-r[0]-L;q.ob.push([-r[1],l,0.45]);}});
+        }else{for(f=q.fe+7;f<95;f+=8)q.ob.push([f,0,0.25]);[q.fe+11,89].forEach(function(f){[-0.9,0,0.9].forEach(function(d){q.ob.push([f+d,-0.75,0.4]);});});
+          /* 계단 양옆으로 더 못 가게 막은 낮은 울타리 */
+          B=BP;[-1,1].forEach(function(s){var m=(W+0.15+q.hw)/2,wd=q.hw-W-0.15;w=sub(K,L+s*m,q.fe-0.35,0,q.y(q.fe));box(w,0,0,0,wd,0.1,0.08,0xaab1b4);box(w,0,0,1.15,wd,0.08,0.08,0xaab1b4);for(k=0;k<=3;k++)box(w,-wd/2+wd*k/3,0,0,0.06,1.2,0.06,0xaab1b4);});}
+        /* 등: 지붕 밑, 야당역은 대합실 바닥 밑에도 */
+        T(1);var yr=q.y((R0+R1)/2);for(f=R0+2;f<R1-1;f+=5){w=O(K.p(L,f)[0],K.p(L,f)[1],K.a,yr+3.46);quad(w,[[-0.13,0,-1.1],[0.13,0,-1.1],[0.13,0,1.1],[-0.13,0,1.1]],'lamp',[0,-1,0]);}
+        if(!q.uj)for(f=4;f<39;f+=5){w=O(K.p(L,f)[0],K.p(L,f)[1],K.a,OVER[120][0]-0.04);quad(w,[[-0.2,0,-1.1],[0.2,0,-1.1],[0.2,0,1.1],[-0.2,0,1.1]],'lamp',[0,-1,0]);}
+        /* 이름판, 나가는 곳, 전광판. 지붕이나 바닥에서 내려 매담 */
+        T(2);B=BP;
+        function sg(f,y,W2,h,u,u2,a){var w=sub(K,L,f,a||0,q.y(f)+y);box(w,0,0,0,W2+0.08,h+0.06,0.12,0x2a3138);wall(w,0,0.065,0.03,h+0.03,W2,u);wall(sub(w,0,0,Math.PI,w.y),0,0.065,0.03,h+0.03,W2,u2||u);[-1,1].forEach(function(s){box(w,s*W2*0.4,0,h+0.06,0.05,(f>R0?3.6:q.uj?3:6.35)-y-h,0.05,0x8a9094);});}
+        var nm=q.uj?'un':'yn',tn=(q.uj?'t':'y')+q.no;
+        sg(q.fe+(q.uj?5.5:3.6),2.5,q.uj?3:2.6,0.42,'ex','ex');sg(q.fe+22,2.55,2.6,0.65,nm,nm);sg(R1-8,2.55,2.6,0.65,nm,nm);sg(q.uj?q.fe+30:54.2,2.6,2.6,0.37,tn,tn);
+        /* 계단 입구 위 */
+        if(q.uj){w=sub(K,0,q.uj&&q.no===1?31.25:20.2,Math.PI,hi);wall(w,0,0.12,3.05,3.75,4.6,tn);}
+        else{B=BI;w=K.p(L,0.75);hg2(w[0],w[1],K.a+Math.PI,2.8,tn,hi);
+          /* 바닥 구멍: 옆면과 난간 */
+          B=BI;[-1,1].forEach(function(s){face(B,[pt(s*1.56,-8.1,hi-0.75),pt(s*1.56,0.4,hi-0.75),pt(s*1.56,0.4,hi+0.06),pt(s*1.56,-8.1,hi+0.06)],dr(-s,0),0xb4babe);face(G,[pt(s*1.6,-8,hi+0.1),pt(s*1.6,0.45,hi+0.1),pt(s*1.6,0.45,hi+1.05),pt(s*1.6,-8,hi+1.05)],dr(s,0),0xffffff);w=sub(K,L+s*1.6,-3.8,0,hi);box(w,0,0,1.05,0.08,0.06,8.5,0xaab1b4);box(w,0,0,0,0.1,0.12,8.5,0x8d9499);for(k=0;k<5;k++)box(w,0,-4.2+k*2.1,0,0.06,1.08,0.06,0xaab1b4);});
+          face(B,[pt(-1.56,0.4,hi-0.75),pt(1.56,0.4,hi-0.75),pt(1.56,0.4,hi+0.06),pt(-1.56,0.4,hi+0.06)],dr(0,-1),0xb4babe);face(G,[pt(-1.6,0.45,hi+0.1),pt(1.6,0.45,hi+0.1),pt(1.6,0.45,hi+1.05),pt(-1.6,0.45,hi+1.05)],dr(0,1),0xffffff);w=sub(K,L,0.45,0,hi);box(w,0,0,1.05,3.28,0.06,0.08,0xaab1b4);box(w,0,0,0,3.28,0.12,0.1,0x8d9499);}
+        /* 전광판 */
+        var fb=q.uj?q.fe+13:24;w=sub(K,L,fb,0,q.y(fb)+2.55);box(w,0,0,0,3.3,0.62,0.16,0x20262b);[-1,1].forEach(function(s){box(w,s*1.3,0,0.62,0.05,fb>R0?0.4:3.2,0.05,0x8a9094);});
+        q.cv=canvasTex(660,124,function(g){g.fillStyle='#0b1013';g.fillRect(0,0,660,124);});var bm=new THREE.MeshBasicMaterial({map:q.cv}),bg=new THREE.PlaneGeometry(3.2,0.6);
+        [0,Math.PI].forEach(function(a){var m=new THREE.Mesh(bg,bm),e=sub(w,0,0,a,w.y),r=e.p(0,0.085);m.position.set(r[0],w.y+0.31,r[1]);m.rotation.y=e.a;m.userData.up=true;scene.add(m);heroNear.push({m:m,x:r[0],z:r[1],r:60});});
+        platSay(q,'');
+        /* 노란 점자 길 */
+        T(1);function tl(l0,f0,l1,f1,y){var p=K.p(l0,f0),r=K.p(l1,f1),w=O(p[0],p[1],Math.atan2(r[0]-p[0],r[1]-p[1]),y),n=Math.hypot(r[0]-p[0],r[1]-p[1]);quad(w,[[-0.17,0,0],[0.17,0,0],[0.17,0,n],[-0.17,0,n]],'yel',[0,1,0]);}
+        if(q.uj){if(q.no===1){tl(1.35,11.2,0,29.5,hi+0.017);tl(0,29.5,0,31.9,hi+0.017);}else{tl(-16.35,11.2,-16.35,15,hi+0.018);tl(-16.35,15,0,17,hi+0.018);tl(0,17,0,20.4,hi+0.018);}}
+        else{if(q.no===1){tl(0,11,0,-11.5,hi+0.014);}tl(0,-11.5,L,-11.5,hi+0.0145);tl(L,-11.5,L,-8.2,hi+0.014);}
+      });
+      [[T1.build(Ms,false),0,150],[T2.build(SM,false),0,150],[BI.build(Mb,false),0,160],[BO.build(PM,true),0,400],[BP.build(PM,true),0,420],[G.build(GM,false),3,200]].forEach(function(q){var m=q[0];m.userData.up=true;if(q[1])m.renderOrder=q[1];heroNear.push({m:m,x:si?1108:1570,z:si?605:-711,r:q[2]});});
+      });
     })();
   })();
   /* 덤불 한 무더기: 반지름 1, 높이 1 안에 잎 그림 판 */
@@ -15798,7 +15996,7 @@ function setVehicle(mode){
   document.querySelectorAll('.vbtn').forEach(function(b){b.classList.toggle('on',b.dataset.mode===mode);});
 }
 /* ---------- 경의중앙선 전철: 두 역에 서고, 타고 구경할 수 있음 ---------- */
-var STN=[{name:'야당역',x:1102,z:614,ex:[1068,632]},{name:'운정역',x:1590,z:-758,ex:[1644.4,-749.6,3.08]}],T_HALF=30.75; /* 맨 앞 칸 가운데에서 열차 가운데까지 */
+var STN=[{name:'야당역',x:1110.3,z:597.9,ex:[1068,632]},{name:'운정역',x:1572.1,z:-710.6,ex:[1644.4,-749.6,3.08]}],T_HALF=30.75; /* 맨 앞 칸 가운데에서 열차 가운데까지 */
 trains.forEach(function(t,i){
   var P=t.path;
   function near(x,z){var bd=1e9,b=0;for(var d=0;d<P.total;d+=4){var p=P.at(d),q=Math.hypot(p.x-x,p.z-z);if(q<bd){bd=q;b=d;}}return b;}
@@ -15825,9 +16023,9 @@ function stepTrain(t,dt){
   placeTrain(t);return ev;
 }
 trains.forEach(placeTrain);
-function startTrain(t){
+function startTrain(t,here){ /* here: 승강장에 서 있는 전철에 그대로 탐 */
   closeRidePanel();
-  t.next=0;t.d=t.r.stops[0].d;t.v=0;t.wait=7;placeTrain(t);
+  if(here)t.wait=Math.max(t.wait,4);else{t.next=0;t.d=t.r.stops[0].d;t.v=0;t.wait=7;placeTrain(t);}
   if(!ride)rideFrom=state.mode==='walk'||state.mode==='car'?'walk':'kick';setVehicle('bus');if(cabin&&!cabin.train)cabin=null;
   ride={b:t,r:t.r,view:'win',side:1,yaw:0,pitch:0,off:true,fast:false,said:{},cam:null};
   player.visible=false;state.tunnel=null;state.sink=0;syncRider();
@@ -15911,7 +16109,7 @@ function endRide(){
   document.body.classList.remove('riding');
   setVehicle(rideFrom);
   if(tr){var sp=safeTeleportSpot(q.ex[0],q.ex[1],false);state.x=sp.x;state.z=sp.z;a=q.ex.length>2?q.ex[2]:Math.atan2(q.x-sp.x,q.z-sp.z)+Math.PI;
-    if(rideFrom==='walk'){var yd=q.name==='야당역',Y=yd?YDI.hall:YDI.uh,yp=yd?fbP(Y,Y.L-3.4,0):fbP(Y,26,-8.4),yh=yd?[-Y.dx,-Y.dz]:[Y.lx,Y.lz];a=Math.atan2(yh[0],yh[1]);landAt(yp[0],yp[1],a,Y);}} /* 역 출입구 앞. 걸어서 탔으면 개찰구 앞 */
+    if(rideFrom==='walk'){var Y=PLS.filter(function(p){return trains[p.tr]===b&&p.st===b.next;})[0],yp=fbP(Y.p,Math.max(4,Math.min(Y.p.L-4,fbLoc(Y.p,b.x,b.z)[0])),Y.side*(Y.hw-1.2));a=Math.atan2(-Y.p.dx,-Y.p.dz);Y.said=elapsed;b.wait=Math.max(b.wait,9);landAt(yp[0],yp[1],a,Y.p);}} /* 역 출입구 앞. 걸어서 탔으면 승강장 */
   /* 문이 있는 오른쪽 보도에 내림. 건물에 걸리면 더 가까운 곳으로 */
   else for(k=8.5;k>=5;k-=1.2){
     state.x=b.x-Math.cos(a)*k+Math.sin(a)*5;state.z=b.z+Math.sin(a)*k+Math.cos(a)*5;
@@ -15921,7 +16119,7 @@ function endRide(){
   state.heading=state.camYaw=a;state.dragOffset=0;camT=1;camFov=55;camera.fov=55;camera.updateProjectionMatrix();
   camPos.set(state.x-Math.sin(a)*12.5,5.4,state.z-Math.cos(a)*12.5);
   b.wait=Math.max(b.wait,3);
-  toast(q.name+(tr?'에':' 정류장에')+' 내렸어요. '+(state.fb?'노란 안내판을 따라 나가면 돼요 · ':'')+(rideFrom==='walk'?'걸어서':'킥보드로')+' 둘러보세요!',3400);
+  toast(q.name+(tr?'에':' 정류장에')+' 내렸어요. '+(state.fb?'계단으로 올라가면 대합실이에요 · ':'')+(rideFrom==='walk'?'걸어서':'킥보드로')+' 둘러보세요!',3400);
 }
 function rideStep(dt){
   var b=ride.b,R=ride.r,n=ride.fast?2:1;
@@ -17121,8 +17319,11 @@ function tick(frameT){
       c.position.x+=dt*(2.2+i*0.25);
       if(c.position.x>2700)c.position.x=-6400;
     });
+    platStep();
     trains.forEach(function(q){
       if(!ride||ride.b!==q)stepTrain(q,dt);
+      var od=q.wait>1&&!q.hide?1:0;q.open=Math.max(0,Math.min(1,(q.open||0)+(od?dt:-dt)/1.1));
+      q.cars.forEach(function(g){var r=g.dr,on=q.open>0.01&&Math.hypot(g.position.x-camera.position.x,g.position.z-camera.position.z)<170;r.g.visible=on;if(on){var e=q.open*q.open*(3-2*q.open)*0.63;r.a.position.z=e;r.b.position.z=-e;}});
       var tl=q.path.total;
       q.cars.forEach(function(g,i){
         var td=q.d-i*20.5,p=q.path.at(td);
@@ -17192,7 +17393,7 @@ function tick(frameT){
       if(camV.snap){lk=1;camV.snap=false;}
       camV.lx+=(Math.sin(state.heading)*la-camV.lx)*lk;camV.lz+=(Math.cos(state.heading)*la-camV.lz)*lk;
       camera.lookAt(state.x+camV.lx*camT,(state.mode==='bus'?3.2:state.mode==='walk'?1.45:state.mode==='car'?2.5:2.05)+(view===2?0.35:0)+Math.tan(lift)*cR*camT,state.z+camV.lz*camT);
-      if(state.fb&&state.fb.uj){var uy=fbY(camera.position.x,camera.position.z);camera.position.y+=uy>groundCur?Math.max(groundCur,uy-1.55*camT):groundCur+(uy-groundCur)*0.4;} /* 천장이 높음 */
+      if(state.fb&&(state.fb.uj||state.fb.pl)){var uy=fbCam(camera.position.x,camera.position.z);camera.position.y+=uy>groundCur?Math.max(groundCur,uy-1.55*camT):groundCur+(uy-groundCur)*0.4;} /* 천장이 높음 */
       else if(state.fb&&state.fb.yd){var fy=fbY(camera.position.x,camera.position.z);camera.position.y=Math.min(fy+2.45,camera.position.y+(fy>groundCur?Math.max(groundCur,fy-1.1*camT):groundCur+(fy-groundCur)*0.8));}
       else if(state.fb){var fq=fbY(camera.position.x,camera.position.z);camera.position.y+=fq>groundCur?Math.max(groundCur,fq-1.7*camT):groundCur+(fq-groundCur)*0.7;} /* 계단의 기울기를 따라감 */
       else camera.position.y+=Math.max(groundCur,ugCamY(camera.position.x,camera.position.z)-(state.mode==='bus'?6:state.mode==='walk'?1.7:2.5)*camT);
@@ -17459,7 +17660,7 @@ var _um=new THREE.Matrix4(),_uq=new THREE.Quaternion(),_uv=new THREE.Vector3(),_
 function updateUmbrellas(dt){
   var w=umWant(),a=0,b=0;
   npcs.forEach(function(n){
-    if(n.type==='jog'||n.type==='bike'||n.type==='kick'||n.stroller)return;
+    if(n.type==='jog'||n.type==='bike'||n.type==='kick'||n.stroller||n.pf)return;
     var on=umHash(n)<w;if(n.um===undefined)n.um=on?1:0;n.um+=Math.max(-dt*2.2,Math.min(dt*2.2,(on?1:0)-n.um));
     if(n.um<0.02||!n.g.visible||n.dist>150)return;
     var s=umSide(n),M=s>0?umR:umL,i=s>0?a++:b++;if(i>=UM_N)return;
@@ -17609,7 +17810,7 @@ loadWeather();
 await LD.s(.90,'거리를 정리하는 중');
 splitBig();listSmall();
 await LD.s(.93,'주민을 깨우는 중');
-setupWet();scene.matrixWorldAutoUpdate=false;populateNPCs();populateMore();populateWest();populateHB();
+setupWet();scene.matrixWorldAutoUpdate=false;populateNPCs();populateMore();populateWest();populateHB();populatePF();
 await LD.s(.96,'전체 지도를 그리는 중');
 prerenderMinimap();
 await LD.s(.98,'첫 풍경을 그리는 중');
