@@ -1835,11 +1835,12 @@ var PRE=(function(){
     var c=new THREE.DataTexture(new Uint8Array(64).fill(255),4,4);['colorSpace','minFilter','magFilter','anisotropy','wrapS','wrapT','generateMipmaps','channel'].forEach(function(p){c[p]=t[p];});
     c.needsUpdate=true;return tex[k]=c;
   }
-  function twinGeo(g){
-    var n=Object.keys(g.attributes),k=n.map(function(q){var a=g.attributes[q];return q+a.itemSize+a.normalized+(a.isInterleavedBufferAttribute||a.isInstancedBufferAttribute?'x':a.array.constructor.name);}).join();
+  function twinGeo(g,slim){ /* slim: 나중에 slimMem 이 면의 방향을 16비트로 바꿀 것은 대역도 그 형식으로 */
+    function sl(q,a){return slim&&q==='normal'&&a.itemSize===3&&a.array instanceof Float32Array;}
+    var n=Object.keys(g.attributes),k=n.map(function(q){var a=g.attributes[q];return sl(q,a)?'n16':q+a.itemSize+a.normalized+(a.isInterleavedBufferAttribute||a.isInstancedBufferAttribute?'x':a.array.constructor.name);}).join();
     if(k.indexOf('x')>=0&&n.some(function(q){var a=g.attributes[q];return a.isInterleavedBufferAttribute||a.isInstancedBufferAttribute;})||Object.keys(g.morphAttributes).length)return null;
     if(geo[k])return geo[k];var h=new THREE.BufferGeometry();h.userData.k=k;
-    n.forEach(function(q){var a=g.attributes[q],s=a.itemSize,r=new a.array.constructor(3*s);
+    n.forEach(function(q){var a=g.attributes[q],s=a.itemSize,r;if(sl(q,a)){h.setAttribute(q,new THREE.BufferAttribute(new Int16Array([0,32767,0,0,0,32767,0,0,0,32767,0,0]),4,true));return;}r=new a.array.constructor(3*s);
       if(q==='position')r.set([-9,0,-9,-9,0,9,9,0,0]);else if(q==='normal')r.set([0,1,0,0,1,0,0,1,0].map(function(v){return a.normalized?v*127:v;}));
       else for(var i=0;i<3*s;i++)r[i]=a.array[i%s]||0;
       h.setAttribute(q,new THREE.BufferAttribute(r,s,a.normalized));});
@@ -1865,7 +1866,7 @@ var PRE=(function(){
     todo=todo.concat(late);
   }
   function make(q){
-    var o=q[0],g=twinGeo(o.geometry),m=g&&twinMat(q[1],!Array.isArray(o.material)),x;if(!m)return null;
+    var o=q[0],g=twinGeo(o.geometry,o.isMesh&&!o.isInstancedMesh&&o.geometry.attributes.position.count>300),m=g&&twinMat(q[1],!Array.isArray(o.material)),x;if(!m)return null;
     if(o.isInstancedMesh){x=new THREE.InstancedMesh(g,m,1);x.setMatrixAt(0,new THREE.Matrix4());if(o.instanceColor)x.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array([1,1,1]),3);}
     else x=o.isPoints?new THREE.Points(g,m):new THREE.Mesh(g,m);
     x.frustumCulled=false;x.receiveShadow=o.receiveShadow;return x;
@@ -2678,6 +2679,8 @@ function ugCut(mesh,cfg){ /* cfg: 남북 방향 땅속길. 없으면 운정지�
   if(cfg)slabs=cfg.slabs;else for(i=0;i+1<xs.length;i++){var a=xs[i],b=xs[i+1];if(a>=UG.lid0&&b<=UG.lid1)continue;
     var m=(a+b)/2,h=(b-a)*0.001,line=function(q){var z0=ugZ(q,a+h),x0=a,k=(ugZ(q,b-h)-z0)/(b-a);return function(x){return z0+k*(x-x0);};};
     slabs.push({a:a,b:b,n:line('n'),s:line('s')});}
+  function out3(t){var A=(ix?ix[t]:t)*3,B=(ix?ix[t+1]:t+1)*3,C=(ix?ix[t+2]:t+2)*3,a=P[A+X],b=P[B+X],c=P[C+X];if(a>R1&&b>R1&&c>R1||a<R0&&b<R0&&c<R0)return true;a=P[A+Zc];b=P[B+Zc];c=P[C+Zc];return a>C1&&b>C1&&c>C1||a<C0&&b<C0&&c<C0;}
+  for(i=0;i<n&&out3(i);)i+=3;if(i>=n)return false;
   function read(v){var r=new Array(W);names.forEach(function(q){var t=at[q],s=t.itemSize;for(var j=0;j<s;j++)r[off[q]+j]=t.array[v*s+j];});return r;}
   var pi=off.position;
   function split(poly,f){ /* f>0 이 안쪽 */
@@ -2688,7 +2691,8 @@ function ugCut(mesh,cfg){ /* cfg: 남북 방향 땅속길. 없으면 운정지�
     return [I,O];
   }
   for(var t=0;t<n;t+=3){
-    var A=ix?ix[t]:t,B=ix?ix[t+1]:t+1,C=ix?ix[t+2]:t+2,x0=Math.min(P[A*3+X],P[B*3+X],P[C*3+X]),x1=Math.max(P[A*3+X],P[B*3+X],P[C*3+X]),z0=Math.min(P[A*3+Zc],P[B*3+Zc],P[C*3+Zc]),z1=Math.max(P[A*3+Zc],P[B*3+Zc],P[C*3+Zc]);
+    var A=ix?ix[t]:t,B=ix?ix[t+1]:t+1,C=ix?ix[t+2]:t+2;if(out3(t)){keep.push(A,B,C);continue;}
+    var x0=Math.min(P[A*3+X],P[B*3+X],P[C*3+X]),x1=Math.max(P[A*3+X],P[B*3+X],P[C*3+X]),z0=Math.min(P[A*3+Zc],P[B*3+Zc],P[C*3+Zc]),z1=Math.max(P[A*3+Zc],P[B*3+Zc],P[C*3+Zc]);
     if(x0>R1||x1<R0||z0>C1||z1<C0||[A,B,C].some(function(v){return Math.abs(P[v*3+1]-landY(P[v*3],P[v*3+2]))>0.7;})){keep.push(A,B,C);continue;}
     var list=[[read(A),read(B),read(C)]],cut=false;
     slabs.forEach(function(S){
@@ -2777,24 +2781,33 @@ function drape(mesh,cut,tol){ /* tol: 이만큼(m)까지 꺾이는 곳은 자르
 var YOFF=0; /* 건물을 만드는 동안 그 건물의 바닥 높이 */
 
 /* ============ 지오메트리 병합 빌더 ============ */
+/* 점 자료는 배로 늘려 가는 숫자 배열에 바로 담음. 쓴 만큼은 n 개이고 그 뒤는 빈칸이므로 pos.length 를 쓰지 말 것 */
 function GeoBuilder(withUV){
-  this.pos=[];this.nor=[];this.col=[];this.uv=withUV?[]:null;this.idx=[];this.n=0;
+  this.cap=64;this.pos=new Float64Array(192);this.nor=new Float64Array(192);this.col=new Float32Array(192);this.uv=withUV?new Float32Array(128):null;this.idx=[];this.n=0;
 }
+GeoBuilder.prototype.grow=function(){
+  this.cap*=2;var c=this.cap,t=this;['pos','nor','col','uv'].forEach(function(k){if(!t[k])return;var a=new t[k].constructor(c*(k==='uv'?2:3));a.set(t[k]);t[k]=a;});
+};
 GeoBuilder.prototype.vert=function(x,y,z,nx,ny,nz,color,u,v){
-  this.pos.push(x,this.ground?y:y+YOFF,z);this.nor.push(nx,ny,nz);
-  this.col.push(color.r,color.g,color.b);
-  if(this.uv)this.uv.push(u||0,v||0);
+  if(this.n===this.cap)this.grow();
+  var i=this.n*3,p=this.pos,q=this.nor,c=this.col;
+  p[i]=x;p[i+1]=this.ground?y:y+YOFF;p[i+2]=z;q[i]=nx;q[i+1]=ny;q[i+2]=nz;
+  c[i]=color.r;c[i+1]=color.g;c[i+2]=color.b;
+  if(this.uv){this.uv[this.n*2]=u||0;this.uv[this.n*2+1]=v||0;}
   return this.n++;
 };
 GeoBuilder.prototype.tri=function(a,b,c){this.idx.push(a,b,c);};
 GeoBuilder.prototype.quad=function(a,b,c,d){this.idx.push(a,b,c,a,c,d);};
+GeoBuilder.prototype.geo=function(){
+  var g=new THREE.BufferGeometry(),n=this.n;
+  g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(this.pos.subarray(0,n*3)),3));
+  g.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(this.nor.subarray(0,n*3)),3));
+  g.setAttribute('color',new THREE.BufferAttribute(this.col.slice(0,n*3),3));
+  if(this.uv)g.setAttribute('uv',new THREE.BufferAttribute(this.uv.slice(0,n*2),2));
+  g.setIndex(this.idx);return g;
+};
 GeoBuilder.prototype.build=function(material,shadow){
-  var g=new THREE.BufferGeometry();
-  g.setAttribute('position',new THREE.Float32BufferAttribute(this.pos,3));
-  g.setAttribute('normal',new THREE.Float32BufferAttribute(this.nor,3));
-  g.setAttribute('color',new THREE.Float32BufferAttribute(this.col,3));
-  if(this.uv)g.setAttribute('uv',new THREE.Float32BufferAttribute(this.uv,2));
-  g.setIndex(this.idx);
+  var g=this.geo();
   var m=new THREE.Mesh(g,material);
   if(shadow){m.castShadow=true;m.receiveShadow=true;}
   scene.add(m);return m;
@@ -3507,8 +3520,9 @@ var TUN={};
     if(OVER[bi])return;
     var f=b.slice(2),n=f.length/2,x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;
     for(var i=0;i<n;i++){x0=Math.min(x0,f[2*i]);x1=Math.max(x1,f[2*i]);z0=Math.min(z0,f[2*i+1]);z1=Math.max(z1,f[2*i+1]);}
-    MAPDATA.r.forEach(function(r,ri){
-      var B=RX[ri];if(B[2]<x0-0.01||B[0]>x1+0.01||B[3]<z0-0.01||B[1]>z1+0.01)return;
+    for(var near=[],ri=0;ri<RX.length;ri++){var bx=RX[ri];if(!(bx[2]<x0-0.01||bx[0]>x1+0.01||bx[3]<z0-0.01||bx[1]>z1+0.01))near.push(ri);}
+    near.forEach(function(ri){
+      var r=MAPDATA.r[ri],B=RX[ri];if(B[2]<x0-0.01||B[0]>x1+0.01||B[3]<z0-0.01||B[1]>z1+0.01)return;
       var run=null,half=Math.min(3.6,Math.max(1.6,r[1]/2)+1.3);
       function end(){if(run&&run.pts.length>1)save(run);run=null;}
       function save(q){
@@ -4335,21 +4349,23 @@ function segD(x,z,s,max){
   return max!==undefined&&(max<0||ex*ex+ez*ez>max*max*1.000001)?Infinity:Math.hypot(ex,ez);
 }
 var segFirst={};
+function RoadNear(s,x,z){this.drive=this.path=this.any=1e9;this.s=s;this.x=x;this.z=z;}
+/* 가장 가까운 찻길 점은 쓰는 곳이 적어 물어볼 때만 구함 */
+Object.defineProperty(RoadNear.prototype,'bestDrive',{get:function(){return this.s?{seg:this.s,pt:segDist(this.x,this.z,this.s)}:null;}});
 /* first=true면 서쪽 확장 전 처음 지도 기준 (나무 심는 순서를 지키는 데만 씀) */
 function roadClearance(x,z,first){
   var k=gridKey(Math.floor(x/CELL),Math.floor(z/CELL));
   var segs=segGrid[k]||[];if(first)segs=segFirst[k]=segFirst[k]||segs.filter(function(s){return !s.late;}).concat(edgeGrid[k]||[]);
-  var drive=1e9,path=1e9,any=1e9,bestDrive=null,bs=null;
+  var drive=1e9,path=1e9,any=1e9,bs=null;
   for(var i=0;i<segs.length;i++){
     var s=segs[i],road=s.cls<=3,cl=segD(x,z,s,(road?drive:path)+s.hw)-s.hw;
     if(cl<any)any=cl;
     if(road){if(cl<drive){drive=cl;bs=s;}}
     else if(cl<path)path=cl;
   }
-  if(bs)bestDrive={seg:bs,pt:segDist(x,z,bs)};
   if(!first&&guOpen(x,z))drive=any=Math.min(any,-(x<0?KH.hw-Math.abs(khAt(x,z,0).l):Math.min(x-guW(z),guE(z)-x))-0.01);
   if(!first&&!ugLid(x)&&ugIn(x,z))drive=any=Math.min(any,-Math.min(z-ugZ('n',x),ugZ('s',x)-z)-0.01); /* 지하차도 뚫린 자리 */
-  return {drive:drive,path:path,any:any,bestDrive:bestDrive};
+  var o=new RoadNear(bs,x,z);o.drive=drive;o.path=path;o.any=any;return o;
 }
 /* 찻길 위라면 가장 가까운 길 바깥 자리로 옮김. max m 안에 자리가 없으면 null */
 function offRoad(x,z,gap,max){
@@ -4490,6 +4506,7 @@ function groundNormal(x,z,out){return out.set(groundY(x-1,z)-groundY(x+1,z),2,gr
       var st=streamCell[key]||[];for(q=0;q<st.length&&d>0;q++)d=Math.min(d,segD(x,z,st[q],d+10)-10);
       FLAT.forEach(function(p){d=Math.min(d,Math.hypot(x-p[0],z-p[1])-p[2]);});
       if(d>0)d=Math.min(d,HND.flat(x,z));
+      if(d>0&&x>900&&x<1190&&z>-640&&z<-420)SP.PK.forEach(function(t){d=pip(x,z,t.f)?0:Math.min(d,nearestEdge(x,z,t.f).d-7.5);}); /* 주차장은 평평하게. 7.5: 둔덕 한 칸의 대각선 */
       if(d<=0)continue;
       done[k]=1;kind[k]=it[0];
       hillH[k]=2.3*ss(0,16,d)*Math.max(0.12,0.55+0.75*sn.noise(x/46,z/46));
@@ -4687,7 +4704,7 @@ function addRail(ax,az,bx,bz){var q=[ax,az,bx,bz],s={};for(var i=0;i<=4;i++)for(
   /* 경의로 지하차도 앞: 붉게 물든 메타세쿼이아 길. 옆길을 따라 북쪽까지는 보통 가로수 */
   (function(){var r=seededRand(6607),RD=[0xa8452c,0xb5522e,0x9c3f2c,0xc06a35],GN=[0x5f9f4e,0x4e9a4e,0xd9a53a,0xe8b52e,0x7fae4c],W=WEST.r.slice(GYSIDE.from,GYSIDE.from+4);
     function put(x,z,red){if(roadClearance(x,z).any<1.3||inWaterAt(x,z,3))return;var k=buildingGrid[gridKey(Math.floor(x/CELL),Math.floor(z/CELL))]||[];
-      if(k.some(function(i){return pip(x,z,buildingFlat[i])||nearestEdge(x,z,buildingFlat[i]).d<2.5;})||treePts.some(function(p){return !p.skip&&Math.hypot(p[0]-x,p[1]-z)<5.5;}))return;
+      if(k.some(function(i){return pip(x,z,buildingFlat[i])||nearestEdge(x,z,buildingFlat[i]).d<2.5;})||treePts.some(function(p){var X=p[0]-x,Z=p[1]-z;return X<5.5&&X>-5.5&&Z<5.5&&Z>-5.5&&!p.skip&&Math.hypot(X,Z)<5.5;}))return;
       if(red)treePts.push([x,z,1,RD[Math.floor(r()*4)],0.62+r()*0.3,true,1]);else treePts.push([x,z,1,GN[Math.floor(r()*5)],0.5+r()*0.14,false]);}
     function X(q,z){for(var i=2;i+3<q.length;i+=2){var a=q[i+1],b=q[i+3];if((a-z)*(b-z)<=0&&a!==b)return q[i]+(q[i+2]-q[i])*(z-a)/(b-a);}return null;}
     for(var z=-340;z>-626;z-=9.5){var w=X(W[3],z),e=X(W[0],z);put(w-8.2-r()*0.8,z,1);put(e+13.4+r()*0.6,z-4,1);if(r()<0.75)put(w-16-r()*4,z-5,1);}
@@ -4701,7 +4718,7 @@ function addRail(ax,az,bx,bz){var q=[ax,az,bx,bz],s={};for(var i=0;i<=4;i++)for(
       for(var d=acc;d<L;d+=13){var X=q[i]+dx*d/L,Z=q[i+1]+dz*d/L;if(Math.hypot(X-821,Z+62)>520)continue;
         [1,-1].some(function(sd){var o=(6.4+r()*3)*sd,x=X-dz/L*o,z=Z+dx/L*o;
           if(inWaterAt(x,z,4.2)||roadClearance(x,z).any<2.4||Math.hypot(x-970,z+70)<20||Math.hypot(x-965,z+140)<16||Math.hypot(x-480,z+40)<44||noriPlaza(x,z))return false;
-          if((buildingGrid[gridKey(Math.floor(x/CELL),Math.floor(z/CELL))]||[]).some(function(b){return pip(x,z,buildingFlat[b])||nearestEdge(x,z,buildingFlat[b]).d<4;})||treePts.some(function(p){return !p.skip&&Math.hypot(p[0]-x,p[1]-z)<10;}))return false;
+          if((buildingGrid[gridKey(Math.floor(x/CELL),Math.floor(z/CELL))]||[]).some(function(b){return pip(x,z,buildingFlat[b])||nearestEdge(x,z,buildingFlat[b]).d<4;})||treePts.some(function(p){var X=p[0]-x,Z=p[1]-z;return X<10&&X>-10&&Z<10&&Z>-10&&!p.skip&&Math.hypot(X,Z)<10;}))return false;
           treePts.push([x,z,1,r()<0.5?0xffb7cf:0xffc9da,0.5+r()*0.16,false]);return true;});}
       acc=d-L;}});
   })();
@@ -5009,11 +5026,7 @@ function bladeGeo(n,spread,hMin,hMax,w,lowHex,highHex,tipHex){
       b.quad(c[0],c[1],c[2],c[3]);b.quad(c[4],c[1],c[5],c[3]);
     }
   }
-  var g=new THREE.BufferGeometry();
-  g.setAttribute('position',new THREE.Float32BufferAttribute(b.pos,3));
-  g.setAttribute('normal',new THREE.Float32BufferAttribute(b.nor,3));
-  g.setAttribute('color',new THREE.Float32BufferAttribute(b.col,3));
-  g.setIndex(b.idx);return g;
+  return b.geo();
 }
 /* 잎 그림을 붙인 판이 멀어져도 성글어지지 않게 투명 기준을 보정. near>0이면 카메라 바로 앞은 점점이 비움 */
 function cardMat(m,near){
@@ -5094,7 +5107,7 @@ function flowerGeo(seed,n,spread){
     b.tri(at(p[6],p[3]*0.36,p[3]*0.16,Mid),at(p[6]+2.09,p[3]*0.36,p[3]*0.16,Mid),at(p[6]+4.19,p[3]*0.36,p[3]*0.16,Mid));
   });
   var g=new THREE.BufferGeometry();
-  g.setAttribute('position',new THREE.Float32BufferAttribute(b.pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(b.nor,3));g.setAttribute('color',new THREE.Float32BufferAttribute(b.col,3));
+  g=b.geo();
   g.setIndex(b.idx);return g;
 }
 skipRng2(96);
@@ -5116,7 +5129,7 @@ var updateGrass=(function(){
   function place(gx,gz,i){
     var x=(gx+0.2+hash(gx,gz,1)*0.6)*GRASS_CELL,z=(gz+0.2+hash(gx,gz,2)*0.6)*GRASS_CELL;
     var ok=hash(gx,gz,3)<0.8&&(SR.green(x,z)||inGreen(x,z)&&roadClearance(x,z).any>3.8&&!inWaterAt(x,z,4.4))&&
-      Math.hypot(x-480,z+40)>37&&!noriPlaza(x,z)&&!HND.inn(x,z);
+      Math.hypot(x-480,z+40)>37&&!noriPlaza(x,z)&&!HND.inn(x,z)&&!(x>900&&x<1190&&z>-640&&z<-420&&SP.PK.some(function(t){return pip(x,z,t.f)||nearestEdge(x,z,t.f).d<2.7;}));
     if(ok){
       var bi=buildingGrid[gridKey(Math.floor(x/CELL),Math.floor(z/CELL))]||[];
       for(var k=0;k<bi.length&&ok;k++)if(pip(x,z,buildingFlat[bi[k]]))ok=false;
@@ -7325,7 +7338,7 @@ await LD.s(0.57,'소리천 둔치를 가꾸는 중');
     function wet(x,z){return (waterGrid[gridKey(Math.floor(x/CELL),Math.floor(z/CELL))]||[]).some(function(i){var w=MAPDATA.w[i];if(!pip(x,z,w[1]))return false;for(var h=2;h<w.length;h++)if(pip(x,z,w[h]))return false;return true;});}
     function free(x,z,r){
       var rc=roadClearance(x,z);if(rc.any<r||rc.drive<3)return false;
-      if(wet(x,z)||streamSegs.some(function(g){return segDist(x,z,g).d<STREAM_HW+r+0.4;}))return false;
+      if(wet(x,z)||streamSegs.some(function(g){return segD(x,z,g,STREAM_HW+r+0.4)<STREAM_HW+r+0.4;}))return false;
       for(var i=0;i<8;i++)if(wet(x+Math.sin(i*0.785)*(r+0.4),z+Math.cos(i*0.785)*(r+0.4)))return false;
       if((buildingGrid[gridKey(Math.floor(x/CELL),Math.floor(z/CELL))]||[]).some(function(i){return pip(x,z,buildingFlat[i]);}))return false;
       if((trunkGrid[gridKey(Math.floor(x/TRUNK_CELL),Math.floor(z/TRUNK_CELL))]||[]).some(function(t){return Math.hypot(x-t[0],z-t[1])<t[2]+r+0.3;}))return false;
@@ -8345,7 +8358,7 @@ await LD.s(0.62,'심학산로에 난간을 놓는 중');
       var d0=atX(x)+vr()*3,L=44+vr()*5,l=sd[0]*(sd[1]+k*7.6),pts=[],ok=true,i;
       for(i=0;i<=11;i++)pts.push(P(d0+L*i/11,l));
       pts.forEach(function(p){[-3.4,0,3.4].forEach(function(m){var X=p[0],Z=p[1]+m;if(!ok)return;
-        if(!WEST.f.some(function(f){return pip(X,Z,f);})||roadClearance(X,Z).any<1.6||inBuildingAt(X,Z)||streamSegs.some(function(q){return segDist(X,Z,q).d<8;})||(waterGrid[gridKey(Math.floor(X/CELL),Math.floor(Z/CELL))]||[]).some(function(j){return pip(X,Z,MAPDATA.w[j][1]);}))ok=false;});});
+        if(!WEST.f.some(function(f){return pip(X,Z,f);})||roadClearance(X,Z).any<1.6||inBuildingAt(X,Z)||streamSegs.some(function(q){return segD(X,Z,q,8)<8;})||(waterGrid[gridKey(Math.floor(X/CELL),Math.floor(Z/CELL))]||[]).some(function(j){return pip(X,Z,MAPDATA.w[j][1]);}))ok=false;});});
       if(!ok||vr()<0.1)continue;
       HOUSES++;var g=R('v',d0),S=8,prev=null;
       pts.forEach(function(p,i){
@@ -8705,7 +8718,7 @@ await LD.s(0.62,'심학산로에 난간을 놓는 중');
     function line(ri,nA,nB,hi){var q=MAPDATA.r[ri],P=[],w=q[1]/2+0.7,i;
       for(i=2;i+1<q.length;i+=2){var X=q[i]-1595,Z=q[i+1]+763;P.push([X*0.942+Z*0.336,X*0.336-Z*0.942]);}
       function at(n){for(var i=1;i<P.length;i++){var a=P[i-1],b=P[i],lo=Math.min(a[1],b[1]),hi=Math.max(a[1],b[1]);if(hi-lo>8&&n>=lo&&n<=hi)return a[0]+(b[0]-a[0])*(n-a[1])/(b[1]-a[1])-w;}return null;}
-      function free(n){var e=at(n);if(e===null)return false;var p=UJ(e,n);return !inBuildingAt(p[0],p[1])&&!MAPDATA.r.some(function(r,k){if(k===1||k===455)return false;for(var i=2;i+3<r.length;i+=2){if(Math.abs(r[i]-p[0])>600)continue;if(segDist(p[0],p[1],{ax:r[i],az:r[i+1],bx:r[i+2],bz:r[i+3]}).d<r[1]/2+1.6)return true;}return false;});}
+      function free(n){var e=at(n);if(e===null)return false;var p=UJ(e,n);return !inBuildingAt(p[0],p[1])&&!MAPDATA.r.some(function(r,k){if(k===1||k===455)return false;var R=r[1]/2+1.7;for(var i=2;i+3<r.length;i+=2){if(Math.abs(r[i]-p[0])>600||r[i]-p[0]>R&&r[i+2]-p[0]>R||p[0]-r[i]>R&&p[0]-r[i+2]>R||r[i+1]-p[1]>R&&r[i+3]-p[1]>R||p[1]-r[i+1]>R&&p[1]-r[i+3]>R)continue;if(segD(p[0],p[1],{ax:r[i],az:r[i+1],bx:r[i+2],bz:r[i+3]})<r[1]/2+1.6)return true;}return false;});}
       for(var n=nA;n+4<=nB;n+=4){if(!free(n)||!free(n+4)||!free(n+2))continue;
         var KD=64800+Math.floor((n+600)/130)*600,a=UJ(at(n),n),b=UJ(at(n+4),n+4),g=R('w',KD),s=R('s',KD),H=Math.abs(n)<hi?4.9:3.7,an=Math.atan2(b[0]-a[0],b[1]-a[1]),c=col(0xe6eadb),k=Math.round(n/4);
         bar(g,a,b,1.15,1.9,0.36,k%2?0x96938b:0x9f9c94);bar(g,a,b,1.2,0.1,0.44,0xb9b6ae);
@@ -8724,7 +8737,7 @@ await LD.s(0.62,'심학산로에 난간을 놓는 중');
     function near(d,m){return ZB.some(function(z){return Math.abs(d-z)<m;});}
     /* 다른 찻길과 만나는 곳은 비움 */
     var SEG=[];MAPDATA.r.forEach(function(q,k){if(k===9||q[0]>3)return;for(var j=2;j+3<q.length;j+=2)if(Math.hypot(q[j]-445,q[j+1]-345)<420||Math.hypot(q[j+2]-445,q[j+3]-345)<420)SEG.push([{ax:q[j],az:q[j+1],bx:q[j+2],bz:q[j+3]},q[1]/2]);});
-    function ok(d,l,m){var p=P(d,l);return !inBuildingAt(p[0],p[1])&&!SEG.some(function(s){return segDist(p[0],p[1],s[0]).d<s[1]+m;});}
+    function ok(d,l,m){var p=P(d,l);return !inBuildingAt(p[0],p[1])&&!SEG.some(function(s){return segD(p[0],p[1],s[0],s[1]+m)<s[1]+m;});}
     var BL=[0xb7aea2,0xaaa196,0xc2b8aa,0xa89a8c],RD=[0xa4685a,0xae7464];
     [-1,1].forEach(function(s){
       for(d=15;d<368;d+=1.5){if(!ok(d+0.75,s*6.1,1.3))continue;
@@ -10568,7 +10581,7 @@ function stepOk(x,z,y){
   if(!npcClear(x,z)||guOpen(x,z)||!ugLid(x)&&ugIn(x,z))return false;
   if((trunkGrid[gridKey(Math.floor(x/TRUNK_CELL),Math.floor(z/TRUNK_CELL))]||[]).some(function(t){return Math.hypot(x-t[0],z-t[1])<t[2]+0.3;}))return false;
   var k=segGrid[gridKey(Math.floor(x/CELL),Math.floor(z/CELL))]||[];
-  for(var j=0;j<k.length;j++)if(k[j].cls<2&&segDist(x,z,k[j]).d<k[j].hw+0.3)return false;
+  for(var j=0;j<k.length;j++)if(k[j].cls<2&&segD(x,z,k[j],k[j].hw+0.3)<k[j].hw+0.3)return false;
   return y===undefined||Math.abs(walkY(x,z)-y)<0.4;
 }
 var MODE_W={walk:0.95,kick:1.15,bike:1.2,car:1.95,bus:2.3};
@@ -10653,7 +10666,7 @@ function restNPC(n,dt){
 }
 function rsHomeBack(n){var h=n.home;n.path=h.path;n.d=h.d;n.dir=h.dir;n.dMin=h.dMin;n.dMax=h.dMax;n.lane=n.laneCur=h.lane;n.home=null;n.goal=null;}
 function rsLane(n,path,d,dir){var p=path.at(d),a=dir>0?p.ang:p.ang+Math.PI;return [p.x+Math.cos(a)*n.lane,p.z-Math.sin(a)*n.lane];}
-function rsPaths(q){return npcPaths.filter(function(e){return e.uj===undefined&&e.walker.pts.some(function(a,i,L){return i&&segDist(q[0],q[1],{ax:L[i-1][0],az:L[i-1][1],bx:a[0],bz:a[1]}).d<10;});});}
+function rsPaths(q){return npcPaths.filter(function(e){return e.uj===undefined&&e.walker.pts.some(function(a,i,L){return i&&segD(q[0],q[1],{ax:L[i-1][0],az:L[i-1][1],bx:a[0],bz:a[1]},10)<10;});});}
 function rsFar(){var i=Math.floor(Math.random()*npcs.length);for(var k=0;k<npcs.length;k++){var n=npcs[(i+k)%npcs.length];if(rsCan(n)&&!n.home&&n.dist>230&&!n.g.visible)return n;}return null;}
 function rsPlan(n,path,d0,Q){ /* 길의 어디에서 벗어나 어느 자리로 가면 되는지 */
   var ok=null;[0,-1.5,1.5,-3,3,-4.5,4.5,-7,7].some(function(o){var d=d0+o;if(d<2||d>path.total-2)return false;return [1,-1].some(function(dir){var a=rsLane(n,path,d,dir);
@@ -11975,7 +11988,7 @@ function updateSound(dt){
   var now=audioCtx.currentTime;
   function set(l,g,f,p){l.g.gain.setTargetAtTime(g,now,0.18);if(f)l.f.frequency.setTargetAtTime(f,now,0.18);if(p!==undefined&&l.p)l.p.pan.setTargetAtTime(p,now,0.15);}
   if((snd.slow-=0.1)<0){snd.slow=0.9;var w=1e9;
-    streamSegs.forEach(function(q){w=Math.min(w,Math.max(0,segDist(state.x,state.z,q).d-4));});
+    streamSegs.forEach(function(q){w=Math.min(w,Math.max(0,segD(state.x,state.z,q)-4));});
     if(SR.has(state.x,state.z))w=0;snd.wd=w;snd.green=inGreen(state.x,state.z);}
   var T=timeCur,rn=T.rain,wet=uWet.value.x*(roof?0:1),cut=inside?0.35:roof?0.3:1,k=Math.max(0,1-Math.hypot(FOUNTAIN.x-state.x,FOUNTAIN.z-state.z)/210);
   set(L.rain,0.21*Math.pow(rn,0.8)*cut,inside?1100:roof?1400:3200);set(L.pour,0.5*Math.max(0,rn-0.35)*(inside?0.8:cut));
@@ -14360,9 +14373,8 @@ function updateRest(x,z){
   var old=BENCH.at.length,G={},GC=40,out=BENCH.more;
   var GG={};greenBBoxes.forEach(function(b,i){for(var p=Math.floor(b[0]/100);p<=Math.floor(b[2]/100);p++)for(var q=Math.floor(b[1]/100);q<=Math.floor(b[3]/100);q++){var k=p+','+q;(GG[k]=GG[k]||[]).push(i);}});
   function green(x,z){return (GG[Math.floor(x/100)+','+Math.floor(z/100)]||[]).some(function(i){var b=greenBBoxes[i];return x>=b[0]&&x<=b[2]&&z>=b[1]&&z<=b[3]&&pip(x,z,MAPDATA.g[i][1]);});}
-  function key(x,z){return Math.floor(x/GC)+','+Math.floor(z/GC);}
-  function put(x,z){var k=key(x,z);(G[k]=G[k]||[]).push([x,z]);}
-  function near(x,z,m){var n=Math.ceil(m/GC),a=Math.floor(x/GC),b=Math.floor(z/GC);for(var i=-n;i<=n;i++)for(var j=-n;j<=n;j++)if((G[(a+i)+','+(b+j)]||[]).some(function(p){return Math.hypot(p[0]-x,p[1]-z)<m;}))return true;return false;}
+  function put(x,z){var k=Math.floor(x/GC)*4096+Math.floor(z/GC);(G[k]=G[k]||[]).push([x,z]);}
+  function near(x,z,m){var n=Math.ceil(m/GC),a=Math.floor(x/GC),b=Math.floor(z/GC);for(var i=-n;i<=n;i++)for(var j=-n;j<=n;j++){var c=G[(a+i)*4096+b+j];if(c)for(var k=0;k<c.length;k++){var X=c[k][0]-x,Z=c[k][1]-z;if(X<m&&X>-m&&Z<m&&Z>-m&&Math.hypot(X,Z)<m)return true;}}return false;}
   function cross(a,b,c,d,e,f,g,h){function s(p,q,r,t,u,v){return (r-p)*(v-q)-(t-q)*(u-p);}return s(a,b,c,d,e,f)*s(a,b,c,d,g,h)<0&&s(e,f,g,h,a,b)*s(e,f,g,h,c,d)<0;}
   function free(x,z,px,pz,R,walk){ /* R 차지하는 반지름 (벤치는 1.1), walk: 길과 떨어질 거리 */
     R=R||1.1;var c=roadClearance(x,z);if(c.any<(walk||0.75)||c.drive<(walk?walk+0.6:4))return false;
@@ -14371,8 +14383,8 @@ function updateRest(x,z){
     if(Math.max(Math.abs(groundY(x+R,z)-groundY(x-R,z)),Math.abs(groundY(x,z+R)-groundY(x,z-R)))>0.18)return false;
     var k=gridKey(Math.floor(x/TRUNK_CELL),Math.floor(z/TRUNK_CELL));
     if((trunkGrid[k]||[]).some(function(t){return Math.hypot(x-t[0],z-t[1])<t[2]+R+(R>2?1.2:0.4);}))return false;
-    if((railGrid[k]||[]).some(function(r){return cross(x,z,px,pz,r[0],r[1],r[2],r[3])||segDist(x,z,{ax:r[0],az:r[1],bx:r[2],bz:r[3]}).d<R+0.2;}))return false;
-    if(MAPDATA.rail.some(function(r){for(var i=0;i+3<r.length;i+=2)if(segDist(x,z,{ax:r[i],az:r[i+1],bx:r[i+2],bz:r[i+3]}).d<7)return true;return false;}))return false;
+    if((railGrid[k]||[]).some(function(r){return cross(x,z,px,pz,r[0],r[1],r[2],r[3])||segD(x,z,{ax:r[0],az:r[1],bx:r[2],bz:r[3]},R+0.2)<R+0.2;}))return false;
+    if(MAPDATA.rail.some(function(r){for(var i=0;i+3<r.length;i+=2)if(segD(x,z,{ax:r[i],az:r[i+1],bx:r[i+2],bz:r[i+3]},7)<7)return true;return false;}))return false;
     if(npcs.some(function(n){return Math.hypot(n.x-x,n.z-z)<R+0.6;}))return false;
     for(var i=0;i<8;i++){var X=x+Math.sin(i*0.785)*(R+0.5),Z=z+Math.cos(i*0.785)*(R+0.5);if(inBuildingAt(X,Z)||waterDepth(X,Z,9)>0)return false;}
     return true;
@@ -14380,7 +14392,7 @@ function updateRest(x,z){
   SEATS.forEach(function(q){put(q[0],q[1]);});
   /* 쉼터: 공원 산책로를 따라 번갈아 놓음. 소리천과 건강공원은 촘촘히 */
   var RL=[],CYC=['pav','shade','deck','shade'];
-  function away(x,z,m){return !RL.some(function(q){return Math.hypot(q[0]-x,q[1]-z)<m;});}
+  function away(x,z,m){return !RL.some(function(q){var X=q[0]-x,Z=q[1]-z;return X<m&&X>-m&&Z<m&&Z>-m&&Math.hypot(X,Z)<m;});}
   function rest(k,x,z,h,c){var q=[x,groundY(x,z),z,h,c];REST.at[k].push(q);REST.seat(k,q);RL.push([x,z]);put(x,z);}
   function along(r,gap,pick){
     if(r[0]!==4&&r[0]!==5||r[2]===1510&&r[3]===-803)return;
@@ -14393,7 +14405,7 @@ function updateRest(x,z){
   var PR=MAPDATA.r.concat(PATH_LINKS);
   PR.forEach(function(r){along(r,120,function(x,z){return Math.hypot(x+560,z+110)<420;});}); /* 운정건강공원 */
   var SG={};streamSegs.forEach(function(g){var m=STREAM_HW+22;for(var a=Math.floor((Math.min(g.ax,g.bx)-m)/50);a<=Math.floor((Math.max(g.ax,g.bx)+m)/50);a++)for(var b=Math.floor((Math.min(g.az,g.bz)-m)/50);b<=Math.floor((Math.max(g.az,g.bz)+m)/50);b++){var k=a+','+b;(SG[k]=SG[k]||[]).push(g);}});
-  PR.forEach(function(r){along(r,170,function(x,z){return (SG[Math.floor(x/50)+','+Math.floor(z/50)]||[]).some(function(g){return segDist(x,z,g).d<STREAM_HW+22;});});}); /* 소리천 */
+  PR.forEach(function(r){along(r,170,function(x,z){return (SG[Math.floor(x/50)+','+Math.floor(z/50)]||[]).some(function(g){return segD(x,z,g,STREAM_HW+22)<STREAM_HW+22;});});}); /* 소리천 */
   PR.forEach(function(r){along(r,260,green);});
   /* 가게 앞 파라솔 탁자: 가게 벽과 길 사이 빈 마당 */
   var PC=[0xb5342f,0x2f6b4f,0xe0a63a,0x2d5d86,0xe9e4d8],nt=0;
@@ -14459,7 +14471,7 @@ function updateRest(x,z){
   function solid(o,l,f,rd,low){var p=o.p(l,f);addTrunk(p[0],p[1],rd,low);}
   /* 걷는 길의 가운데 줄에서 비켜선 자리인지 (기둥은 길 가장자리까지 허용) */
   var WK=[];MAPDATA.r.forEach(function(q){if(q[0]!==4&&q[0]!==5)return;for(var i=2;i+3<q.length;i+=2){if(q[i]>-1560&&q[i]<-200&&q[i+1]>-20&&q[i+1]<1260||HND.by(q[i],q[i+1],q[i+2],q[i+3]))WK.push({ax:q[i],az:q[i+1],bx:q[i+2],bz:q[i+3]});}});
-  function side(o,l,f,m,w){var p=o.p(l,f);return roadClearance(p[0],p[1]).drive>=m&&!inBuildingAt(p[0],p[1])&&!WK.some(function(q){var d=Math.abs(q.ax-p[0]),e=Math.abs(q.bx-p[0]);return (d<40||e<40||(q.ax-p[0])*(q.bx-p[0])<0)&&segDist(p[0],p[1],q).d<w;});}
+  function side(o,l,f,m,w){var p=o.p(l,f);return roadClearance(p[0],p[1]).drive>=m&&!inBuildingAt(p[0],p[1])&&!WK.some(function(q){var d=Math.abs(q.ax-p[0]),e=Math.abs(q.bx-p[0]);return (d<40||e<40||(q.ax-p[0])*(q.bx-p[0])<0)&&segD(p[0],p[1],q,w)<w;});}
   /* 길게 막는 벽: 선과 촘촘한 기둥 */
   function wallCol(o,l0,f0,l1,f1,rd){var a=o.p(l0,f0),b=o.p(l1,f1),n=Math.max(1,Math.round(Math.hypot(l1-l0,f1-f0)/1.1));addRail(a[0],a[1],b[0],b[1]);for(var i=0;i<=n;i++)addTrunk(a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n,rd||0.3);}
   function clear(o,l,f,m){var p=o.p(l,f);return roadClearance(p[0],p[1]).any>=m&&!inBuildingAt(p[0],p[1]);}
@@ -14589,7 +14601,7 @@ function updateRest(x,z){
     solid(o,0,R*0.3,R*0.5);solid(o,R*0.45,R*0.2,R*0.36);solid(o,-R*0.45,R*0.2,R*0.36);})();
 
   /* ---- 지하주차장 입구: 옆벽, 둥근 유리 지붕, 어두운 안쪽 ---- */
-  HND.ramp.forEach(function(q){var o=O(q[0],q[1],q[2]),G=[7.4,5.6,4.2].filter(function(G){for(var f=0.3;f<G+0.9;f+=0.5)for(var l=-3.1;l<3.2;l+=0.62){var p=o.p(l,f);if(inBuildingAt(p[0],p[1])||WK.some(function(k){return segDist(p[0],p[1],k).d<0.75;})||f>3.2&&roadClearance(p[0],p[1]).drive<0.2)return false;}return true;})[0];if(!G){info.skip.push('주차장 '+q[0]);return;}
+  HND.ramp.forEach(function(q){var o=O(q[0],q[1],q[2]),G=[7.4,5.6,4.2].filter(function(G){for(var f=0.3;f<G+0.9;f+=0.5)for(var l=-3.1;l<3.2;l+=0.62){var p=o.p(l,f);if(inBuildingAt(p[0],p[1])||WK.some(function(k){return segD(p[0],p[1],k,0.75)<0.75;})||f>3.2&&roadClearance(p[0],p[1]).drive<0.2)return false;}return true;})[0];if(!G){info.skip.push('주차장 '+q[0]);return;}
     var m=o.p(0,G/2),y=Math.min(o.y,gy(m[0],m[1]),gy(o.p(0,G)[0],o.p(0,G)[1]));o.y=y;
     [-2.9,2.9].forEach(function(l){box(o,l,G/2+0.3,-0.5,0.3,1.6,G,0xc4beb2);for(var i=0;i<4;i++)box(o,l,0.6+i*(G-0.8)/3,1.1,0.12,1.5,0.12,0x4a4f55);wallCol(o,l,0.4,l,G+0.2,0.2);});
     for(var i=0;i<6;i++){var t0=i/6*PI,t1=(i+1)/6*PI,p=[[t0,0.2],[t1,0.2],[t1,G+0.5],[t0,G+0.5]].map(function(v){var e=o.p(-Math.cos(v[0])*3.1,v[1]);return [e[0],o.y+2.55+Math.sin(v[0])*1.05,e[1]];}),tm=(t0+t1)/2;face(o.Z.w,p,[-o.c*Math.cos(tm),Math.sin(tm),o.s*Math.cos(tm)],0xa9c4cc);}
@@ -15371,13 +15383,13 @@ function addLane(c,q,k){
   /* 나란한 두 길의 안쪽 차로가 겹치면 그 차로를 뺌: 마주 오는 방향이면 둘 다, 같은 방향이면 하나만 */
   var lanes=[];
   dirs.forEach(function(q){q.lanes=q.lanes.slice();q.lanes.forEach(function(l,k){var p=roadNet.lane(q,k).p,o={q:q,k:k,id:lanes.length,hit:{},n:p.length/2};lanes.push(o);
-    for(var i=0;i+3<p.length;i+=2){var e=[p[i],p[i+1],Math.atan2(p[i+2]-p[i],p[i+3]-p[i+1]),o],a=Math.floor(p[i]/G),b=Math.floor(p[i+1]/G),g=gk(a,b),c=grid.get(g);if(c)c.push(e);else grid.set(g,[e]);}});});
+    for(var i=0;i+3<p.length;i+=2){var e=[p[i],p[i+1],Math.atan2(p[i+2]-p[i],p[i+3]-p[i+1]),o],a=Math.floor(p[i]/G),b=Math.floor(p[i+1]/G),g=gk(a,b),c=grid.get(g);if(!c)grid.set(g,c={e:[],p:[]});c.e.push(e);c.p.push(e[0],e[1]);}});});
   lanes.forEach(function(o){var p=roadNet.lane(o.q,o.k).p;
     for(var i=0;i+3<p.length;i+=2){var an=Math.atan2(p[i+2]-p[i],p[i+3]-p[i+1]),a=Math.floor(p[i]/G),b=Math.floor(p[i+1]/G),got={};
-      for(var u=-1;u<2;u++)for(var v=-1;v<2;v++)(grid.get(gk(a+u,b+v))||[]).forEach(function(e){
-        var X=e[0]-p[i],Z=e[1]-p[i+1];if(X>2.61||X<-2.61||Z>2.61||Z<-2.61)return;
+      for(var u=-1;u<2;u++)for(var v=-1;v<2;v++){var cl=grid.get(gk(a+u,b+v));if(cl)for(var h=0,N=cl.e.length,q=cl.p,x0=p[i],z0=p[i+1];h<N;h++){var X=q[2*h]-x0,Z=q[2*h+1]-z0;if(X>2.61||X<-2.61||Z>2.61||Z<-2.61)continue;hit(cl.e[h]);}}
+      function hit(e){
         if(e[3].q.e===o.q.e||e[3].q.e.gu!==o.q.e.gu||e[3].q.e.ov!==o.q.e.ov||got[e[3].id]||(o.q.e.gy||e[3].q.e.gy)&&[o.q.e.a,o.q.e.b].some(function(n){return (n===e[3].q.e.a||n===e[3].q.e.b)&&Math.hypot(n.x-p[i],n.z-p[i+1])<75;})||Math.hypot(e[0]-p[i],e[1]-p[i+1])>2.6)return;
-        var c=Math.cos(e[2]-an);if(Math.abs(c)<0.8)return;got[e[3].id]=1;o.hit[e[3].id]=(o.hit[e[3].id]||0)+c;});}});
+        var c=Math.cos(e[2]-an);if(Math.abs(c)<0.8)return;got[e[3].id]=1;o.hit[e[3].id]=(o.hit[e[3].id]||0)+c;}}});
   lanes.forEach(function(o){Object.keys(o.hit).forEach(function(k){var v=o.hit[k],t=lanes[k];
     if(v<-3)o.bad=true;else if(v>4&&!t.bad&&(o.q.e.cls>t.q.e.cls||(o.q.e.cls===t.q.e.cls&&o.id>t.id)))o.bad=true;});});
   var byQ=new Map();lanes.forEach(function(o){var l=byQ.get(o.q);if(l)l.push(o);else byQ.set(o.q,[o]);});
@@ -15392,10 +15404,11 @@ function addLane(c,q,k){
       if(inBuildingAt(a.x,a.z))return false;}
     return true;
   }
-  dirs.forEach(function(q){q.ok=!q.bad&&drivable([q],0)&&drivable([q],1);});
+  function both(l){return drivable(l,0)&&(l.every(function(q){return q.lanes.length<2;})||drivable(l,1));} /* 차로가 하나씩이면 두 번 잴 것이 없음 */
+  dirs.forEach(function(q){q.ok=!q.bad&&both([q]);});
   var back={};dirs.forEach(function(q){if(q.ok)back[q.e.w.pts[0]+'/'+q.L+'/'+(q.from===q.e.a)]=q;});
   dirs.forEach(function(q){if(!q.ok)return;
-    q.next=q.next.filter(function(o){return o.ok&&drivable([q,o],0)&&drivable([q,o],1);});
+    q.next=q.next.filter(function(o){return o.ok&&both([q,o]);});
     q.rev=back[q.e.w.pts[0]+'/'+q.L+'/'+(q.from!==q.e.a)];if(q.rev&&!drivable([q,q.rev],1))q.rev=null;});
   /* 지도 끝으로 나가는 길은 남김 */
   for(var more=true;more;){more=false;dirs.forEach(function(q){
@@ -15931,7 +15944,7 @@ function walkRuns(e){
         ok=x<BOUND.x&&x>-BOUND.w&&Math.abs(z)<BOUND.z&&npcClear(x,z)&&(ugLid(x)||!ugIn(x,z))&&!guOpen(x,z)&&
           (trunkGrid[gridKey(Math.floor(x/TRUNK_CELL),Math.floor(z/TRUNK_CELL))]||[]).every(function(t){return Math.hypot(x-t[0],z-t[1])>t[2]+0.35;});
         if(ok&&(e.cls<3||e.uj!==undefined)){var k=segGrid[gridKey(Math.floor(x/CELL),Math.floor(z/CELL))]||[];
-          for(var j=0;j<k.length&&ok;j++)if(k[j].cls<(e.uj===undefined?3:4)&&segDist(x,z,k[j]).d<k[j].hw-(e.cls===2?0.9:-0.3))ok=false;}
+          for(var j=0;j<k.length&&ok;j++)if(k[j].cls<(e.uj===undefined?3:4)&&segD(x,z,k[j])<k[j].hw-(e.cls===2?0.9:-0.3))ok=false;}
       }
       if(ok){if(from<0)from=d;}else{if(from>=0&&d-4-from>=20)e.runs.push({e:e,l:l,a:from,b:d-4});from=-1;}
     }
