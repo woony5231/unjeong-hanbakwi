@@ -1968,6 +1968,10 @@ var rng2=seededRand(5231); /* 장식 전용: 기존 배치 순서를 바꾸지 �
   /* 주변 빛(환경 그림) 읽기를 짧게: 결과는 같음. ① 퍼진 빛은 늘 가장 흐린 칸 하나만 쓰므로 한 번만 읽고 ② 비친 빛은 방향을 한 번만 계산해 두 칸에서 읽음.
      모든 재질에 들어가는 코드라 짧을수록 켤 때 준비가 빠름 */
   sub('envmap_physical_pars_fragment','vec4 envMapColor = textureCubeUV( envMap, envMapRotation * worldNormal, 1.0 );','vec4 envMapColor = vec4( bilinearCubeUV( envMap, envMapRotation * worldNormal, cubeUV_m0 ), 1.0 );');
+  /* 퍼진 하늘빛의 파란기 줄이기: 진한 하늘색이 그늘진 벽과 땅에 그대로 물들지 않게 함. 그늘은 조금 밝게, 비친 빛(유리, 물)은 그대로.
+     노을빛과 어두운 밤하늘 빛은 건드리지 않음 */
+  sub('envmap_physical_pars_fragment','return PI * envMapColor.rgb * envMapIntensity;','vec3 eC = envMapColor.rgb;float eL = dot( eC, vec3( 0.3, 0.59, 0.11 ) );\n'+
+    'float eB = smoothstep( 0.04, 0.2, eL ) * smoothstep( 0.0, 0.3, ( eC.b - eC.r ) / max( eL, 0.001 ) );\nreturn PI * mix( eC, mix( vec3( eL ), eC, 0.35 ) * 1.12, eB ) * envMapIntensity;');
   (function(){var k='cube_uv_reflection_fragment',t=C[k],a=t.indexOf('vec3 color0 = bilinearCubeUV('),b=t.indexOf('return vec4( mix( color0, color1, mipF ), 1.0 );',a),f=t.indexOf('vec4 textureCubeUV(');b=t.indexOf('}',b)+1;
     if(a<0||b<1||f<0){console.warn('주변 빛 줄이기 적용 안 됨');return;}
     C[k]=t.slice(0,f)+'vec3 cubeAt( sampler2D envMap, highp vec2 fuv, float face, float mipInt ) {\n float fi = max( cubeUV_minMipLevel - mipInt, 0.0 );mipInt = max( mipInt, cubeUV_minMipLevel );float fs = exp2( mipInt );\n'+
